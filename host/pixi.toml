@@ -8,6 +8,13 @@ platforms = ["linux-64", "linux-aarch64"]
 [dependencies]
 python = "3.12.*"
 ros-jazzy-ros-core = "*"
+ros-jazzy-control-msgs = ">=5.10.0,<6"
+ros-jazzy-controller-manager-msgs = ">=4.49.0,<5"
+ros-jazzy-trajectory-msgs = ">=5.3.8,<6"
+ros-jazzy-diagnostic-msgs = ">=5.3.8,<6"
+ros-jazzy-tf2-msgs = ">=0.36.23,<0.37"
+ros-jazzy-moveit-msgs = ">=2.6.0,<3"
+ros-jazzy-nav-msgs = ">=5.3.8,<6"
 
 [pypi-dependencies]
 lerobot-tui = { path = "./src/lerobot_tui", editable = true }
