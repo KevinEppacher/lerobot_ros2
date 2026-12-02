@@ -24,7 +24,10 @@
 #include <string>
 #include <vector>
 
+#include "lerobot_ros2_control/calibration.hpp"
+#include "lerobot_ros2_control/joint_conversion.hpp"
 #include "lerobot_ros2_control/lerobot_system_hardware.hpp"
+#include "pluginlib/class_loader.hpp"
 #include "yaml-cpp/yaml.h"
 
 TEST(CalibrationTest, RawToPositionHandlesInvertedEndpoints)
@@ -307,4 +310,55 @@ TEST_F(HardwareCalibrationTest, InitializesPrefixedJointsAndRejectsMismatches)
   EXPECT_EQ(initialize({"joint_1"}, &prefix), Return::ERROR);
   EXPECT_EQ(initialize({"follower_joint_3"}, &prefix), Return::ERROR);
   EXPECT_EQ(initialize({"follower_joint_1", "follower_joint_1"}, &prefix), Return::ERROR);
+}
+
+TEST(CalibrationTest, FormatsJointCalibrationWithAlignedColumns)
+{
+    const std::vector<lerobot_ros2_control::JointCalibration> joints{
+        {"follower_joint_1", 3092, 388, -1.91986, 1.91986, 7},
+        {"gripper", -100, 300, -0.5, 1.0, 253}};
+
+    EXPECT_EQ(
+        lerobot_ros2_control::formatJointCalibration("follower.yaml", joints),
+        "Loaded calibration from: follower.yaml\n"
+        "Joint        | Servo ID |  Lower Pos |  Upper Pos |  Lower Limit |  Upper Limit\n"
+        "follower_joint_1 |        7 |       3092 |        388 |      -1.9199 |       1.9199\n"
+        "gripper      |      253 |       -100 |        300 |      -0.5000 |       1.0000");
+}
+
+TEST(CalibrationTest, LoadsReversedRangeAndClampsCommands)
+{
+    const auto entry = YAML::Load("{servo_id: 7, lower_position: 301, upper_position: 100}");
+    const auto joint =
+        lerobot_ros2_control::loadJointCalibration(entry, "follower_gripper", "-1", "1");
+    const lerobot_ros2_control::JointConversion conversion(joint);
+
+    EXPECT_EQ(joint.name, "follower_gripper");
+    EXPECT_EQ(joint.servo_id, 7U);
+    EXPECT_EQ(conversion.toRawPosition(-2.0), 301);
+    EXPECT_EQ(conversion.toRawPosition(2.0), 100);
+    EXPECT_EQ(conversion.toRawPosition(0.0), 201);
+}
+
+TEST(CalibrationTest, RejectsInvalidRawAndMechanicalRanges)
+{
+    using lerobot_ros2_control::loadJointCalibration;
+    const auto valid = YAML::Load("{servo_id: 7, lower_position: 100, upper_position: 300}");
+    const auto zero = YAML::Load("{servo_id: 7, lower_position: 100, upper_position: 100}");
+    const auto overflow = YAML::Load("{servo_id: 7, lower_position: -32769, upper_position: 100}");
+
+    EXPECT_THROW(static_cast<void>(loadJointCalibration(zero, "gripper", "-1", "1")),
+        std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(loadJointCalibration(overflow, "gripper", "-1", "1")),
+        std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(loadJointCalibration(valid, "gripper", "1", "-1")),
+        std::invalid_argument);
+}
+
+TEST(HardwarePluginTest, LoadsRegisteredSystemInterface)
+{
+    pluginlib::ClassLoader<hardware_interface::SystemInterface> loader(
+        "hardware_interface", "hardware_interface::SystemInterface");
+    auto hardware = loader.createUniqueInstance("lerobot_ros2_control/LeRobotSystemHardware");
+    EXPECT_NE(hardware, nullptr);
 }
