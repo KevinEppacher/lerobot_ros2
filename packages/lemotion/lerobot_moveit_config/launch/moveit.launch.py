@@ -15,6 +15,7 @@ from moveit_configs_utils import MoveItConfigsBuilder
 def launch_setup(context):
     dof = LaunchConfiguration('dof').perform(context)
     namespace = LaunchConfiguration('namespace').perform(context)
+    gripper_type = LaunchConfiguration('gripper_type').perform(context)
 
     if not namespace or '/' in namespace:
         raise ValueError('namespace must be a non-empty ROS namespace segment')
@@ -22,6 +23,11 @@ def launch_setup(context):
     prefix = f'{namespace}_'
     package_share = get_package_share_directory('lerobot_moveit_config')
     description_share = get_package_share_directory('so101_description')
+
+    mappings = {
+        'prefix': prefix,
+        'gripper_type': gripper_type,
+    }
 
     config = (
         MoveItConfigsBuilder(
@@ -35,11 +41,11 @@ def launch_setup(context):
                 'robots',
                 f'so101_{dof}dof.urdf.xacro',
             ),
-            mappings={'prefix': prefix},
+            mappings=mappings,
         )
         .robot_description_semantic(
             file_path=f'config/{dof}dof/so101.srdf',
-            mappings={'prefix': prefix},
+            mappings=mappings,
         )
         .robot_description_kinematics(
             file_path=f'config/{dof}dof/kinematics.yaml',
@@ -79,6 +85,9 @@ def launch_setup(context):
         emulate_tty=True,
         output='screen',
     )
+    
+    if not IfCondition(LaunchConfiguration('gui')).evaluate(context):
+        return [move_group]
 
     # Load the RViz configuration template.
     rviz_config_path = os.path.join(
@@ -90,10 +99,13 @@ def launch_setup(context):
     with open(rviz_config_path, encoding='utf-8') as file:
         rviz_config = file.read()
 
-    # Replace the MoveGroup namespace placeholder.
+    # Resolve robot-specific RViz configuration placeholders.
     rviz_config = rviz_config.replace(
         '__MOVE_GROUP_NAMESPACE__',
         f'/{namespace}',
+    ).replace(
+        '__ROBOT_PREFIX__',
+        prefix,
     )
 
     # Create a temporary RViz configuration.
@@ -115,8 +127,6 @@ def launch_setup(context):
         arguments=[
             '-d',
             generated_rviz_config,
-            '-f',
-            f'{prefix}base_link',
         ],
         parameters=[parameters],
         condition=IfCondition(LaunchConfiguration('gui')),
@@ -141,8 +151,42 @@ def launch_setup(context):
 
 def generate_launch_description():
     ld = LaunchDescription()
-    ld.add_action(DeclareLaunchArgument('dof', default_value='5', choices=['5', '6']))
-    ld.add_action(DeclareLaunchArgument('namespace', default_value='follower'))
-    ld.add_action(DeclareLaunchArgument('gui', default_value='true'))
+    ld.add_action(
+        DeclareLaunchArgument(
+            'robot_type',
+            default_value='follower',
+            choices=['leader', 'follower'],
+            description='Robot role',
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            'gripper_type',
+            default_value=LaunchConfiguration('robot_type'),
+            choices=['leader', 'follower', 'compliant'],
+            description='Gripper type; defaults to the robot type',
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            'dof',
+            default_value='5',
+            choices=['5', '6'],
+            description='Robot degrees of freedom',
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            'namespace',
+            default_value=LaunchConfiguration('robot_type'),
+            description='Namespace for the robot',
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            'gui',
+            default_value='true',
+        )
+    )
     ld.add_action(OpaqueFunction(function=launch_setup))
     return ld

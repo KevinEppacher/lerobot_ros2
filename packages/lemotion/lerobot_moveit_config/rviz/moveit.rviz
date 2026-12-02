@@ -58,50 +58,6 @@ Visualization Manager:
           Expand Link Details: false
           Expand Tree: false
           Link Tree Style: Links in Alphabetic Order
-          follower_base_link:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          follower_link_1:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          follower_link_2:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          follower_link_3:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          follower_link_4:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          follower_link_5:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          follower_moving_jaw_so101:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          follower_tcp:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-          follower_wrist_roll_follower_so101:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
         Loop Animation: true
         Robot Alpha: 0.5
         Robot Color: 150; 50; 150
@@ -110,7 +66,7 @@ Visualization Manager:
         Show Trail: false
         State Display Time: 0.05s
         Trail Step Size: 1
-        Trajectory Topic: /follower/display_planned_path
+        Trajectory Topic: __MOVE_GROUP_NAMESPACE__/display_planned_path
         Use Sim Time: false
       Planning Metrics:
         Payload: 1
@@ -131,7 +87,7 @@ Visualization Manager:
         Show Workspace: false
         Start State Alpha: 1
         Start State Color: 0; 255; 0
-      Planning Scene Topic: /follower/monitored_planning_scene
+      Planning Scene Topic: __MOVE_GROUP_NAMESPACE__/monitored_planning_scene
       Robot Description: robot_description
       Scene Geometry:
         Scene Alpha: 1
@@ -200,7 +156,7 @@ Visualization Manager:
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
-    Fixed Frame: follower_base_link
+    Fixed Frame: __ROBOT_PREFIX__base_link
     Frame Rate: 30
   Name: root
   Tools:
