@@ -1,12 +1,9 @@
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Changelog for package lerobot_ros2_control
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
 Forthcoming
 -----------
-
 Changes since the first unofficial project version, ``v0.1.0``.
-
 * **Breaking:** Use signed raw positions and require backend validation of
   converted targets before writing them.
 * **Breaking:** Require position, velocity, and current state interfaces in
@@ -14,3 +11,15 @@ Changes since the first unofficial project version, ``v0.1.0``.
 * **Breaking for older calibrations:** Require a unique ``servo_id`` per
   controlled joint and pass IDs to the backend in joint order. Support
   calibration lookup for prefixed joint names.
+* **Breaking:** Rename the private ``~/guiding_mode`` service to
+  ``~/set_guiding_mode``.
+* Refactor the hardware interface into dedicated robot hardware, joint
+  conversion, and calibration components.
+* Move plugin ownership, calibrated hardware access, and active guiding mode
+  management into ``RobotHardware``.
+* Simplify lifecycle callbacks and control loop operations by separating
+  hardware access from ROS 2 integration.
+* Reduce runtime allocations by reusing hardware buffers and precomputing
+  conversion parameters and interface names.
+* Extend unit tests for calibration, position conversion, and hardware
+  plugin loading.
