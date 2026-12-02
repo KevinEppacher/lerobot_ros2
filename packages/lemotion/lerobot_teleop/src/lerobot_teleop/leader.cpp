@@ -39,7 +39,7 @@ Leader::Leader(
   const auto guiding_mode_service = utils::declareIfNotDeclared<std::string>(
     node,
     "leader.guiding_mode_service",
-    "/leader/leader_so101/guiding_mode");
+    "/leader/leader_so101/set_guiding_mode");
 
   timeout_ = utils::declareIfNotDeclared<double>(
     node,
