@@ -9,15 +9,16 @@
   <xacro:include filename="../links/5dof/link_5.xacro"/>
   <!-- Joint definitions -->
   <xacro:include filename="../joints/5dof_joints.xacro"/>
-  <xacro:macro name="so101_5dof" params="prefix:=''">
+  <xacro:macro name="so101_5dof" params="limits prefix:='' joint_name_prefix:=''">
     <!-- Links -->
     <xacro:so101_base_link prefix="${prefix}"/>
     <xacro:so101_link_1 prefix="${prefix}"/>
     <xacro:so101_link_2 prefix="${prefix}"/>
-    <xacro:so101_link_3 prefix="${prefix}"/>
-    <xacro:so101_link_4 prefix="${prefix}"/>
-    <xacro:so101_link_5 prefix="${prefix}"/>
+    <xacro:so101_5dof_link_3 prefix="${prefix}"/>
+    <xacro:so101_5dof_link_4 prefix="${prefix}"/>
+    <xacro:so101_5dof_link_5 prefix="${prefix}"/>
     <!-- Joints -->
-    <xacro:so101_5dof_joints prefix="${prefix}"/>
+    <xacro:so101_5dof_joints limits="${limits}" prefix="${prefix}"
+        joint_name_prefix="${joint_name_prefix}"/>
   </xacro:macro>
 </robot>

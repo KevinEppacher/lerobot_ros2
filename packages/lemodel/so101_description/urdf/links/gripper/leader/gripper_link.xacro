@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="gripper" params="limits prefix:='' parent:='link_5' xyz:='0 0 0' rpy:='0 0 0' joint_name_prefix:=''">
+    <!-- Link wrist_roll_so101 -->
+    <link name="${prefix}wrist_roll_so101">
+      <inertial>
+        <origin xyz="-0.0234449 -0.000162537 0.0423006" rpy="0 0 0"/>
+        <mass value="0.186976"/>
+        <inertia ixx="0.000145579" ixy="9.26357e-07" ixz="0.000121625" iyy="0.000305778" iyz="-4.47623e-07" izz="0.000195467"/>
+      </inertial>
+      <!-- Part handle_so101 -->
+      <visual>
+        <origin xyz="0.000109819 0 -3.56822e-05" rpy="-0 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/leader/handle_so101.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="0.000109819 0 -3.56822e-05" rpy="-0 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/leader/handle_so101.stl"/>
+        </geometry>
+      </collision>
+      <!-- Part wrist_roll_so101 -->
+      <visual>
+        <origin xyz="0 0 0" rpy="-0 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/leader/wrist_roll_so101.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="-0 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/leader/wrist_roll_so101.stl"/>
+        </geometry>
+      </collision>
+      <!-- Part sts3215_03a -->
+      <visual>
+        <origin xyz="0.0077 0.0002 0.0234" rpy="1.5708 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/leader/sts3215_03a.stl"/>
+        </geometry>
+        <material name="so101_metal"/>
+      </visual>
+      <collision>
+        <origin xyz="0.0077 0.0002 0.0234" rpy="1.5708 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/leader/sts3215_03a.stl"/>
+        </geometry>
+      </collision>
+    </link>
+    <!-- Link trigger_so101 -->
+    <link name="${prefix}trigger_so101">
+      <inertial>
+        <origin xyz="0.000229726 -0.0252279 0.00986731" rpy="0 0 0"/>
+        <mass value="0.0139712"/>
+        <inertia ixx="5.29821e-06" ixy="-2.19138e-07" ixz="-5.6505e-08" iyy="2.83347e-06" iyz="1.89009e-06" izz="4.74938e-06"/>
+      </inertial>
+      <!-- Part trigger_so101 -->
+      <visual>
+        <origin xyz="0 0 0" rpy="3.14159 0 2.67722"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/leader/trigger_so101.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="3.14159 0 2.67722"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/leader/trigger_so101.stl"/>
+        </geometry>
+      </collision>
+    </link>
+    <!-- Joint from ${prefix}wrist_roll_so101 to ${prefix}trigger_so101 -->
+    <joint name="${joint_name_prefix}gripper" type="revolute">
+      <origin xyz="0.0202 -0.0185 0.0234" rpy="-1.5708 0 -0"/>
+      <parent link="${prefix}wrist_roll_so101"/>
+      <child link="${prefix}trigger_so101"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="${limits['effort']}" velocity="${limits['velocity']}" lower="${limits['lower']}" upper="${limits['upper']}"/>
+    </joint>
+    <!-- Fixed attachment to the parent link -->
+    <joint name="${prefix}gripper_mount_joint" type="fixed">
+      <parent link="${prefix}${parent}"/>
+      <child link="${prefix}wrist_roll_so101"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+</robot>

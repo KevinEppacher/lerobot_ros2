@@ -42,11 +42,19 @@ def generate_launch_description():
         choices=["5", "6"],
         description="Robot degrees of freedom",
     )
+    
+    gripper_type_arg = DeclareLaunchArgument(
+        "gripper_type",
+        default_value=LaunchConfiguration("robot_type"),
+        choices=["leader", "follower", "compliant"],
+        description="Gripper type",
+    )
 
     use_sim_time = LaunchConfiguration("use_sim_time")
     gui = LaunchConfiguration("gui")
     robot_type = LaunchConfiguration("robot_type")
     dof = LaunchConfiguration("dof")
+    gripper_type = LaunchConfiguration("gripper_type")
 
     # ---------------------- Paths ------------------------------#
 
@@ -77,6 +85,8 @@ def generate_launch_description():
             " prefix:=",
             robot_type,
             "_",
+            " gripper_type:=",
+            gripper_type,
         ]),
         value_type=str,
     )
@@ -139,6 +149,7 @@ def generate_launch_description():
     ld.add_action(gui_arg)
     ld.add_action(robot_type_arg)
     ld.add_action(dof_arg)
+    ld.add_action(gripper_type_arg)
     ld.add_action(joint_state_publisher_gui)
     ld.add_action(joint_state_publisher_node)
     ld.add_action(robot_state_publisher_node)

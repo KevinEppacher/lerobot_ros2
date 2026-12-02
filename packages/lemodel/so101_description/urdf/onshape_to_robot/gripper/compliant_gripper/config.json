@@ -1,0 +1,7 @@
+{
+    "url": "https://cad.onshape.com/documents/df54c2d0d5118dfe6b247a42/w/10fff0edb753715a22c52ae0/e/80a8bb3eea725740e064b87e",
+    "output_format": "urdf",
+    "robot_name": "compliant_gripper",
+    "output_filename": "compliant_gripper",
+    "assets_directory": "assets"
+}

@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:macro name="so101_link_6" params="prefix:=''">
+  <xacro:macro name="so101_6dof_link_6" params="prefix:=''">
     <!-- Link 6dof_link_6 -->
     <link name="${prefix}link_6">
       <inertial>

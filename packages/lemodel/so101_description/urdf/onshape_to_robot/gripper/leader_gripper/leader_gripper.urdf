@@ -1,0 +1,93 @@
+<?xml version="1.0" ?>
+<!-- Generated using onshape-to-robot -->
+<!-- Onshape https://cad.onshape.com/documents/df54c2d0d5118dfe6b247a42/w/10fff0edb753715a22c52ae0/e/1e8fb8ea332baeeb402fffa0 -->
+<robot name="leader_gripper">
+  <!-- Link wrist_roll_so101 -->
+  <link name="wrist_roll_so101">
+    <inertial>
+      <origin xyz="-0.0234449 -0.000162537 0.0423006" rpy="0 0 0"/>
+      <mass value="0.186976"/>
+      <inertia ixx="0.000145579" ixy="9.26357e-07" ixz="0.000121625" iyy="0.000305778" iyz="-4.47623e-07" izz="0.000195467"/>
+    </inertial>
+    <!-- Part handle_so101 -->
+    <visual>
+      <origin xyz="0.000109819 0 -3.56822e-05" rpy="-0 -0 0"/>
+      <geometry>
+        <mesh filename="package://assets/handle_so101.stl"/>
+      </geometry>
+      <material name="handle_so101_material">
+        <color rgba="0.964706 0.964706 0.952941 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.000109819 0 -3.56822e-05" rpy="-0 -0 0"/>
+      <geometry>
+        <mesh filename="package://assets/handle_so101.stl"/>
+      </geometry>
+    </collision>
+    <!-- Part wrist_roll_so101 -->
+    <visual>
+      <origin xyz="0 0 0" rpy="-0 -0 0"/>
+      <geometry>
+        <mesh filename="package://assets/wrist_roll_so101.stl"/>
+      </geometry>
+      <material name="wrist_roll_so101_material">
+        <color rgba="0.964706 0.964706 0.952941 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="-0 -0 0"/>
+      <geometry>
+        <mesh filename="package://assets/wrist_roll_so101.stl"/>
+      </geometry>
+    </collision>
+    <!-- Part sts3215_03a -->
+    <visual>
+      <origin xyz="0.0077 0.0002 0.0234" rpy="1.5708 -0 0"/>
+      <geometry>
+        <mesh filename="package://assets/sts3215_03a.stl"/>
+      </geometry>
+      <material name="sts3215_03a_material">
+        <color rgba="0.796078 0.823529 0.937255 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0077 0.0002 0.0234" rpy="1.5708 -0 0"/>
+      <geometry>
+        <mesh filename="package://assets/sts3215_03a.stl"/>
+      </geometry>
+    </collision>
+  </link>
+  <!-- Link trigger_so101 -->
+  <link name="trigger_so101">
+    <inertial>
+      <origin xyz="0.000229726 -0.0252279 0.00986731" rpy="0 0 0"/>
+      <mass value="0.0139712"/>
+      <inertia ixx="5.29821e-06" ixy="-2.19138e-07" ixz="-5.6505e-08" iyy="2.83347e-06" iyz="1.89009e-06" izz="4.74938e-06"/>
+    </inertial>
+    <!-- Part trigger_so101 -->
+    <visual>
+      <origin xyz="0 0 0" rpy="3.14159 0 2.67722"/>
+      <geometry>
+        <mesh filename="package://assets/trigger_so101.stl"/>
+      </geometry>
+      <material name="trigger_so101_material">
+        <color rgba="0.964706 0.964706 0.952941 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="3.14159 0 2.67722"/>
+      <geometry>
+        <mesh filename="package://assets/trigger_so101.stl"/>
+      </geometry>
+    </collision>
+  </link>
+  <!-- Joint from wrist_roll_so101 to trigger_so101 -->
+  <joint name="gripper" type="revolute">
+    <origin xyz="0.0202 -0.0185 0.0234" rpy="-1.5708 0 -0"/>
+    <parent link="wrist_roll_so101"/>
+    <child link="trigger_so101"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="10" velocity="10" lower="-0.279253" upper="1.74533"/>
+  </joint>
+</robot>
