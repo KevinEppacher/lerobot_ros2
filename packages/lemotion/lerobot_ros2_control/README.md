@@ -60,7 +60,7 @@ during hardware configuration. Activation synchronizes position commands to
 the measured positions before enabling torque. Deactivation disables torque.
 Cleanup disconnects and releases the backend.
 
-The hardware node's private `~/guiding_mode` service
+The hardware node's private `~/set_guiding_mode` service
 (`std_srvs/srv/SetBool`) acknowledges the request when queued. The write cycle
 applies the change. Guiding disables torque and suppresses position writes.
 Leaving guiding mode synchronizes commands to measured positions before

@@ -440,7 +440,7 @@ leader_follower_teleop_node:
         update_rate: 50.0
         leader:
             joint_state_topic: "/leader/joint_states"
-            guiding_mode_service: "/leader/leader_so101/guiding_mode"
+            guiding_mode_service: "/leader/leader_so101/set_guiding_mode"
             control_mode_service: "/leader/set_control_mode"
             timeout: 0.2
         follower:

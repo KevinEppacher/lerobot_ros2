@@ -117,13 +117,13 @@ private:
     std::string loadHardwareParameters();
     void loadJointCalibrations(const std::string & joint_prefix);
     void initializeInterfaceBindings();
-    bool initializeGuidingService();
+    bool initializeGuidingModeService();
 
     bool synchronizeCommandsWithCurrentPosition();
     void updateStateInterfaces();
     bool collectPositionCommands();
     bool updateGuidingMode();
-    void guidingModeCallback(
+    void setGuidingModeCallback(
         const std::shared_ptr<std_srvs::srv::SetBool::Request> request,
         std::shared_ptr<std_srvs::srv::SetBool::Response> response);
 
@@ -147,7 +147,7 @@ private:
 
     std::atomic_bool guiding_mode_requested_{false};
 
-    rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr guiding_mode_service_;
+    rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr set_guiding_mode_service_;
 };
 
 }  // namespace lerobot_ros2_control

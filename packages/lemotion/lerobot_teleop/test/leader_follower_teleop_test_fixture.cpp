@@ -45,7 +45,7 @@ void LeaderFollowerTeleopTest::SetUp()
   const std::string follower_topic = test_namespace + "/follower/joint_states";
   const std::string command_topic =
     test_namespace + "/follower/position_controller/commands";
-  const std::string guiding_service = test_namespace + "/leader/guiding_mode";
+  const std::string guiding_service = test_namespace + "/leader/set_guiding_mode";
   const std::string leader_mode_service =
     test_namespace + "/leader/set_control_mode";
   const std::string follower_mode_service =

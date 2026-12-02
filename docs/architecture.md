@@ -205,7 +205,7 @@ The diagram shows the follower side. The control-mode service and MoveIt 2 both 
 
 The standalone teleop launch configures and activates the lifecycle node. On activation, the node requests `TELEOP` through both `/leader/set_control_mode` and `/follower/set_control_mode`. It waits for joint states from `/leader/joint_states` and `/follower/joint_states`, then aligns the follower to the leader by publishing to `/follower/position_controller/commands`.
 
-After alignment, the node requests guiding mode through `/leader/leader_so101/guiding_mode` and starts tracking the leader. Tracking can apply a low-pass filter, which is enabled in the default configuration. On lifecycle deactivation, the node stops tracking and requests that leader guiding mode be disabled. The motion controllers retain their current states until another switch.
+After alignment, the node requests guiding mode through `/leader/leader_so101/set_guiding_mode` and starts tracking the leader. Tracking can apply a low-pass filter, which is enabled in the default configuration. On lifecycle deactivation, the node stops tracking and requests that leader guiding mode be disabled. The motion controllers retain their current states until another switch.
 
 ### 7.2 MoveIt 2 Trajectory Execution
 

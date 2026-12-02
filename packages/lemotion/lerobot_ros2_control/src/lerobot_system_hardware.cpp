@@ -77,7 +77,7 @@ LeRobotSystemHardware::on_init(
         return CallbackReturn::ERROR;
     }
 
-    return initializeGuidingService() ? CallbackReturn::SUCCESS : CallbackReturn::ERROR;
+    return initializeGuidingModeService() ? CallbackReturn::SUCCESS : CallbackReturn::ERROR;
 }
 
 std::string LeRobotSystemHardware::loadHardwareParameters()
@@ -148,7 +148,7 @@ void LeRobotSystemHardware::initializeInterfaceBindings()
     position_commands_.resize(joints_.size());
 }
 
-bool LeRobotSystemHardware::initializeGuidingService()
+bool LeRobotSystemHardware::initializeGuidingModeService()
 {
     const auto node = get_node();
     if (!node) {
@@ -156,11 +156,11 @@ bool LeRobotSystemHardware::initializeGuidingService()
         return false;
     }
 
-    guiding_mode_service_ = node->create_service<std_srvs::srv::SetBool>(
-        "~/guiding_mode",
+    set_guiding_mode_service_ = node->create_service<std_srvs::srv::SetBool>(
+        "~/set_guiding_mode",
         [this](const std::shared_ptr<std_srvs::srv::SetBool::Request> request,
             std::shared_ptr<std_srvs::srv::SetBool::Response> response)
-        {guidingModeCallback(request, response);});
+        {setGuidingModeCallback(request, response);});
     return true;
 }
 
@@ -317,7 +317,7 @@ bool LeRobotSystemHardware::updateGuidingMode()
     return true;
 }
 
-void LeRobotSystemHardware::guidingModeCallback(
+void LeRobotSystemHardware::setGuidingModeCallback(
     const std::shared_ptr<std_srvs::srv::SetBool::Request> request,
     std::shared_ptr<std_srvs::srv::SetBool::Response> response)
 {
