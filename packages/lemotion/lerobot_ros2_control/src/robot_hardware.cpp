@@ -1,0 +1,186 @@
+// Copyright 2026 Kevin Eppacher
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#include "lerobot_ros2_control/robot_hardware.hpp"
+
+#include <cstddef>
+#include <stdexcept>
+
+#include "rclcpp/logging.hpp"
+
+namespace lerobot_ros2_control
+{
+
+void RobotHardware::configureAndConnect(
+    const std::string & plugin_name, lerobot::RobotConfig config,
+    const std::vector<JointCalibration> & calibration)
+{
+    cleanup();
+    try {
+        loader_ = std::make_unique<pluginlib::ClassLoader<lerobot::Robot>>(
+            "lerobot_cpp", "lerobot::Robot");
+        robot_ = loader_->createUniqueInstance(plugin_name);
+        config.motor_ids = servoIds(calibration);
+        if (!robot_->configure(config)) {
+            throw std::runtime_error("failed to configure robot plugin");
+        }
+        if (robot_->motorCount() != calibration.size()) {
+            throw std::runtime_error("robot motor count does not match configured joints");
+        }
+
+        initializeJointBuffers(calibration);
+        if (!robot_->connect()) {
+            throw std::runtime_error("failed to connect robot plugin");
+        }
+    } catch (const std::exception &) {
+        cleanup();
+        throw;
+    }
+}
+
+void RobotHardware::initializeJointBuffers(const std::vector<JointCalibration> & calibration)
+{
+    conversions_.reserve(calibration.size());
+    for (const auto & joint : calibration) {
+        conversions_.emplace_back(joint);
+    }
+
+    raw_states_.reserve(calibration.size());
+    raw_positions_.reserve(calibration.size());
+    raw_commands_.resize(calibration.size());
+}
+
+void RobotHardware::cleanup()
+{
+    if (robot_) {
+        robot_->disconnect();
+    }
+    robot_.reset();
+    loader_.reset();
+    guiding_mode_active_ = false;
+
+    conversions_.clear();
+    raw_states_.clear();
+    raw_positions_.clear();
+    raw_commands_.clear();
+}
+
+bool RobotHardware::isConnected() const noexcept
+{
+    return robot_ && robot_->isConnected();
+}
+
+bool RobotHardware::setTorqueEnabled(bool enabled)
+{
+    if (!applyTorque(enabled)) {
+        return false;
+    }
+    guiding_mode_active_ = false;
+    return true;
+}
+
+bool RobotHardware::setGuidingMode(bool active)
+{
+    if (!applyTorque(!active)) {
+        return false;
+    }
+    guiding_mode_active_ = active;
+    return true;
+}
+
+bool RobotHardware::applyTorque(bool enabled)
+{
+    return robot_ && robot_->setTorqueEnabled(enabled);
+}
+
+bool RobotHardware::readStates(
+    std::vector<CalibratedJointState> & states, const rclcpp::Logger & logger)
+{
+    if (!isConnected()) {
+        RCLCPP_ERROR(logger, "Cannot read hardware: robot is not configured");
+        return false;
+    }
+
+    raw_states_.clear();
+    if (!robot_->readStates(raw_states_)) {
+        RCLCPP_ERROR(logger, "Failed to read states from robot");
+        return false;
+    }
+    if (raw_states_.size() != conversions_.size()) {
+        RCLCPP_ERROR(
+            logger, "Robot returned %zu states but hardware expects %zu",
+            raw_states_.size(), conversions_.size());
+        return false;
+    }
+
+    states.resize(conversions_.size());
+    for (std::size_t i = 0; i < conversions_.size(); ++i) {
+        const auto & raw = raw_states_[i];
+        const auto & conversion = conversions_[i];
+        states[i] = {
+            conversion.toPosition(raw.position),
+            conversion.toVelocity(raw.velocity),
+            JointConversion::toCurrent(raw.current)};
+    }
+    return true;
+}
+
+bool RobotHardware::readPositions(
+    std::vector<double> & positions, const rclcpp::Logger & logger)
+{
+    if (!isConnected()) {
+        return false;
+    }
+
+    raw_positions_.clear();
+    if (!robot_->readPositions(raw_positions_)) {
+        return false;
+    }
+    if (raw_positions_.size() != conversions_.size()) {
+        RCLCPP_ERROR(
+            logger, "Robot returned %zu positions but hardware expects %zu",
+            raw_positions_.size(), conversions_.size());
+        return false;
+    }
+
+    positions.resize(conversions_.size());
+    for (std::size_t i = 0; i < conversions_.size(); ++i) {
+        positions[i] = conversions_[i].toPosition(raw_positions_[i]);
+    }
+    return true;
+}
+
+PositionWriteResult RobotHardware::writePositions(
+    const std::vector<double> & positions, const rclcpp::Logger & logger)
+{
+    if (!robot_ || positions.size() != conversions_.size()) {
+        return PositionWriteResult::FAILED;
+    }
+
+    for (std::size_t i = 0; i < conversions_.size(); ++i) {
+        raw_commands_[i] = conversions_[i].toRawPosition(positions[i]);
+    }
+
+    if (!robot_->validatePositions(raw_commands_)) {
+        RCLCPP_WARN(logger, "Joint command outside supported hardware range, holding position");
+        return PositionWriteResult::REJECTED;
+    }
+    if (!robot_->writePositions(raw_commands_)) {
+        RCLCPP_ERROR(logger, "Failed to write synchronized joint positions");
+        return PositionWriteResult::FAILED;
+    }
+    return PositionWriteResult::WRITTEN;
+}
+
+}  // namespace lerobot_ros2_control

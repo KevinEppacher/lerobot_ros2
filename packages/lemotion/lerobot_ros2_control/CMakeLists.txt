@@ -27,7 +27,10 @@ find_package(std_srvs REQUIRED)
 ############################################################
 
 add_library(${PROJECT_NAME} SHARED
+    src/calibration.cpp
+    src/joint_conversion.cpp
     src/lerobot_system_hardware.cpp
+    src/robot_hardware.cpp
 )
 
 target_include_directories(${PROJECT_NAME}
