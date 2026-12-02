@@ -3,31 +3,31 @@
   <!-- Robot configuration -->
   <arg name="dof" default="5"/>
   <!-- Leader -->
+  <arg name="leader_gripper_type" default="leader"/>
   <arg name="leader_port" default="/dev/serial/by-id/usb-1a86_USB_Single_Serial_5C82106754-if00"/>
   <arg name="leader_calibration_path" default="$(find-pkg-share so101_description)/config/$(var dof)dof/leader_example_calibration.yaml"/>
   <!-- Follower -->
+  <arg name="follower_gripper_type" default="follower"/>
   <arg name="follower_port" default="/dev/serial/by-id/usb-1a86_USB_Single_Serial_5C82111146-if00"/>
   <arg name="follower_calibration_path" default="$(find-pkg-share so101_description)/config/$(var dof)dof/follower_example_calibration.yaml"/>
   <!-- Visualization -->
   <arg name="gui" default="false"/>
-  <!-- Leader -->
-  <include file="$(find-pkg-share lerobot_bringup)/launch/so101_bringup.launch.py">
-    <arg name="robot_type" value="leader"/>
-    <arg name="namespace" value="leader"/>
-    <arg name="dof" value="$(var dof)"/>
-    <arg name="port" value="$(var leader_port)"/>
-    <arg name="calibration_path" value="$(var leader_calibration_path)"/>
-    <arg name="gui" value="$(var gui)"/>
-  </include>
-  <!-- Follower -->
-  <include file="$(find-pkg-share lerobot_bringup)/launch/so101_bringup.launch.py">
-    <arg name="robot_type" value="follower"/>
-    <arg name="namespace" value="follower"/>
-    <arg name="dof" value="$(var dof)"/>
-    <arg name="port" value="$(var follower_port)"/>
-    <arg name="calibration_path" value="$(var follower_calibration_path)"/>
-    <arg name="gui" value="false"/>
-  </include>
+  <!-- Robot bringup -->
+  <group scoped="true">
+    <include file="$(find-pkg-share lerobot_bringup)/launch/so101_leader_follower_bringup.launch.xml">
+      <arg name="leader_dof" value="$(var dof)"/>
+      <arg name="leader_gripper_type" value="$(var leader_gripper_type)"/>
+      <arg name="leader_port" value="$(var leader_port)"/>
+      <arg name="leader_calibration_path" value="$(var leader_calibration_path)"/>
+      <arg name="follower_dof" value="$(var dof)"/>
+      <arg name="follower_gripper_type" value="$(var follower_gripper_type)"/>
+      <arg name="follower_port" value="$(var follower_port)"/>
+      <arg name="follower_calibration_path" value="$(var follower_calibration_path)"/>
+      <arg name="gui" value="$(var gui)"/>
+    </include>
+  </group>
   <!-- Teleoperation -->
-  <include file="$(find-pkg-share lerobot_teleop)/launch/leader_follower_teleop.launch.py"/>
+  <group scoped="true">
+    <include file="$(find-pkg-share lerobot_teleop)/launch/leader_follower_teleop.launch.py"/>
+  </group>
 </launch>
