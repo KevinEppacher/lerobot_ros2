@@ -26,6 +26,7 @@ def generate_launch_description():
     )
 
     robot_type = LaunchConfiguration("robot_type")
+    gripper_type = LaunchConfiguration("gripper_type")
     description_package = LaunchConfiguration("description_package")
     description_file = LaunchConfiguration("description_file")
 
@@ -73,6 +74,13 @@ def generate_launch_description():
         default_value="follower",
         choices=["leader", "follower"],
         description="Robot role; selects plugin, RViz config and defaults",
+    )
+
+    gripper_type_arg = DeclareLaunchArgument(
+        "gripper_type",
+        default_value=robot_type,
+        choices=["leader", "follower", "compliant"],
+        description="Gripper type; defaults to the robot type",
     )
 
     namespace_arg = DeclareLaunchArgument(
@@ -147,6 +155,8 @@ def generate_launch_description():
                 " prefix:=",
                 namespace,
                 "_",
+                " gripper_type:=",
+                gripper_type,
                 " robot_plugin:=hiwonder_lerobot_cpp/Robot",
             ]
         ),
@@ -250,6 +260,7 @@ def generate_launch_description():
 
     ld = LaunchDescription()
     ld.add_action(robot_type_arg)
+    ld.add_action(gripper_type_arg)
     ld.add_action(dof_arg)
     ld.add_action(port_arg)
     ld.add_action(calibration_path_argument)
