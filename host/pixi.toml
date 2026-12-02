@@ -15,6 +15,7 @@ ros-jazzy-diagnostic-msgs = ">=5.3.8,<6"
 ros-jazzy-tf2-msgs = ">=0.36.23,<0.37"
 ros-jazzy-moveit-msgs = ">=2.6.0,<3"
 ros-jazzy-nav-msgs = ">=5.3.8,<6"
+ros-jazzy-rviz2 = ">=14.1.24,<15"
 
 [pypi-dependencies]
 lerobot-tui = { path = "./src/lerobot_tui", editable = true }
