@@ -22,6 +22,8 @@ services:
         "follower_port:=/dev/so101_follower",
         "leader_dof:=${LEADER_DOF:-5}",
         "follower_dof:=${FOLLOWER_DOF:-5}",
+        "leader_gripper_type:=${LEADER_GRIPPER_TYPE:-leader}",
+        "follower_gripper_type:=${FOLLOWER_GRIPPER_TYPE:-follower}",
         "leader_calibration_path:=${LEADER_CALIBRATION_FILE:-/config/calibration/${LEADER_DOF:-5}dof/leader_example_calibration.yaml}",
         "follower_calibration_path:=${FOLLOWER_CALIBRATION_FILE:-/config/calibration/${FOLLOWER_DOF:-5}dof/follower_example_calibration.yaml}",
         "gui:=false"
@@ -44,6 +46,7 @@ services:
         "so101_bringup.launch.py",
         "robot_type:=leader",
         "dof:=${LEADER_DOF:-5}",
+        "gripper_type:=${LEADER_GRIPPER_TYPE:-leader}",
         "port:=/dev/so101_leader",
         "calibration_path:=${LEADER_CALIBRATION_FILE:-/config/calibration/${LEADER_DOF:-5}dof/leader_example_calibration.yaml}",
         "gui:=false"
@@ -67,6 +70,7 @@ services:
         "so101_bringup.launch.py",
         "robot_type:=follower",
         "dof:=${FOLLOWER_DOF:-5}",
+        "gripper_type:=${FOLLOWER_GRIPPER_TYPE:-follower}",
         "port:=/dev/so101_follower",
         "calibration_path:=${FOLLOWER_CALIBRATION_FILE:-/config/calibration/${FOLLOWER_DOF:-5}dof/follower_example_calibration.yaml}",
         "gui:=false"
