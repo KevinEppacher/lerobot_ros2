@@ -1,22 +1,27 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="so101_6dof">
-  <!-- Includes -->
-  <xacro:include filename="$(find so101_description)/urdf/control/so101_6dof_ros2_control.xacro"/>
-  <xacro:include filename="$(find so101_description)/urdf/utils/materials.xacro"/>
-  <xacro:include filename="$(find so101_description)/urdf/links/gripper/follower/gripper_link.xacro"/>
-  <xacro:include filename="so101_6dof_macro.xacro"/>
   <!-- Arguments -->
   <xacro:arg name="port" default="/dev/ttyACM0"/>
   <xacro:arg name="calibration_file" default="$(find so101_description)/config/6dof/follower_example_calibration.yaml"/>
   <xacro:arg name="prefix" default=""/>
   <xacro:arg name="robot_plugin" default="hiwonder_lerobot_cpp/Robot"/>
+  <xacro:arg name="gripper_type" default="follower"/>
+  <!-- Includes -->
+  <xacro:include filename="$(find so101_description)/urdf/control/so101_6dof_ros2_control.xacro"/>
+  <xacro:include filename="$(find so101_description)/urdf/utils/materials.xacro"/>
+  <xacro:include filename="$(find so101_description)/urdf/links/gripper/$(arg gripper_type)/gripper_link.xacro"/>
+  <xacro:include filename="so101_6dof_macro.xacro"/>
+  <xacro:property name="arm_limits" value="${xacro.load_yaml('$(find so101_description)/config/6dof/joint_limits.yaml')}"/>
+  <xacro:property name="gripper_limits" value="${xacro.load_yaml('$(find so101_description)/config/gripper/joint_limits.yaml')['$(arg gripper_type)']}"/>
   <!-- Instantiate macros -->
-  <xacro:so101_6dof prefix="$(arg prefix)"/>
+  <xacro:so101_6dof limits="${arm_limits}" prefix="$(arg prefix)"/>
   <xacro:gripper
+      limits="${gripper_limits}"
       prefix="$(arg prefix)"
       parent="tcp"
       xyz="0 0 0"
       rpy="0 0 0"/>
   <!-- Control macros -->
-  <xacro:so101_6dof_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)"/>
+  <xacro:so101_6dof_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)"
+      arm_limits="${arm_limits}" gripper_limits="${gripper_limits}"/>
 </robot>

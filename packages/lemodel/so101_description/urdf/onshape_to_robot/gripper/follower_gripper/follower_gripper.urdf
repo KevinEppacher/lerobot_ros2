@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <!-- Generated using onshape-to-robot -->
 <!-- Onshape https://cad.onshape.com/documents/df54c2d0d5118dfe6b247a42/w/10fff0edb753715a22c52ae0/e/a17877ec29f216194ee09aa0 -->
-<robot name="gripper">
+<robot name="follower_gripper">
   <!-- Link wrist_roll_follower_so101 -->
   <link name="wrist_roll_follower_so101">
     <inertial>
@@ -67,7 +67,7 @@
     </collision>
   </link>
   <!-- Joint from wrist_roll_follower_so101 to moving_jaw_so101 -->
-  <joint name="Revolute 1" type="revolute">
+  <joint name="gripper_joint" type="revolute">
     <origin xyz="0.0202 -0.0189 0.0234" rpy="-1.5708 0 -0"/>
     <parent link="wrist_roll_follower_so101"/>
     <child link="moving_jaw_so101"/>

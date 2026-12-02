@@ -1,0 +1,29 @@
+joint_1:
+  lower: -1.9199
+  upper: 1.9199
+  effort: 10.0
+  velocity: 10.0
+
+joint_2:
+  lower: -1.7453
+  upper: 1.7453
+  effort: 10.0
+  velocity: 10.0
+
+joint_3:
+  lower: -1.6895
+  upper: 1.5708
+  effort: 10.0
+  velocity: 10.0
+
+joint_4:
+  lower: -1.6581
+  upper: 1.6581
+  effort: 10.0
+  velocity: 10.0
+
+joint_5:
+  lower: -2.7437
+  upper: 2.8414
+  effort: 10.0
+  velocity: 10.0

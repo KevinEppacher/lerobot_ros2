@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:macro name="gripper" params="prefix:='' parent:='link_5' xyz:='0 0 0' rpy:='0 0 0'">
+  <xacro:macro name="gripper" params="limits prefix:='' parent:='link_5' xyz:='0 0 0' rpy:='0 0 0' joint_name_prefix:=''">
     <!-- Link wrist_roll_follower_so101 -->
     <link name="${prefix}wrist_roll_follower_so101">
       <inertial>
@@ -12,14 +12,14 @@
       <visual>
         <origin xyz="0 0.000218214 -0.000949706" rpy="-0 0 -0"/>
         <geometry>
-          <mesh filename="package://so101_description/meshes/visual/gripper/wrist_roll_follower_so101.stl"/>
+          <mesh filename="package://so101_description/meshes/visual/gripper/follower/wrist_roll_follower_so101.stl"/>
         </geometry>
         <material name="so101_white"/>
       </visual>
       <collision>
         <origin xyz="0 0.000218214 -0.000949706" rpy="-0 0 -0"/>
         <geometry>
-          <mesh filename="package://so101_description/meshes/visual/gripper/wrist_roll_follower_so101.stl"/>
+          <mesh filename="package://so101_description/meshes/visual/gripper/follower/wrist_roll_follower_so101.stl"/>
         </geometry>
       </collision>
       <!-- Part sts3215_03a -->
@@ -48,24 +48,24 @@
       <visual>
         <origin xyz="0 -0 0.0189" rpy="0 -0 0"/>
         <geometry>
-          <mesh filename="package://so101_description/meshes/visual/gripper/moving_jaw_so101.stl"/>
+          <mesh filename="package://so101_description/meshes/visual/gripper/follower/moving_jaw_so101.stl"/>
         </geometry>
         <material name="so101_white"/>
       </visual>
       <collision>
         <origin xyz="0 -0 0.0189" rpy="0 -0 0"/>
         <geometry>
-          <mesh filename="package://so101_description/meshes/visual/gripper/moving_jaw_so101.stl"/>
+          <mesh filename="package://so101_description/meshes/visual/gripper/follower/moving_jaw_so101.stl"/>
         </geometry>
       </collision>
     </link>
-    <!-- Joint from wrist_roll_follower_so101 to moving_jaw_so101 -->
-    <joint name="gripper" type="revolute">
+    <!-- Joint from ${prefix}wrist_roll_follower_so101 to ${prefix}moving_jaw_so101 -->
+    <joint name="${joint_name_prefix}gripper" type="revolute">
       <origin xyz="0.0202 -0.0189 0.0234" rpy="-1.5708 0 -0"/>
       <parent link="${prefix}wrist_roll_follower_so101"/>
       <child link="${prefix}moving_jaw_so101"/>
       <axis xyz="0 0 1"/>
-      <limit effort="10" velocity="10" lower="-0.174533" upper="1.74533"/>
+      <limit effort="${limits['effort']}" velocity="${limits['velocity']}" lower="${limits['lower']}" upper="${limits['upper']}"/>
     </joint>
     <!-- Fixed attachment to the parent link -->
     <joint name="${prefix}gripper_mount_joint" type="fixed">

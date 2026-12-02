@@ -18,10 +18,11 @@ For descriptions with prefixed control joint names, set the hardware parameter
 `joint_prefix` to that exact prefix; the YAML keys remain unprefixed. Every
 controlled joint must start with the configured prefix. If the parameter is
 absent or empty, joint names are used unchanged. The SO-101 control macros
-accept an optional `joint_prefix` argument, which defaults to empty: their
-existing `prefix` argument affects links and the hardware name, not controlled
-joint names. The supplied SO-101 control macros declare unprefixed joints, so
-leave `joint_prefix` empty when using them unchanged.
+accept an optional `joint_prefix` argument for this hardware parameter.
+The `prefix` argument affects frames and the hardware name. Controlled joint
+names are unprefixed by default. In a custom composition, set the same
+`joint_name_prefix` on the arm, gripper, and control macros. The control macro
+uses it as the hardware parameter when `joint_prefix` is empty.
 
 ## Example files
 
@@ -35,3 +36,7 @@ Example calibrations are provided per robot variant:
 The bringup launch files select `config/<dof>dof/<robot_type>_example_calibration.yaml`
 from the `dof` argument. A calibration must always match the selected robot;
 create your own with `lerobot-calibrate --dof <5|6>`.
+
+The [mechanical limit files](../README.md#configuration) define the angles
+assigned to these raw endpoints. Verify the physical endpoint mapping after
+editing an angular limit or switching grippers, and recalibrate as needed.

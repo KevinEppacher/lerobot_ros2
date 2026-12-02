@@ -1,0 +1,133 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="gripper" params="limits prefix:='' parent:='link_5' xyz:='0 0 0' rpy:='0 0 0' joint_name_prefix:=''">
+    <!-- Link flex_gripper_base_link -->
+    <link name="${prefix}flex_gripper_base_link">
+      <inertial>
+        <origin xyz="-0.00607466 -0.000235159 0.0268526" rpy="0 0 0"/>
+        <mass value="0.126402"/>
+        <inertia ixx="5.74261e-05" ixy="1.96201e-07" ixz="1.32875e-05" iyy="8.08331e-05" iyz="2.91778e-07" izz="5.73778e-05"/>
+      </inertial>
+      <!-- Part sts3215_03a -->
+      <visual>
+        <origin xyz="0.0077 0.0002 0.0234" rpy="1.5708 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/sts3215_03a.stl"/>
+        </geometry>
+        <material name="so101_metal"/>
+      </visual>
+      <collision>
+        <origin xyz="0.0077 0.0002 0.0234" rpy="1.5708 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/sts3215_03a.stl"/>
+        </geometry>
+      </collision>
+      <!-- Part flex_gripper_base_link -->
+      <visual>
+        <origin xyz="0 0.000218214 -0.000949706" rpy="-0 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_gripper_base_link.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0.000218214 -0.000949706" rpy="-0 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_gripper_base_link.stl"/>
+        </geometry>
+      </collision>
+      <!-- Part flex_blades -->
+      <visual>
+        <origin xyz="-0.0072 0.0132 0.0454003" rpy="-0 0 3.14159"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="-0.0072 0.0132 0.0454003" rpy="-0 0 3.14159"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
+        </geometry>
+      </collision>
+      <!-- Part flex_blades_2 -->
+      <visual>
+        <origin xyz="-0.0072 -0.0038 0.0454003" rpy="-0 0 3.14159"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="-0.0072 -0.0038 0.0454003" rpy="-0 0 3.14159"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
+        </geometry>
+      </collision>
+    </link>
+    <!-- Link flex_moving_yaw -->
+    <link name="${prefix}flex_moving_yaw">
+      <inertial>
+        <origin xyz="-0.00236151 -0.0301629 0.0171527" rpy="0 0 0"/>
+        <mass value="0.0301616"/>
+        <inertia ixx="1.80528e-05" ixy="-1.49425e-06" ixz="3.0965e-08" iyy="6.54796e-06" iyz="2.49734e-07" izz="1.43388e-05"/>
+      </inertial>
+      <!-- Part flex_moving_yaw -->
+      <visual>
+        <origin xyz="0 0 0.0175" rpy="3.14159 -0 3.14159"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_moving_yaw.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.0175" rpy="3.14159 -0 3.14159"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_moving_yaw.stl"/>
+        </geometry>
+      </collision>
+      <!-- Part flex_blades_3 -->
+      <visual>
+        <origin xyz="-0.018 -0.027 0.021" rpy="1.5708 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="-0.018 -0.027 0.021" rpy="1.5708 -0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
+        </geometry>
+      </collision>
+      <!-- Part flex_blades_4 -->
+      <visual>
+        <origin xyz="-0.018 -0.027 0.004" rpy="1.5708 0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
+        </geometry>
+        <material name="so101_white"/>
+      </visual>
+      <collision>
+        <origin xyz="-0.018 -0.027 0.004" rpy="1.5708 0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
+        </geometry>
+      </collision>
+    </link>
+    <!-- Joint from flex_gripper_base_link to flex_moving_yaw -->
+    <joint name="${joint_name_prefix}gripper" type="revolute">
+      <origin xyz="0.0202 -0.0185 0.0234" rpy="-1.5708 -0 0"/>
+      <parent link="${prefix}flex_gripper_base_link"/>
+      <child link="${prefix}flex_moving_yaw"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="${limits['effort']}" velocity="${limits['velocity']}" lower="${limits['lower']}" upper="${limits['upper']}"/>
+    </joint>
+    <!-- Fixed attachment to the parent link -->
+    <joint name="${prefix}gripper_mount_joint" type="fixed">
+      <parent link="${prefix}${parent}"/>
+      <child link="${prefix}flex_gripper_base_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+</robot>

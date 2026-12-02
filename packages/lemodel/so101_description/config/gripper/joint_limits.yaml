@@ -1,0 +1,17 @@
+follower:
+  lower: -0.174533
+  upper: 1.74533
+  effort: 10.0
+  velocity: 10.0
+
+leader:
+  lower: -0.279253
+  upper: 1.74533
+  effort: 10.0
+  velocity: 10.0
+
+compliant:
+  lower: -0.279253
+  upper: 1.74533
+  effort: 10.0
+  velocity: 10.0
