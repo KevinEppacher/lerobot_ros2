@@ -13,8 +13,9 @@ services:
         "launch",
         "lerobot_moveit_config",
         "moveit.launch.py",
+        "robot_type:=follower",
         "dof:=${FOLLOWER_DOF:-5}",
-        "namespace:=follower",
+        "gripper_type:=${FOLLOWER_GRIPPER_TYPE:-follower}",
         "gui:=true"
       ]
 
