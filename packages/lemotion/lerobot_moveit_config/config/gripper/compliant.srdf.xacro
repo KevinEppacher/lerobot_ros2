@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="gripper_collisions" params="prefix dof">
+    <!-- Common collision exclusions -->
+    <disable_collisions link1="${prefix}flex_gripper_base_link" link2="${prefix}flex_moving_yaw" reason="Adjacent"/>
+    <disable_collisions link1="${prefix}flex_gripper_base_link" link2="${prefix}link_3" reason="Never"/>
+    <disable_collisions link1="${prefix}flex_moving_yaw" link2="${prefix}link_3" reason="Never"/>
+    <disable_collisions link1="${prefix}flex_moving_yaw" link2="${prefix}link_4" reason="Never"/>
+    <disable_collisions link1="${prefix}flex_moving_yaw" link2="${prefix}link_5" reason="Never"/>
+    <!-- 5DOF-specific collision exclusions -->
+    <xacro:if value="${int(dof) == 5}">
+      <disable_collisions link1="${prefix}flex_gripper_base_link" link2="${prefix}link_4" reason="Default"/>
+      <disable_collisions link1="${prefix}flex_gripper_base_link" link2="${prefix}link_5" reason="Adjacent"/>
+    </xacro:if>
+    <!-- 6DOF-specific collision exclusions -->
+    <xacro:if value="${int(dof) == 6}">
+      <disable_collisions link1="${prefix}flex_gripper_base_link" link2="${prefix}link_4" reason="Never"/>
+      <disable_collisions link1="${prefix}flex_gripper_base_link" link2="${prefix}link_5" reason="Default"/>
+      <disable_collisions link1="${prefix}flex_gripper_base_link" link2="${prefix}link_6" reason="Adjacent"/>
+      <disable_collisions link1="${prefix}flex_moving_yaw" link2="${prefix}link_6" reason="Never"/>
+    </xacro:if>
+  </xacro:macro>
+</robot>

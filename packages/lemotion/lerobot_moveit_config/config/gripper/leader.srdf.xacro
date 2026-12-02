@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="gripper_collisions" params="prefix dof">
+    <!-- Common collision exclusions -->
+    <disable_collisions link1="${prefix}link_3" link2="${prefix}trigger_so101" reason="Never"/>
+    <disable_collisions link1="${prefix}link_3" link2="${prefix}wrist_roll_so101" reason="Never"/>
+    <disable_collisions link1="${prefix}link_4" link2="${prefix}trigger_so101" reason="Never"/>
+    <disable_collisions link1="${prefix}link_5" link2="${prefix}trigger_so101" reason="Never"/>
+    <disable_collisions link1="${prefix}trigger_so101" link2="${prefix}wrist_roll_so101" reason="Adjacent"/>
+    <!-- 5DOF-specific collision exclusions -->
+    <xacro:if value="${int(dof) == 5}">
+      <disable_collisions link1="${prefix}link_4" link2="${prefix}wrist_roll_so101" reason="Default"/>
+      <disable_collisions link1="${prefix}link_5" link2="${prefix}wrist_roll_so101" reason="Adjacent"/>
+    </xacro:if>
+    <!-- 6DOF-specific collision exclusions -->
+    <xacro:if value="${int(dof) == 6}">
+      <disable_collisions link1="${prefix}link_4" link2="${prefix}wrist_roll_so101" reason="Never"/>
+      <disable_collisions link1="${prefix}link_5" link2="${prefix}wrist_roll_so101" reason="Default"/>
+      <disable_collisions link1="${prefix}link_6" link2="${prefix}trigger_so101" reason="Never"/>
+      <disable_collisions link1="${prefix}link_6" link2="${prefix}wrist_roll_so101" reason="Adjacent"/>
+    </xacro:if>
+  </xacro:macro>
+</robot>

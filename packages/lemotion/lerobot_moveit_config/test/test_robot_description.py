@@ -1,0 +1,157 @@
+"""Check the installed SO-101 robot descriptions and MoveIt semantics."""
+
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+import xacro
+import yaml
+from ament_index_python.packages import get_package_share_directory
+
+
+def package_share(package):
+    return Path(get_package_share_directory(package))
+
+
+def expand(path, **mappings):
+    return ET.fromstring(xacro.process_file(str(path), mappings=mappings).toxml())
+
+
+def named_elements(robot, tag):
+    elements = robot.findall(tag)
+    by_name = {element.attrib["name"]: element for element in elements}
+    assert len(by_name) == len(elements), f"Duplicate {tag} names"
+    return by_name
+
+
+def check_joint_limits(robot, dof, gripper_type, prefix="", joint_name_prefix=""):
+    config = package_share("so101_description") / "config"
+    expected = yaml.safe_load((config / f"{dof}dof/joint_limits.yaml").read_text())
+    grippers = yaml.safe_load((config / "gripper/joint_limits.yaml").read_text())
+    expected["gripper"] = grippers[gripper_type]
+
+    joints = named_elements(robot, "joint")
+    control = named_elements(robot, "ros2_control")[f"{prefix}so101"]
+    controlled = named_elements(control, "joint")
+    expected_names = [f"joint_{index}" for index in range(1, dof + 1)] + ["gripper"]
+    assert expected.keys() == set(expected_names)
+    assert list(controlled) == [joint_name_prefix + name for name in expected_names]
+
+    for name in expected_names:
+        joint_name = joint_name_prefix + name
+        assert joints[joint_name].attrib["type"] == "revolute"
+        limits = {
+            key: float(value)
+            for key, value in joints[joint_name].find("limit").attrib.items()
+        }
+        assert limits == expected[name]
+
+        interfaces = named_elements(controlled[joint_name], "command_interface")
+        assert list(interfaces) == ["position"]
+        params = named_elements(interfaces["position"], "param")
+        assert {key: float(value.text) for key, value in params.items()} == {
+            "min": limits["lower"],
+            "max": limits["upper"],
+        }
+        assert list(named_elements(controlled[joint_name], "state_interface")) == [
+            "position",
+            "velocity",
+            "current",
+        ]
+
+
+def check_meshes(robot):
+    meshes = robot.findall(".//mesh")
+    assert meshes
+    for mesh in meshes:
+        filename = mesh.attrib["filename"]
+        assert filename.startswith("package://")
+        package, relative_path = filename.removeprefix("package://").split("/", 1)
+        assert (package_share(package) / relative_path).is_file(), filename
+
+
+@pytest.mark.parametrize("dof", [5, 6])
+@pytest.mark.parametrize("gripper_type", ["follower", "leader", "compliant"])
+@pytest.mark.parametrize("prefix", ["", "test_"])
+def test_arm_and_gripper(dof, gripper_type, prefix):
+    mappings = {"gripper_type": gripper_type, "prefix": prefix}
+    description = package_share("so101_description")
+    moveit = package_share("lerobot_moveit_config")
+    robot = expand(description / f"urdf/robots/so101_{dof}dof.urdf.xacro", **mappings)
+    semantics = expand(moveit / f"config/{dof}dof/so101.srdf", **mappings)
+    assert semantics.attrib["name"] == robot.attrib["name"]
+    links = named_elements(robot, "link")
+    assert f"{prefix}base_link" in links
+    assert f"{prefix}tcp" in links
+    check_joint_limits(robot, dof, gripper_type, prefix)
+    check_meshes(robot)
+
+    exclusions = semantics.findall("disable_collisions")
+    assert exclusions
+    for exclusion in exclusions:
+        assert exclusion.attrib["link1"] in links
+        assert exclusion.attrib["link2"] in links
+
+
+def test_workcell():
+    workcell = package_share("lerobot_workcell_description")
+    robot = expand(workcell / "urdf/workcell.urdf.xacro")
+    named_elements(robot, "link")
+    check_joint_limits(robot, 5, "follower", "follower_")
+    check_meshes(robot)
+
+
+def test_combined_arms(tmp_path):
+    """Compose both arm variants with independently selected grippers and limits."""
+    description = package_share("so101_description")
+    urdf = description / "urdf"
+    config = description / "config"
+    composition = tmp_path / "combined.urdf.xacro"
+    composition.write_text(f'''<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="combined">
+  <xacro:include filename="{urdf}/robots/so101_5dof_macro.xacro"/>
+  <xacro:include filename="{urdf}/robots/so101_6dof_macro.xacro"/>
+  <xacro:include filename="{urdf}/control/so101_5dof_ros2_control.xacro"/>
+  <xacro:include filename="{urdf}/control/so101_6dof_ros2_control.xacro"/>
+  <xacro:include filename="{urdf}/utils/materials.xacro"/>
+  <xacro:include filename="{urdf}/links/gripper/leader/gripper_link.xacro" ns="leader"/>
+  <xacro:include filename="{urdf}/links/gripper/compliant/gripper_link.xacro" ns="compliant"/>
+  <xacro:property name="limits_5" value="${{xacro.load_yaml('{config}/5dof/joint_limits.yaml')}}"/>
+  <xacro:property name="limits_6" value="${{xacro.load_yaml('{config}/6dof/joint_limits.yaml')}}"/>
+  <xacro:property name="grippers" value="${{xacro.load_yaml('{config}/gripper/joint_limits.yaml')}}"/>
+  <link name="world"/>
+  <xacro:macro name="mount" params="prefix">
+    <joint name="${{prefix}}mount" type="fixed">
+      <parent link="world"/>
+      <child link="${{prefix}}base_link"/>
+    </joint>
+  </xacro:macro>
+  <xacro:mount prefix="five_"/>
+  <xacro:mount prefix="six_"/>
+  <xacro:so101_5dof prefix="five_" joint_name_prefix="five_" limits="${{limits_5}}"/>
+  <xacro:so101_6dof prefix="six_" joint_name_prefix="six_" limits="${{limits_6}}"/>
+  <xacro:leader.gripper prefix="five_" joint_name_prefix="five_" parent="tcp"
+      limits="${{grippers.leader}}"/>
+  <xacro:compliant.gripper prefix="six_" joint_name_prefix="six_" parent="tcp"
+      limits="${{grippers.compliant}}"/>
+  <xacro:so101_ros2_control prefix="five_" joint_name_prefix="five_" port="/dev/ttyACM0"
+      arm_limits="${{limits_5}}" gripper_limits="${{grippers.leader}}"
+      robot_plugin="hiwonder_lerobot_cpp/Robot"
+      calibration_file="{config}/5dof/leader_example_calibration.yaml"/>
+  <xacro:so101_6dof_ros2_control prefix="six_" joint_name_prefix="six_" port="/dev/ttyACM1"
+      arm_limits="${{limits_6}}" gripper_limits="${{grippers.compliant}}"
+      robot_plugin="hiwonder_lerobot_cpp/Robot"
+      calibration_file="{config}/6dof/follower_example_calibration.yaml"/>
+</robot>''')
+    robot = expand(composition)
+    links = named_elements(robot, "link")
+    joints = named_elements(robot, "joint")
+    assert "five_link_6" not in links
+    for dof, prefix, gripper in [(5, "five_", "leader"), (6, "six_", "compliant")]:
+        assert (
+            joints[f"{prefix}tcp_joint"].find("parent").attrib["link"]
+            == f"{prefix}link_{dof}"
+        )
+        check_joint_limits(robot, dof, gripper, prefix, prefix)
+        control = named_elements(robot, "ros2_control")[f"{prefix}so101"]
+        assert control.find("hardware/param[@name='joint_prefix']").text == prefix
+    check_meshes(robot)

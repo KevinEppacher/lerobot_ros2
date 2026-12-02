@@ -20,7 +20,8 @@ RUN pip install -r /app/requirements.txt
 
 # Install ros ament lint packages
 RUN apt update && apt install -y \
-    ros-${ROS_DISTRO}-ament-lint
+    ros-${ROS_DISTRO}-ament-lint \
+    ros-${ROS_DISTRO}-ament-cmake-pytest
 
 # Install colcon, since ros core does not come with it
 RUN apt update && apt install -y \
