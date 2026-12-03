@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Breaking C++ API and ABI: state and position reads propagate native errors
+  and motor IDs through the robot plugin.
 * Breaking: return structured connection results. Map HiWonder response
   timeouts to generic communication timeouts and preserve the motor ID.
 * Replace the separate leader and follower plugins with

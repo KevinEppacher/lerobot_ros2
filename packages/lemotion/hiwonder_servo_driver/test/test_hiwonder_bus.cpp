@@ -24,6 +24,7 @@
 
 #include "hiwonder_servo_driver/error.hpp"
 #include "hiwonder_servo_driver/hiwonder_bus.hpp"
+#include "hiwonder_servo_driver/motor.hpp"
 #include "hiwonder_servo_driver/serial_port.hpp"
 
 namespace
@@ -268,11 +269,7 @@ TEST(HiwonderBusTest, ReadReturnsServoData)
 
     std::array<uint8_t, 2> data{};
 
-    ASSERT_TRUE(
-        bus.read(
-            0x01,
-            0x38,
-            data));
+    ASSERT_EQ(bus.read(0x01, 0x38, data).code, ErrorCode::NONE);
 
     EXPECT_EQ(data[0], 0xE9);
     EXPECT_EQ(data[1], 0x07);
@@ -311,11 +308,7 @@ TEST(HiwonderBusTest, ReadWordDecodesLittleEndian)
 
     uint16_t value = 0;
 
-    ASSERT_TRUE(
-        bus.readWord(
-            0x01,
-            0x38,
-            value));
+    ASSERT_EQ(bus.readWord(0x01, 0x38, value).code, ErrorCode::NONE);
 
     EXPECT_EQ(value, 2025);
 }
@@ -327,14 +320,75 @@ TEST(HiwonderBusTest, ReadRejectsEmptyBuffer)
 
     std::span<uint8_t> data{};
 
-    EXPECT_FALSE(
-        bus.read(
-            0x01,
-            0x38,
-            data));
+    EXPECT_EQ(bus.read(0x01, 0x38, data).code, ErrorCode::UNKNOWN_ERROR);
 
     EXPECT_TRUE(
         serial.writtenData().empty());
+}
+
+TEST(HiwonderBusTest, ReadTimeoutPreservesServoIdAndWord)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  uint16_t value = 42;
+
+  const auto result = bus.readWord(7, 0x38, value);
+  EXPECT_EQ(result.code, ErrorCode::RESPONSE_TIMEOUT);
+  EXPECT_EQ(result.servo_id, 7);
+  EXPECT_EQ(value, 42);
+  EXPECT_EQ(serial.flushCount(), 1U);
+}
+
+TEST(HiwonderBusTest, ReadRejectsBadChecksumAndIncompleteResponse)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  std::array<uint8_t, 1> data{42};
+
+  serial.setReadData({0xFF, 0xFF, 7, 3, 0, 1, 0});
+  EXPECT_EQ(bus.read(7, 0x38, data).code, ErrorCode::UNKNOWN_ERROR);
+  serial.setReadData({0xFF, 0xFF, 7, 3, 0});
+  const auto result = bus.read(7, 0x38, data);
+  EXPECT_EQ(result.code, ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(result.servo_id, 7);
+  EXPECT_EQ(data.front(), 42);
+}
+
+TEST(HiwonderBusTest, ReadTransportExceptionsPreserveServoId)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  std::array<uint8_t, 1> data{};
+
+  serial.fail_write = true;
+  const auto write_failure = bus.read(7, 0x38, data);
+  EXPECT_EQ(write_failure.code, ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(write_failure.servo_id, 7);
+
+  serial.fail_write = false;
+  serial.fail_read = true;
+  const auto read_failure = bus.read(7, 0x38, data);
+  EXPECT_EQ(read_failure.code, ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(read_failure.servo_id, 7);
+}
+
+TEST(HiwonderBusTest, MotorStateDoesNotCommitWhenCurrentDoesNotRespond)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  hiwonder::Motor motor(1, bus);
+  hiwonder::MotorState state{4, 5, 6};
+  serial.setReadData({0xFF, 0xFF, 1, 6, 0, 20, 0x80, 3, 0x80, 0xE1});
+
+  const auto result = motor.readState(state);
+  EXPECT_EQ(result.code, ErrorCode::RESPONSE_TIMEOUT);
+  EXPECT_EQ(result.servo_id, 1);
+  EXPECT_EQ(state.position, 4);
+  EXPECT_EQ(state.velocity, 5);
+  EXPECT_EQ(state.current, 6);
+  EXPECT_EQ(serial.flushCount(), 2U);
+  ASSERT_GE(serial.writtenData().size(), 7U);
+  EXPECT_EQ(serial.writtenData()[5], 0x45);
 }
 
 TEST(HiwonderBusTest, WriteCreatesCorrectPacket)

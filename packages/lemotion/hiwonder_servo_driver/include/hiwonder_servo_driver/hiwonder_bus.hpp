@@ -53,9 +53,9 @@ public:
    * @param id Servo ID.
    * @param address Start address of the register to read.
    * @param data Buffer receiving the register data.
-   * @return True if the read operation succeeds, otherwise false.
+   * @return Read result with the expected servo ID on failure.
    */
-  bool read(
+  [[nodiscard]] Result read(
     uint8_t id,
     uint8_t address,
     std::span<uint8_t> data);
@@ -66,9 +66,9 @@ public:
    * @param id Servo ID.
    * @param address Start address of the register to read.
    * @param value Reference receiving the decoded 16-bit value.
-   * @return True if the read operation succeeds, otherwise false.
+   * @return Read result with the expected servo ID on failure.
    */
-  bool readWord(
+  [[nodiscard]] Result readWord(
     uint8_t id,
     uint8_t address,
     uint16_t & value);

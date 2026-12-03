@@ -54,8 +54,9 @@ void appendNativeError(std::ostringstream & message, const lerobot::Result & res
 
 }  // namespace
 
-void HardwareErrorReporter::reportConnectionFailure(
+void HardwareErrorReporter::reportFailure(
     const rclcpp::Logger & logger,
+    std::string_view operation,
     const lerobot::Result & result,
     const std::string & hardware_name,
     const std::string & port,
@@ -63,14 +64,17 @@ void HardwareErrorReporter::reportConnectionFailure(
 {
     const auto & metadata = lerobot::getErrorMetadata(result.code);
     std::ostringstream message;
-    message << "Failed to connect robot hardware '" << hardware_name << "' on " << port
-            << " [" << metadata.name;
+    message << "Failed to " << operation << " robot hardware '" << hardware_name << "' on "
+            << port << " [" << metadata.name;
     if (!metadata.code) {
         message << " (" << static_cast<unsigned int>(result.code) << ')';
     }
     message << "].";
     appendMotorContext(message, result, joints);
     message << ' ' << metadata.description;
+    if (!result.detail.empty()) {
+        message << ' ' << result.detail;
+    }
     appendNativeError(message, result);
     if (!metadata.troubleshooting.empty()) {
         message << ' ' << metadata.troubleshooting;

@@ -40,22 +40,16 @@ Result Motor::ping()
   return bus_.ping(id_);
 }
 
-bool Motor::readPosition(
-  int16_t & position)
+Result Motor::readPosition(int16_t & position)
 {
   uint16_t raw_position{};
-
-  if (!bus_.readWord(
-      id_,
-      reg::kCurrentPosition,
-      raw_position))
-  {
-    return false;
+  const auto result = bus_.readWord(id_, reg::kCurrentPosition, raw_position);
+  if (!result) {
+    return result;
   }
 
   position = decodePosition(raw_position);
-
-  return true;
+  return {};
 }
 
 bool Motor::writePosition(
@@ -121,42 +115,26 @@ bool Motor::setTorqueEnabled(
     data);
 }
 
-bool Motor::readState(
-  MotorState & state)
+Result Motor::readState(MotorState & state)
 {
   std::array<uint8_t, 4> motion_data{};
+  const auto motion_result = bus_.read(id_, reg::kCurrentPosition, motion_data);
+  if (!motion_result) {
+    return motion_result;
+  }
 
-  if (!bus_.read(
-      id_,
-      reg::kCurrentPosition,
-      motion_data))
-  {
-    return false;
+  uint16_t raw_current{};
+  const auto current_result = bus_.readWord(id_, reg::kCurrentCurrent, raw_current);
+  if (!current_result) {
+    return current_result;
   }
 
   const uint16_t raw_position =
-    static_cast<uint16_t>(motion_data[0]) |
-    (static_cast<uint16_t>(motion_data[1]) << 8);
-
+    static_cast<uint16_t>(motion_data[0]) | (static_cast<uint16_t>(motion_data[1]) << 8);
   const uint16_t raw_velocity =
-    static_cast<uint16_t>(motion_data[2]) |
-    (static_cast<uint16_t>(motion_data[3]) << 8);
-
-  uint16_t raw_current{};
-
-  if (!bus_.readWord(
-      id_,
-      reg::kCurrentCurrent,
-      raw_current))
-  {
-    return false;
-  }
-
-  state.position = decodePosition(raw_position);
-  state.velocity = decodeVelocity(raw_velocity);
-  state.current = raw_current;
-
-  return true;
+    static_cast<uint16_t>(motion_data[2]) | (static_cast<uint16_t>(motion_data[3]) << 8);
+  state = {decodePosition(raw_position), decodeVelocity(raw_velocity), raw_current};
+  return {};
 }
 
 }  // namespace hiwonder

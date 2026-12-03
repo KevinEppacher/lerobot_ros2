@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Breaking C++ API and ABI: bus and motor reads return structured results.
+  Preserve response timeouts and servo IDs and classify read transport exceptions.
 * Breaking: bus and motor ping return a structured result with the servo ID.
   Detect response timeouts separately from malformed replies and transport errors.
 * Report a persistent serial device path when available.

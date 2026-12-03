@@ -106,24 +106,27 @@ bool RobotHardware::applyTorque(bool enabled)
     return robot_ && robot_->setTorqueEnabled(enabled);
 }
 
-bool RobotHardware::readStates(
-    std::vector<CalibratedJointState> & states, const rclcpp::Logger & logger)
+lerobot::Result RobotHardware::readStates(
+    std::vector<CalibratedJointState> & states)
 {
     if (!isConnected()) {
-        RCLCPP_ERROR(logger, "Cannot read hardware: robot is not configured");
-        return false;
+        return {
+            .code = lerobot::ErrorCode::UNKNOWN_ERROR,
+            .detail = "Robot is not connected."
+        };
     }
 
     raw_states_.clear();
-    if (!robot_->readStates(raw_states_)) {
-        RCLCPP_ERROR(logger, "Failed to read states from robot");
-        return false;
+    auto result = robot_->readStates(raw_states_);
+    if (!result) {
+        return result;
     }
     if (raw_states_.size() != conversions_.size()) {
-        RCLCPP_ERROR(
-            logger, "Robot returned %zu states but hardware expects %zu",
-            raw_states_.size(), conversions_.size());
-        return false;
+        return {
+            .code = lerobot::ErrorCode::UNKNOWN_ERROR,
+            .detail = "Robot returned " + std::to_string(raw_states_.size()) +
+                " states but hardware expects " + std::to_string(conversions_.size()) + '.'
+        };
     }
 
     states.resize(conversions_.size());
@@ -135,32 +138,37 @@ bool RobotHardware::readStates(
             conversion.toVelocity(raw.velocity),
             JointConversion::toCurrent(raw.current)};
     }
-    return true;
+    return {};
 }
 
-bool RobotHardware::readPositions(
-    std::vector<double> & positions, const rclcpp::Logger & logger)
+lerobot::Result RobotHardware::readPositions(
+    std::vector<double> & positions)
 {
     if (!isConnected()) {
-        return false;
+        return {
+            .code = lerobot::ErrorCode::UNKNOWN_ERROR,
+            .detail = "Robot is not connected."
+        };
     }
 
     raw_positions_.clear();
-    if (!robot_->readPositions(raw_positions_)) {
-        return false;
+    auto result = robot_->readPositions(raw_positions_);
+    if (!result) {
+        return result;
     }
     if (raw_positions_.size() != conversions_.size()) {
-        RCLCPP_ERROR(
-            logger, "Robot returned %zu positions but hardware expects %zu",
-            raw_positions_.size(), conversions_.size());
-        return false;
+        return {
+            .code = lerobot::ErrorCode::UNKNOWN_ERROR,
+            .detail = "Robot returned " + std::to_string(raw_positions_.size()) +
+                " positions but hardware expects " + std::to_string(conversions_.size()) + '.'
+        };
     }
 
     positions.resize(conversions_.size());
     for (std::size_t i = 0; i < conversions_.size(); ++i) {
         positions[i] = conversions_[i].toPosition(raw_positions_[i]);
     }
-    return true;
+    return {};
 }
 
 PositionWriteResult RobotHardware::writePositions(

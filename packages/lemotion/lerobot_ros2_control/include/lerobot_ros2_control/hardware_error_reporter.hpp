@@ -15,6 +15,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "lerobot_cpp/error.hpp"
@@ -24,12 +25,13 @@
 namespace lerobot_ros2_control
 {
 
-/// Formats hardware connection failures and reports them through the caller's logger.
+/// Formats hardware operation failures and reports them through the caller's logger.
 class HardwareErrorReporter
 {
 public:
-    void reportConnectionFailure(
+    void reportFailure(
         const rclcpp::Logger & logger,
+        std::string_view operation,
         const lerobot::Result & result,
         const std::string & hardware_name,
         const std::string & port,

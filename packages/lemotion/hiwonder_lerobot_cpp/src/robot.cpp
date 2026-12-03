@@ -237,22 +237,25 @@ bool LeRobot::writePositions(
     data);
 }
 
-bool LeRobot::readPositions(
+lerobot::Result LeRobot::readPositions(
   std::vector<int16_t> & positions)
 {
   if (!isConnected()) {
-    return false;
+    positions.clear();
+    return {lerobot::ErrorCode::UNKNOWN_ERROR};
   }
 
   positions.resize(motors_.size());
 
   for (std::size_t i = 0; i < motors_.size(); ++i) {
-    if (!motors_[i]->readPosition(positions[i])) {
-      return false;
+    const auto result = motors_[i]->readPosition(positions[i]);
+    if (!result) {
+      positions.clear();
+      return detail::mapError(result);
     }
   }
 
-  return true;
+  return {};
 }
 
 bool LeRobot::validatePositions(
@@ -264,11 +267,12 @@ bool LeRobot::validatePositions(
     isValidCommandPosition);
 }
 
-bool LeRobot::readStates(
+lerobot::Result LeRobot::readStates(
   std::vector<lerobot::JointState> & states)
 {
   if (!isConnected()) {
-    return false;
+    states.clear();
+    return {lerobot::ErrorCode::UNKNOWN_ERROR};
   }
 
   states.resize(motors_.size());
@@ -276,8 +280,10 @@ bool LeRobot::readStates(
   for (std::size_t i = 0; i < motors_.size(); ++i) {
     MotorState motor_state;
 
-    if (!motors_[i]->readState(motor_state)) {
-      return false;
+    const auto result = motors_[i]->readState(motor_state);
+    if (!result) {
+      states.clear();
+      return detail::mapError(result);
     }
 
     states[i].position = motor_state.position;
@@ -285,7 +291,7 @@ bool LeRobot::readStates(
     states[i].current = motor_state.current;
   }
 
-  return true;
+  return {};
 }
 
 bool LeRobot::writePosition(uint8_t motor_id, int16_t position)

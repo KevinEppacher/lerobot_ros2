@@ -4,6 +4,8 @@ Changelog for package lerobot_ros2_control
 Forthcoming
 -----------
 Changes since the first unofficial project version, ``v0.1.0``.
+* Report structured state and position read failures with motor, joint, and
+  native communication details when available.
 * Report connection errors with the serial port, motor and joint when known,
   backend error details, and troubleshooting guidance based on the generic error.
 * **Breaking:** Use signed raw positions and require backend validation of

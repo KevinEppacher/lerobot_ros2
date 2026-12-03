@@ -106,9 +106,9 @@ public:
    * @brief Reads the current raw positions of all motors.
    *
    * @param positions Vector receiving the motor raw positions (ticks).
-   * @return True if all positions are read successfully, otherwise false.
+   * @return Read result. The output vector is usable only on success.
    */
-  virtual bool readPositions(
+  [[nodiscard]] virtual Result readPositions(
     std::vector<int16_t> & positions) = 0;
 
   /**
@@ -131,9 +131,9 @@ public:
   /**
    * @brief Reads the current raw states of all motors.
    * @param states Vector receiving the motor states (position, velocity, current).
-   * @return True if all states are read successfully, otherwise false.
+   * @return Read result. The output vector is usable only on success.
    */
-  virtual bool readStates(
+  [[nodiscard]] virtual Result readStates(
     std::vector<JointState> & states) = 0;
 };
 

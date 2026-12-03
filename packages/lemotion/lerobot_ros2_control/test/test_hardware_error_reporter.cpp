@@ -16,11 +16,13 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "lerobot_cpp/error.hpp"
 #include "lerobot_ros2_control/calibration.hpp"
 #include "lerobot_ros2_control/hardware_error_reporter.hpp"
+#include "lerobot_ros2_control/robot_hardware.hpp"
 #include "rclcpp/logger.hpp"
 #include "rclcpp/utilities.hpp"
 
@@ -45,12 +47,14 @@ static_assert(errorCodeToString(ErrorCode::COUNT) == "UNRECOGNIZED_ERROR");
 static_assert(!lerobot::getErrorMetadata(ErrorCode::COUNT).code.has_value());
 static_assert(errorCodeToString(static_cast<ErrorCode>(255)) == "UNRECOGNIZED_ERROR");
 
-std::string reportFailure(const Result & result, const std::vector<JointCalibration> & joints)
+std::string reportFailure(
+    const Result & result, const std::vector<JointCalibration> & joints,
+    std::string_view operation = "connect")
 {
     const HardwareErrorReporter reporter;
     testing::internal::CaptureStderr();
-    reporter.reportConnectionFailure(
-        rclcpp::get_logger("hardware_reporter_test"), result, "leader_so101",
+    reporter.reportFailure(
+        rclcpp::get_logger("hardware_reporter_test"), operation, result, "leader_so101",
         "/dev/ttyACM0", joints);
     return testing::internal::GetCapturedStderr();
 }
@@ -111,6 +115,64 @@ TEST_F(HardwareErrorReporterTest, ReportsUnrecognizedGenericCodeByNumericValue)
     EXPECT_NE(log.find(
         "[UNRECOGNIZED_ERROR (250)]. An unrecognized hardware error occurred. "
         "Inspect the native error information and hardware configuration."), std::string::npos);
+}
+
+TEST_F(HardwareErrorReporterTest, ReportsRuntimeReadWithNativeFailure)
+{
+    const Result result{
+        ErrorCode::UNKNOWN_ERROR, 4,
+        lerobot::NativeError{"hiwonder_servo_driver", 1, "UNKNOWN_ERROR"}};
+    const std::vector<JointCalibration> joints{{"joint_4", 0, 100, -1.0, 1.0, 4}};
+    const auto log = reportFailure(result, joints, "read states from");
+    EXPECT_NE(log.find(
+        "Failed to read states from robot hardware 'leader_so101' on /dev/ttyACM0 [UNKNOWN_ERROR]. "
+        "Motor ID 4 (joint 'joint_4'). An unclassified hardware error occurred. "
+        "Native error: hiwonder_servo_driver/UNKNOWN_ERROR (1). "
+        "Check the hardware connection and communication settings."), std::string::npos);
+}
+
+TEST_F(HardwareErrorReporterTest, ReportsPositionReadWithAdapterDetail)
+{
+    const auto log = reportFailure(
+        {
+            .code = ErrorCode::UNKNOWN_ERROR,
+            .detail = "Robot returned 1 positions but hardware expects 2."
+        }, {}, "read positions from");
+    EXPECT_NE(log.find(
+        "Failed to read positions from robot hardware 'leader_so101' on /dev/ttyACM0 "
+        "[UNKNOWN_ERROR]. An unclassified hardware error occurred. "
+        "Robot returned 1 positions but hardware expects 2. "
+        "Check the hardware connection and communication settings."), std::string::npos);
+}
+
+TEST(ResultTest, DefaultAndExistingAggregateInitializationHaveEmptyDetail)
+{
+    const Result success{};
+    const Result failure{
+        ErrorCode::COMMUNICATION_TIMEOUT, 4,
+        lerobot::NativeError{"hiwonder_servo_driver", 2, "RESPONSE_TIMEOUT"}};
+
+    EXPECT_TRUE(success.success());
+    EXPECT_TRUE(success.detail.empty());
+    EXPECT_FALSE(failure.success());
+    EXPECT_EQ(failure.motor_id, 4U);
+    ASSERT_TRUE(failure.native_error);
+    EXPECT_EQ(failure.native_error->name, "RESPONSE_TIMEOUT");
+    EXPECT_TRUE(failure.detail.empty());
+}
+
+TEST_F(HardwareErrorReporterTest, PropagatesAdapterDetailThroughResult)
+{
+    lerobot_ros2_control::RobotHardware hardware;
+    std::vector<lerobot_ros2_control::CalibratedJointState> states;
+    const auto result = hardware.readStates(states);
+
+    EXPECT_EQ(result.code, ErrorCode::UNKNOWN_ERROR);
+    EXPECT_EQ(result.detail, "Robot is not connected.");
+    const auto log = reportFailure(result, {}, "read states from");
+    EXPECT_NE(log.find(
+        "An unclassified hardware error occurred. Robot is not connected. "
+        "Check the hardware connection and communication settings."), std::string::npos);
 }
 
 }  // namespace

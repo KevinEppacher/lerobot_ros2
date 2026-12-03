@@ -64,9 +64,9 @@ public:
    * @brief Reads the current servo position.
    *
    * @param position Reference receiving the decoded position.
-   * @return True if the position is read successfully, otherwise false.
+   * @return Read result. The output is updated only on success.
    */
-  bool readPosition(
+  [[nodiscard]] Result readPosition(
     int16_t & position);
 
   /**
@@ -116,9 +116,9 @@ public:
   /**
    * @brief Reads the current servo state (position, velocity, current).
    * @param state Reference receiving the decoded servo state.
-   * @return True if the state is read successfully, otherwise false.
+   * @return Read result. The output is updated only on success.
    */
-  bool readState(
+  [[nodiscard]] Result readState(
     MotorState & state);
 
 private:

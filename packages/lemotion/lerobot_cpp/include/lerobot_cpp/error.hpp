@@ -107,6 +107,7 @@ struct Result
     ErrorCode code{ErrorCode::NONE};
     std::optional<uint32_t> motor_id{};
     std::optional<NativeError> native_error{};
+    std::string detail{};  ///< Optional operation-specific error context.
 
     [[nodiscard]] bool success() const noexcept {return code == ErrorCode::NONE;}
     [[nodiscard]] explicit operator bool() const noexcept {return success();}

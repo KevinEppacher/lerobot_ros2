@@ -7,6 +7,10 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Breaking C++ ABI: ``Result`` now carries optional operation-specific error
+  detail. Rebuild plugins and consumers together.
+* Breaking C++ API and ABI: robot plugins must return structured results from
+  ``readStates()`` and ``readPositions()``. Rebuild plugins and consumers together.
 * Breaking: robot plugins must return a structured result from ``connect()``.
   Rebuild plugins and consumers together.
 * Breaking: use signed 16-bit values in raw position read and write vectors.

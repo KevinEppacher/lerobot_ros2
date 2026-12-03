@@ -170,8 +170,8 @@ LeRobotSystemHardware::on_configure(const rclcpp_lifecycle::State &)
     try {
         const auto result = hardware_.configureAndConnect(robot_plugin_, robot_config_, joints_);
         if (!result) {
-            error_reporter_.reportConnectionFailure(
-                get_logger(), result, info_.name, robot_config_.port, joints_);
+            error_reporter_.reportFailure(
+                get_logger(), "connect", result, info_.name, robot_config_.port, joints_);
             return CallbackReturn::ERROR;
         }
         return CallbackReturn::SUCCESS;
@@ -232,7 +232,10 @@ LeRobotSystemHardware::on_deactivate(const rclcpp_lifecycle::State &)
 hardware_interface::return_type
 LeRobotSystemHardware::read(const rclcpp::Time &, const rclcpp::Duration &)
 {
-    if (!hardware_.readStates(joint_states_, get_logger())) {
+    const auto result = hardware_.readStates(joint_states_);
+    if (!result) {
+        error_reporter_.reportFailure(
+            get_logger(), "read states from", result, info_.name, robot_config_.port, joints_);
         return hardware_interface::return_type::ERROR;
     }
     updateStateInterfaces();
@@ -288,7 +291,10 @@ bool LeRobotSystemHardware::collectPositionCommands()
 
 bool LeRobotSystemHardware::synchronizeCommandsWithCurrentPosition()
 {
-    if (!hardware_.readPositions(joint_positions_, get_logger())) {
+    const auto result = hardware_.readPositions(joint_positions_);
+    if (!result) {
+        error_reporter_.reportFailure(
+            get_logger(), "read positions from", result, info_.name, robot_config_.port, joints_);
         return false;
     }
 
@@ -308,7 +314,6 @@ bool LeRobotSystemHardware::updateGuidingMode()
     }
 
     if (!requested && !synchronizeCommandsWithCurrentPosition()) {
-        RCLCPP_ERROR(get_logger(), "Cannot leave guiding mode: failed to synchronize positions");
         return false;
     }
     if (!hardware_.setGuidingMode(requested)) {
