@@ -56,9 +56,9 @@ public:
   /**
    * @brief Checks whether the servo responds on the bus.
    *
-   * @return True if the servo responds, otherwise false.
+   * @return Result of the ping attempt.
    */
-  bool ping();
+  [[nodiscard]] Result ping();
 
   /**
    * @brief Reads the current servo position.

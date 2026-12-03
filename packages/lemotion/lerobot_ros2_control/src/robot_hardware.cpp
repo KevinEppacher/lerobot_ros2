@@ -22,7 +22,7 @@
 namespace lerobot_ros2_control
 {
 
-void RobotHardware::configureAndConnect(
+lerobot::Result RobotHardware::configureAndConnect(
     const std::string & plugin_name, lerobot::RobotConfig config,
     const std::vector<JointCalibration> & calibration)
 {
@@ -40,9 +40,11 @@ void RobotHardware::configureAndConnect(
         }
 
         initializeJointBuffers(calibration);
-        if (!robot_->connect()) {
-            throw std::runtime_error("failed to connect robot plugin");
+        auto result = robot_->connect();
+        if (!result) {
+            cleanup();
         }
+        return result;
     } catch (const std::exception &) {
         cleanup();
         throw;

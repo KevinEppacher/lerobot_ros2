@@ -32,8 +32,38 @@
 
 #include <pluginlib/class_loader.hpp>
 
+#include "error_mapping.hpp"
 #include "hiwonder_lerobot_cpp/robot.hpp"
 #include "lerobot_cpp/robot.hpp"
+
+TEST(RobotErrorMappingTest, MapsSuccessWithoutFailureContext)
+{
+  const auto result = hiwonder::detail::mapError({});
+  EXPECT_TRUE(result.success());
+  EXPECT_FALSE(result.motor_id.has_value());
+  EXPECT_FALSE(result.native_error.has_value());
+}
+
+TEST(RobotErrorMappingTest, MapsNativeUnknownError)
+{
+  const auto result = hiwonder::detail::mapError({hiwonder::ErrorCode::UNKNOWN_ERROR, 17});
+  EXPECT_EQ(result.code, lerobot::ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(result.motor_id, 17U);
+  ASSERT_TRUE(result.native_error);
+  EXPECT_EQ(result.native_error->source, "hiwonder_servo_driver");
+  EXPECT_EQ(result.native_error->name, "UNKNOWN_ERROR");
+  EXPECT_EQ(result.native_error->code, 1U);
+}
+
+TEST(RobotErrorMappingTest, PreservesUnrecognizedNativeErrorValue)
+{
+  const auto result = hiwonder::detail::mapError({static_cast<hiwonder::ErrorCode>(250), 21});
+  EXPECT_EQ(result.code, lerobot::ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(result.motor_id, 21U);
+  ASSERT_TRUE(result.native_error);
+  EXPECT_EQ(result.native_error->name, "UNRECOGNIZED_ERROR");
+  EXPECT_EQ(result.native_error->code, 250U);
+}
 
 // Verify that LeRobot satisfies the generic Robot interface.
 TEST(RobotInterfaceTest, LeRobotImplementsRobotInterface)
@@ -157,6 +187,33 @@ TEST_P(RobotPluginTest, InvalidConfigurationKeepsPreviousState)
   EXPECT_EQ(robot->motorCount(), 3U);
 }
 
+TEST_P(RobotPluginTest, ConnectTimeoutPreservesNativeErrorAfterPluginRelease)
+{
+  const int master = posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC);
+  ASSERT_GE(master, 0);
+  const auto close_port = [](const int * fd) {close(*fd);};
+  const std::unique_ptr<const int, decltype(close_port)> port(&master, close_port);
+  ASSERT_EQ(grantpt(master), 0);
+  ASSERT_EQ(unlockpt(master), 0);
+  const char * slave = ptsname(master);
+  ASSERT_NE(slave, nullptr);
+
+  auto robot = loader_.createUniqueInstance(GetParam());
+  auto config = makeConfig({17});
+  config.port = slave;
+  ASSERT_TRUE(robot->configure(config));
+  const auto result = robot->connect();
+  EXPECT_FALSE(robot->isConnected());
+  robot.reset();
+
+  EXPECT_EQ(result.code, lerobot::ErrorCode::COMMUNICATION_TIMEOUT);
+  EXPECT_EQ(result.motor_id, 17U);
+  ASSERT_TRUE(result.native_error);
+  EXPECT_EQ(result.native_error->source, "hiwonder_servo_driver");
+  EXPECT_EQ(result.native_error->name, "RESPONSE_TIMEOUT");
+  EXPECT_EQ(result.native_error->code, 2U);
+}
+
 INSTANTIATE_TEST_SUITE_P(
   Plugins,
   RobotPluginTest,
@@ -180,7 +237,7 @@ TEST(RobotConfigurationTest, ConnectFailureKeepsConfiguration)
   hiwonder::LeRobot robot;
   ASSERT_TRUE(robot.configure(makeConfig({1, 2, 3})));
 
-  EXPECT_FALSE(robot.connect());
+  EXPECT_EQ(robot.connect().code, lerobot::ErrorCode::UNKNOWN_ERROR);
   EXPECT_FALSE(robot.isConnected());
   EXPECT_EQ(robot.motorCount(), 3U);
   EXPECT_TRUE(robot.configure(makeConfig({4, 5})));

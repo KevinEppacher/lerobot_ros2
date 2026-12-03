@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+#include "lerobot_cpp/error.hpp"
+
 namespace lerobot
 {
 
@@ -68,9 +70,9 @@ public:
   /**
    * @brief Connects to the robot hardware.
    *
-   * @return True if the connection succeeds, otherwise false.
+   * @return Connection result with any available motor and backend error context.
    */
-  virtual bool connect() = 0;
+  [[nodiscard]] virtual Result connect() = 0;
 
   /**
    * @brief Disconnects from the robot hardware.

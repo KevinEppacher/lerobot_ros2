@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <exception>
 #include <limits>
 
 namespace hiwonder
@@ -84,164 +85,95 @@ std::size_t HiwonderBus::buildPacket(
   return packet_size;
 }
 
-bool HiwonderBus::receiveStatusPacket(
-  uint8_t expected_id,
-  std::span<uint8_t> parameters,
-  uint32_t timeout_ms)
+ErrorCode HiwonderBus::receiveHeader(Deadline deadline)
 {
-  const auto deadline =
-    std::chrono::steady_clock::now() +
-    std::chrono::milliseconds(timeout_ms);
-
+  bool received_byte = false;
   bool first_header_received = false;
-  bool header_received = false;
-
   while (std::chrono::steady_clock::now() < deadline) {
     uint8_t byte = 0;
-
     if (serial_.read(&byte, 1, 5) == 0) {
       continue;
     }
-
-    if (!first_header_received) {
-      first_header_received = (byte == kHeader);
-      continue;
+    received_byte = true;
+    if (first_header_received && byte == kHeader) {
+      return ErrorCode::NONE;
     }
-
-    if (byte == kHeader) {
-      header_received = true;
-      break;
-    }
-
     first_header_received = (byte == kHeader);
   }
+  return received_byte ? ErrorCode::UNKNOWN_ERROR : ErrorCode::RESPONSE_TIMEOUT;
+}
 
-  if (!header_received) {
-    return false;
+bool HiwonderBus::readExact(std::span<uint8_t> data, Deadline deadline)
+{
+  while (!data.empty() && std::chrono::steady_clock::now() < deadline) {
+    data = data.subspan(serial_.read(data.data(), data.size(), 5));
   }
+  return data.empty();
+}
 
-    // Read ID and LENGTH first.
-
-  std::array<uint8_t, 2> header{};
-
-  std::size_t received = 0;
-
-  while (
-    received < header.size() &&
-    std::chrono::steady_clock::now() < deadline)
-  {
-    received += serial_.read(
-            header.data() + received,
-            header.size() - received,
-            5);
-  }
-
-  if (received != header.size()) {
-    return false;
-  }
-
-  const uint8_t id = header[0];
-  const uint8_t length = header[1];
-
-  if (id != expected_id) {
-    return false;
-  }
-
-    // LENGTH contains:
-    //
-    // ERROR + PARAMETERS + CHECKSUM
-    //
-    // Therefore:
-    //
-    // parameter_count = LENGTH - 2
-
-  if (length < 2) {
-    return false;
-  }
-
-  const std::size_t parameter_count =
-    static_cast<std::size_t>(length) - 2;
-
-  if (parameter_count != parameters.size()) {
-    return false;
-  }
-
-    // Read ERROR + PARAMETERS + CHECKSUM.
-
+bool HiwonderBus::receivePayload(
+  uint8_t id, uint8_t length, std::span<uint8_t> parameters, Deadline deadline)
+{
+  // Read ERROR + PARAMETERS + CHECKSUM.
   std::array<uint8_t, kPacketBufferSize> payload{};
-
-  received = 0;
-
-  while (
-    received < length &&
-    std::chrono::steady_clock::now() < deadline)
-  {
-    received += serial_.read(
-            payload.data() + received,
-            length - received,
-            5);
-  }
-
-  if (received != length) {
+  if (!readExact(std::span(payload).first(length), deadline)) {
     return false;
   }
 
-  const uint8_t error = payload[0];
-  const uint8_t received_checksum = payload[length - 1];
-
-  std::array<uint8_t, kPacketBufferSize> checksum_data{};
-
-  checksum_data[0] = id;
-  checksum_data[1] = length;
-  checksum_data[2] = error;
-
-  std::copy(
-        payload.begin() + 1,
-        payload.begin() + 1 + parameter_count,
-        checksum_data.begin() + 3);
-
-  const uint8_t expected_checksum = checksum(
-        std::span<const uint8_t>(
-            checksum_data.data(),
-            3 + parameter_count));
-
-  if (received_checksum != expected_checksum) {
+  std::array<uint8_t, kPacketBufferSize> checksum_data{id, length};
+  std::copy_n(payload.begin(), length - 1, checksum_data.begin() + 2);
+  if (payload[length - 1] != checksum(std::span(checksum_data).first(length + 1))) {
+    return false;
+  }
+  if (payload[0] != 0) {
     return false;
   }
 
-  if (error != 0) {
-    return false;
-  }
-
-  std::copy(
-        payload.begin() + 1,
-        payload.begin() + 1 + parameter_count,
-        parameters.begin());
-
+  std::copy_n(payload.begin() + 1, parameters.size(), parameters.begin());
   return true;
 }
 
-bool HiwonderBus::ping(uint8_t id)
+Result HiwonderBus::receiveStatusPacket(
+  uint8_t expected_id, std::span<uint8_t> parameters, uint32_t timeout_ms)
 {
-  std::array<uint8_t, 8> packet{};
-
-  const std::size_t packet_size = buildPacket(
-        packet,
-        id,
-        kPingInstruction,
-    {});
-
-  if (packet_size == 0) {
-    return false;
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+  const auto header_result = receiveHeader(deadline);
+  if (header_result != ErrorCode::NONE) {
+    return {header_result, expected_id};
   }
 
-  serial_.flushInput();
-  serial_.write(packet.data(), packet_size);
+  std::array<uint8_t, 2> header{};
+  if (!readExact(header, deadline)) {
+    return {ErrorCode::UNKNOWN_ERROR, expected_id};
+  }
 
-  return receiveStatusPacket(
-        id,
-    {},
-        50);
+  const auto [id, length] = header;
+  if (id != expected_id || length < 2 ||
+    static_cast<std::size_t>(length - 2) != parameters.size())
+  {
+    return {ErrorCode::UNKNOWN_ERROR, expected_id};
+  }
+  if (!receivePayload(id, length, parameters, deadline)) {
+    return {ErrorCode::UNKNOWN_ERROR, expected_id};
+  }
+  return {};
+}
+
+Result HiwonderBus::ping(uint8_t id)
+{
+  std::array<uint8_t, 8> packet{};
+  const std::size_t packet_size = buildPacket(packet, id, kPingInstruction, {});
+  if (packet_size == 0) {
+    return {ErrorCode::UNKNOWN_ERROR, id};
+  }
+
+  try {
+    serial_.flushInput();
+    serial_.write(packet.data(), packet_size);
+    return receiveStatusPacket(id, {}, 50);
+  } catch (const std::exception &) {
+    return {ErrorCode::UNKNOWN_ERROR, id};
+  }
 }
 
 bool HiwonderBus::read(
@@ -279,7 +211,7 @@ bool HiwonderBus::read(
   return receiveStatusPacket(
         id,
         data,
-        50);
+        50).success();
 }
 
 bool HiwonderBus::readWord(
@@ -348,7 +280,7 @@ bool HiwonderBus::write(
   return receiveStatusPacket(
         id,
     {},
-        50);
+        50).success();
 }
 
 bool HiwonderBus::writeWord(

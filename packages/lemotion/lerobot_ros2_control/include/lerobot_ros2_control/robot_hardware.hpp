@@ -52,8 +52,8 @@ public:
     RobotHardware & operator=(const RobotHardware &) = delete;
 
     /// Configures and connects a fresh backend. Motor IDs come from the calibration order.
-    /// On failure, releases the backend and propagates the exception.
-    void configureAndConnect(
+    /// Releases the backend on failure. Plugin setup errors may throw.
+    [[nodiscard]] lerobot::Result configureAndConnect(
         const std::string & plugin_name, lerobot::RobotConfig config,
         const std::vector<JointCalibration> & calibration);
     void cleanup();
