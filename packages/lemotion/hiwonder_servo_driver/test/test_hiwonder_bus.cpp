@@ -18,14 +18,27 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
+#include "hiwonder_servo_driver/error.hpp"
 #include "hiwonder_servo_driver/hiwonder_bus.hpp"
 #include "hiwonder_servo_driver/serial_port.hpp"
 
 namespace
 {
+
+using hiwonder::ErrorCode;
+using hiwonder::errorCodeToString;
+
+static_assert(static_cast<uint8_t>(ErrorCode::NONE) == 0);
+static_assert(static_cast<uint8_t>(ErrorCode::UNKNOWN_ERROR) == 1);
+static_assert(static_cast<uint8_t>(ErrorCode::RESPONSE_TIMEOUT) == 2);
+static_assert(errorCodeToString(ErrorCode::NONE) == "NONE");
+static_assert(errorCodeToString(ErrorCode::UNKNOWN_ERROR) == "UNKNOWN_ERROR");
+static_assert(errorCodeToString(ErrorCode::RESPONSE_TIMEOUT) == "RESPONSE_TIMEOUT");
+static_assert(errorCodeToString(static_cast<ErrorCode>(255)) == "UNRECOGNIZED_ERROR");
 
 class FakeSerialPort : public hiwonder::SerialPort
 {
@@ -44,6 +57,9 @@ public:
     const uint8_t * data,
     std::size_t size) override
   {
+    if (fail_write) {
+      throw std::runtime_error("Serial write failed");
+    }
     written_data_.assign(
             data,
             data + size);
@@ -54,6 +70,9 @@ public:
     std::size_t size,
     uint32_t) override
   {
+    if (fail_read) {
+      throw std::runtime_error("Serial device disconnected");
+    }
     const std::size_t remaining =
       read_data_.size() - read_index_;
 
@@ -88,6 +107,9 @@ public:
     return flush_count_;
   }
 
+  bool fail_write{false};
+  bool fail_read{false};
+
 private:
   std::vector<uint8_t> written_data_;
   std::vector<uint8_t> read_data_;
@@ -95,6 +117,41 @@ private:
   std::size_t read_index_{0};
   std::size_t flush_count_{0};
 };
+
+TEST(HiwonderBusTest, PingTimeoutPreservesServoId)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  const auto result = bus.ping(7);
+  EXPECT_EQ(result.code, hiwonder::ErrorCode::RESPONSE_TIMEOUT);
+  EXPECT_EQ(result.servo_id, 7);
+}
+
+TEST(HiwonderBusTest, PingRejectsIncompleteResponseAsUnknown)
+{
+  FakeSerialPort serial;
+  serial.setReadData({0xFF, 0xFF, 0x07});
+  hiwonder::HiwonderBus bus(serial);
+  EXPECT_EQ(bus.ping(7).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+}
+
+TEST(HiwonderBusTest, PingTransportFailuresAreUnknown)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  serial.fail_write = true;
+  EXPECT_EQ(bus.ping(7).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+
+  serial.fail_write = false;
+  serial.fail_read = true;
+  const auto result = bus.ping(7);
+  EXPECT_EQ(result.code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(result.servo_id, 7);
+
+  hiwonder::SerialPort closed_port("/dev/null");
+  hiwonder::HiwonderBus closed_bus(closed_port);
+  EXPECT_EQ(closed_bus.ping(7).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+}
 
 TEST(HiwonderBusTest, PingWritesCorrectPacket)
 {
@@ -112,7 +169,7 @@ TEST(HiwonderBusTest, PingWritesCorrectPacket)
       0xFC
     });
 
-    ASSERT_TRUE(bus.ping(0x01));
+    ASSERT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::NONE);
 
     const std::vector<uint8_t> expected{
     0xFF,
@@ -147,7 +204,7 @@ TEST(HiwonderBusTest, PingFailsForWrongServoId)
       0xFB
     });
 
-    EXPECT_FALSE(bus.ping(0x01));
+    EXPECT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
 }
 
 TEST(HiwonderBusTest, PingFailsForInvalidChecksum)
@@ -164,7 +221,7 @@ TEST(HiwonderBusTest, PingFailsForInvalidChecksum)
       0x00
     });
 
-    EXPECT_FALSE(bus.ping(0x01));
+    EXPECT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
 }
 
 TEST(HiwonderBusTest, PingFailsForServoError)
@@ -183,7 +240,7 @@ TEST(HiwonderBusTest, PingFailsForServoError)
       0xFB
     });
 
-    EXPECT_FALSE(bus.ping(0x01));
+    EXPECT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
 }
 
 TEST(HiwonderBusTest, ReadReturnsServoData)

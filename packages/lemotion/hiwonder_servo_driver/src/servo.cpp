@@ -32,7 +32,7 @@ uint8_t Servo::id() const noexcept
 
 bool Servo::ping()
 {
-  return bus_.ping(id_);
+  return bus_.ping(id_).success();
 }
 
 bool Servo::writePersistent(
@@ -109,7 +109,7 @@ bool Servo::setId(uint8_t new_id)
     return false;
   }
 
-  return bus_.ping(id_);
+  return bus_.ping(id_).success();
 }
 
 bool Servo::setMaxTorque(uint16_t permille)

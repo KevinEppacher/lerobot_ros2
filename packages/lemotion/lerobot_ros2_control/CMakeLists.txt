@@ -28,6 +28,7 @@ find_package(std_srvs REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED
     src/calibration.cpp
+    src/hardware_error_reporter.cpp
     src/joint_conversion.cpp
     src/lerobot_system_hardware.cpp
     src/robot_hardware.cpp
@@ -92,6 +93,15 @@ if(BUILD_TESTING)
     )
 
     target_link_libraries(test_calibration
+        ${PROJECT_NAME}
+    )
+
+    ament_add_gtest(test_hardware_error_reporter
+        test/test_hardware_error_reporter.cpp
+        ENV RCUTILS_LOGGING_USE_STDOUT=0 RCUTILS_CONSOLE_OUTPUT_FORMAT=[{name}]\ {message}
+    )
+
+    target_link_libraries(test_hardware_error_reporter
         ${PROJECT_NAME}
     )
 endif()

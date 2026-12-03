@@ -54,9 +54,9 @@ public:
   /**
    * @brief Connects to the configured HiWonder servo bus.
    *
-   * @return True if the connection succeeds, otherwise false.
+   * @return Result of the connection attempt.
    */
-  bool connect() override;
+  [[nodiscard]] lerobot::Result connect() override;
 
   /**
    * @brief Disconnects from the HiWonder servo bus.

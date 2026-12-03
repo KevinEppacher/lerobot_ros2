@@ -16,9 +16,11 @@
 
 #include <span>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 
+#include "hiwonder_servo_driver/error.hpp"
 #include "hiwonder_servo_driver/serial_port.hpp"
 
 namespace hiwonder
@@ -41,9 +43,9 @@ public:
    * @brief Checks whether a servo responds on the bus.
    *
    * @param id Servo ID.
-   * @return True if a valid response is received, otherwise false.
+   * @return Ping result with the expected servo ID on failure.
    */
-  bool ping(uint8_t id);
+  [[nodiscard]] Result ping(uint8_t id);
 
   /**
    * @brief Reads bytes from a servo register.
@@ -157,12 +159,17 @@ private:
    * @param expected_id Expected servo ID.
    * @param parameters Buffer receiving the status packet parameters.
    * @param timeout_ms Maximum time to wait for the response in milliseconds.
-   * @return True if a valid status packet is received, otherwise false.
+   * @return Status packet result. Transport exceptions propagate to the caller.
    */
-  bool receiveStatusPacket(
+  Result receiveStatusPacket(
     uint8_t expected_id,
     std::span<uint8_t> parameters,
     uint32_t timeout_ms);
+
+  using Deadline = std::chrono::steady_clock::time_point;
+  ErrorCode receiveHeader(Deadline deadline);
+  bool readExact(std::span<uint8_t> data, Deadline deadline);
+  bool receivePayload(uint8_t id, uint8_t length, std::span<uint8_t> parameters, Deadline deadline);
 };
 
 }  // namespace hiwonder

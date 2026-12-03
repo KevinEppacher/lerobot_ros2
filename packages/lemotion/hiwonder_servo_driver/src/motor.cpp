@@ -35,7 +35,7 @@ uint8_t Motor::id() const noexcept
   return id_;
 }
 
-bool Motor::ping()
+Result Motor::ping()
 {
   return bus_.ping(id_);
 }

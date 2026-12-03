@@ -20,6 +20,7 @@
 #include <memory>
 #include <stdexcept>
 
+#include "error_mapping.hpp"
 #include "hiwonder_servo_driver/registers.hpp"
 #include "pluginlib/class_list_macros.hpp"
 
@@ -59,44 +60,33 @@ bool LeRobot::configure(
   return true;
 }
 
-bool LeRobot::connect()
+lerobot::Result LeRobot::connect()
 {
   if (isConnected()) {
-    return true;
+    return {};
   }
 
   try {
-    serial_ =
-      std::make_unique<SerialPort>(
-      port_,
-      baud_rate_);
-
+    serial_ = std::make_unique<SerialPort>(port_, baud_rate_);
     serial_->open();
-
-    bus_ =
-      std::make_unique<HiwonderBus>(
-      *serial_);
+    bus_ = std::make_unique<HiwonderBus>(*serial_);
 
     motors_.clear();
-
     for (const uint8_t id : motor_ids_) {
-      motors_.push_back(
-        std::make_unique<Motor>(
-          id,
-          *bus_));
+      motors_.push_back(std::make_unique<Motor>(id, *bus_));
     }
 
-    for (auto & motor : motors_) {
-      if (!motor->ping()) {
+    for (const auto & motor : motors_) {
+      const auto result = motor->ping();
+      if (!result) {
         disconnect();
-        return false;
+        return detail::mapError(result);
       }
     }
-
-    return true;
+    return {};
   } catch (...) {
     disconnect();
-    return false;
+    return {lerobot::ErrorCode::UNKNOWN_ERROR};
   }
 }
 

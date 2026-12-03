@@ -206,6 +206,10 @@ std::size_t SerialPort::read(
     return 0;
   }
 
+  if ((descriptor.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
+    throw std::runtime_error("Serial device reported an I/O error or disconnected");
+  }
+
   const ssize_t bytes_read = ::read(fd_, data, size);
 
   if (bytes_read < 0) {

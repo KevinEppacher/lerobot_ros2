@@ -168,7 +168,12 @@ LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_configure(const rclcpp_lifecycle::State &)
 {
     try {
-        hardware_.configureAndConnect(robot_plugin_, robot_config_, joints_);
+        const auto result = hardware_.configureAndConnect(robot_plugin_, robot_config_, joints_);
+        if (!result) {
+            error_reporter_.reportConnectionFailure(
+                get_logger(), result, info_.name, robot_config_.port, joints_);
+            return CallbackReturn::ERROR;
+        }
         return CallbackReturn::SUCCESS;
     } catch (const std::exception & exception) {
         RCLCPP_ERROR(

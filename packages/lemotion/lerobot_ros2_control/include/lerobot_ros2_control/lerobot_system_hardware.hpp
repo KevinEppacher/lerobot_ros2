@@ -23,6 +23,7 @@
 #include "hardware_interface/system_interface.hpp"
 #include "hardware_interface/types/hardware_interface_return_values.hpp"
 #include "lerobot_ros2_control/calibration.hpp"
+#include "lerobot_ros2_control/hardware_error_reporter.hpp"
 #include "lerobot_ros2_control/joint_conversion.hpp"
 #include "lerobot_ros2_control/robot_hardware.hpp"
 #include "rclcpp/duration.hpp"
@@ -140,6 +141,7 @@ private:
     std::vector<JointCalibration> joints_;
 
     RobotHardware hardware_;
+    HardwareErrorReporter error_reporter_;
     std::vector<JointInterfaces> joint_interfaces_;
     std::vector<CalibratedJointState> joint_states_;
     std::vector<double> joint_positions_;

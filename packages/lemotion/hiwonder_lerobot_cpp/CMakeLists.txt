@@ -116,6 +116,8 @@ if(BUILD_TESTING)
         test/test_robot_plugins.cpp
     )
 
+    target_include_directories(test_robot_plugins PRIVATE src)
+
     target_link_libraries(test_robot_plugins
         ${PROJECT_NAME}
     )
