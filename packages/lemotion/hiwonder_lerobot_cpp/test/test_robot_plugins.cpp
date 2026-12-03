@@ -214,6 +214,129 @@ TEST_P(RobotPluginTest, ConnectTimeoutPreservesNativeErrorAfterPluginRelease)
   EXPECT_EQ(result.native_error->code, 2U);
 }
 
+namespace
+{
+
+struct ServoExchange
+{
+  std::vector<uint8_t> request_body;
+  std::vector<uint8_t> reply_data;
+  bool respond{true};
+};
+
+std::vector<uint8_t> packet(std::vector<uint8_t> body)
+{
+  const auto checksum = hiwonder::HiwonderBus::checksum(body);
+  body.insert(body.begin(), {0xFF, 0xFF});
+  body.push_back(checksum);
+  return body;
+}
+
+bool runServoScript(int master, const std::vector<ServoExchange> & script)
+{
+  pollfd descriptor{master, POLLIN, 0};
+  for (const auto & exchange : script) {
+    const auto expected = packet(exchange.request_body);
+    std::vector<uint8_t> received(expected.size());
+    std::size_t offset = 0;
+    while (offset < received.size()) {
+      if (poll(&descriptor, 1, 200) != 1) {
+        return false;
+      }
+      const auto count = read(master, received.data() + offset, received.size() - offset);
+      if (count <= 0) {
+        return false;
+      }
+      offset += static_cast<std::size_t>(count);
+    }
+    if (received != expected) {
+      return false;
+    }
+    if (exchange.respond) {
+      std::vector<uint8_t> body{
+        exchange.request_body.front(), static_cast<uint8_t>(exchange.reply_data.size() + 2), 0};
+      body.insert(body.end(), exchange.reply_data.begin(), exchange.reply_data.end());
+      const auto response = packet(std::move(body));
+      const auto count = write(master, response.data(), response.size());
+      if (count != static_cast<ssize_t>(response.size())) {
+        return false;
+      }
+    }
+  }
+  return poll(&descriptor, 1, 120) == 0;
+}
+
+std::vector<ServoExchange> readScript(const std::vector<uint8_t> & ids)
+{
+  std::vector<ServoExchange> script;
+  for (const auto id : ids) {
+    script.push_back({{id, 2, 1}, {}});
+  }
+  for (const auto id : ids) {
+    script.push_back({{id, 4, 2, 0x38, 2}, {id, 0x80}});
+  }
+  for (const auto id : ids) {
+    script.push_back({{id, 4, 2, 0x38, 4}, {id, 0x80, 3, 0x80}});
+    script.push_back({{id, 4, 2, 0x45, 2}, {0x34, 0x12}});
+  }
+  script.push_back({{ids[0], 4, 2, 0x38, 4}, {ids[0], 0x80, 3, 0x80}});
+  script.push_back({{ids[0], 4, 2, 0x45, 2}, {0x34, 0x12}});
+  script.push_back({{ids[1], 4, 2, 0x38, 4}, {ids[1], 0x80, 3, 0x80}});
+  script.push_back({{ids[1], 4, 2, 0x45, 2}, {}, false});
+  return script;
+}
+
+}  // namespace
+
+TEST_P(RobotPluginTest, ReadsFeedbackAndStopsAtFirstFailedMotorOperation)
+{
+  const int master = posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC);
+  ASSERT_GE(master, 0);
+  const auto close_port = [](const int * fd) {close(*fd);};
+  const std::unique_ptr<const int, decltype(close_port)> port(&master, close_port);
+  ASSERT_EQ(grantpt(master), 0);
+  ASSERT_EQ(unlockpt(master), 0);
+  const char * slave = ptsname(master);
+  ASSERT_NE(slave, nullptr);
+  const int slave_fd = open(slave, O_RDWR | O_NOCTTY | O_CLOEXEC);
+  ASSERT_GE(slave_fd, 0);
+  const std::unique_ptr<const int, decltype(close_port)> slave_port(&slave_fd, close_port);
+
+  auto robot = loader_.createUniqueInstance(GetParam());
+  auto config = makeConfig({1, 4, 7});
+  config.port = slave;
+  ASSERT_TRUE(robot->configure(config));
+
+  const auto script = readScript(config.motor_ids);
+  bool script_ok = false;
+  std::jthread servo([&]() {script_ok = runServoScript(master, script);});
+
+  ASSERT_TRUE(robot->connect());
+  std::vector<int16_t> positions;
+  ASSERT_TRUE(robot->readPositions(positions));
+  EXPECT_EQ(positions, (std::vector<int16_t>{-1, -4, -7}));
+
+  std::vector<lerobot::JointState> states;
+  ASSERT_TRUE(robot->readStates(states));
+  ASSERT_EQ(states.size(), positions.size());
+  for (std::size_t i = 0; i < states.size(); ++i) {
+    EXPECT_EQ(states[i].position, positions[i]);
+    EXPECT_EQ(states[i].velocity, -3);
+    EXPECT_EQ(states[i].current, 0x1234);
+  }
+
+  const auto failure = robot->readStates(states);
+  EXPECT_EQ(failure.code, lerobot::ErrorCode::COMMUNICATION_TIMEOUT);
+  EXPECT_EQ(failure.motor_id, 4U);
+  ASSERT_TRUE(failure.native_error);
+  EXPECT_EQ(failure.native_error->source, "hiwonder_servo_driver");
+  EXPECT_EQ(failure.native_error->name, "RESPONSE_TIMEOUT");
+  EXPECT_EQ(failure.native_error->code, 2U);
+  EXPECT_TRUE(states.empty());
+  servo.join();
+  EXPECT_TRUE(script_ok);
+}
+
 INSTANTIATE_TEST_SUITE_P(
   Plugins,
   RobotPluginTest,

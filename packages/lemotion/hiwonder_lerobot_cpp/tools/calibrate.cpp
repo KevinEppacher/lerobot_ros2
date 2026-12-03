@@ -90,7 +90,7 @@ bool readPosition(
 {
   std::vector<int16_t> positions;
 
-  if (!robot.readPositions(positions)) {
+  if (!robot.readPositions(positions).success()) {
     std::cerr
       << "Failed to read motor positions.\n";
 

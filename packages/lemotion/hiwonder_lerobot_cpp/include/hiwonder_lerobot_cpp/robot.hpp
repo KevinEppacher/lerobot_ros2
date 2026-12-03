@@ -120,17 +120,17 @@ public:
    * Read positions are not restricted to the supported command range.
    *
    * @param positions Vector receiving the motor positions.
-   * @return True if all positions are read successfully, otherwise false.
+   * @return Read result. The output vector is usable only on success.
    */
-  bool readPositions(
+  [[nodiscard]] lerobot::Result readPositions(
     std::vector<int16_t> & positions) override;
 
   /**
    * @brief Reads the current raw states of all motors.
    * @param states Vector receiving the motor states (position, velocity, current).
-   * @return True if all states are read successfully, otherwise false.
+   * @return Read result. The output vector is usable only on success.
    */
-  bool readStates(
+  [[nodiscard]] lerobot::Result readStates(
     std::vector<lerobot::JointState> & states) override;
 
   /**

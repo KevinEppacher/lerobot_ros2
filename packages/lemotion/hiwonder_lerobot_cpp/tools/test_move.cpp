@@ -284,7 +284,7 @@ int main(int argc, char ** argv)
 
   std::vector<int16_t> current_positions;
 
-  if (!robot.readPositions(current_positions)) {
+  if (!robot.readPositions(current_positions).success()) {
     std::cerr << "Failed to read motor positions.\n";
     return 1;
   }

@@ -64,10 +64,10 @@ public:
     [[nodiscard]] bool setGuidingMode(bool active);
     [[nodiscard]] bool isGuidingModeActive() const noexcept {return guiding_mode_active_;}
 
-    [[nodiscard]] bool readStates(
-        std::vector<CalibratedJointState> & states, const rclcpp::Logger & logger);
-    [[nodiscard]] bool readPositions(
-        std::vector<double> & positions, const rclcpp::Logger & logger);
+    [[nodiscard]] lerobot::Result readStates(
+        std::vector<CalibratedJointState> & states);
+    [[nodiscard]] lerobot::Result readPositions(
+        std::vector<double> & positions);
 
     /// Expects a connected backend and one finite command per configured joint.
     [[nodiscard]] PositionWriteResult writePositions(

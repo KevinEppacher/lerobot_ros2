@@ -48,35 +48,35 @@ void printServoInfo(
   const bool firmware_main_ok = bus.read(
     id,
     hiwonder::reg::kFirmwareMain,
-    std::span<uint8_t>(&firmware_main, 1));
+    std::span<uint8_t>(&firmware_main, 1)).success();
 
   const bool firmware_sub_ok = bus.read(
     id,
     hiwonder::reg::kFirmwareSub,
-    std::span<uint8_t>(&firmware_sub, 1));
+    std::span<uint8_t>(&firmware_sub, 1)).success();
 
   const bool model_ok = bus.readWord(
     id,
     hiwonder::reg::kModelLow,
-    model);
+    model).success();
 
   const bool id_ok = bus.read(
     id,
     hiwonder::reg::kId,
-    std::span<uint8_t>(&configured_id, 1));
+    std::span<uint8_t>(&configured_id, 1)).success();
 
   const bool position_ok =
-    motor.readPosition(position);
+    motor.readPosition(position).success();
 
   const bool voltage_ok = bus.read(
     id,
     hiwonder::reg::kCurrentVoltage,
-    std::span<uint8_t>(&voltage_raw, 1));
+    std::span<uint8_t>(&voltage_raw, 1)).success();
 
   const bool temperature_ok = bus.read(
     id,
     hiwonder::reg::kCurrentTemperature,
-    std::span<uint8_t>(&temperature, 1));
+    std::span<uint8_t>(&temperature, 1)).success();
 
   std::cout
         << "Servo found at ID "

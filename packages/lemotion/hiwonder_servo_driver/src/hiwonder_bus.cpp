@@ -19,6 +19,7 @@
 #include <chrono>
 #include <exception>
 #include <limits>
+#include <stdexcept>
 
 namespace hiwonder
 {
@@ -176,64 +177,39 @@ Result HiwonderBus::ping(uint8_t id)
   }
 }
 
-bool HiwonderBus::read(
-  uint8_t id,
-  uint8_t address,
-  std::span<uint8_t> data)
+Result HiwonderBus::read(
+  uint8_t id, uint8_t address, std::span<uint8_t> data)
 {
-  if (
-    data.empty() ||
-    data.size() > std::numeric_limits<uint8_t>::max())
-  {
-    return false;
+  if (data.empty() || data.size() > std::numeric_limits<uint8_t>::max()) {
+    return {ErrorCode::UNKNOWN_ERROR, id};
   }
 
-  const std::array<uint8_t, 2> parameters{
-    address,
-    static_cast<uint8_t>(data.size())
-  };
-
+  const std::array<uint8_t, 2> parameters{address, static_cast<uint8_t>(data.size())};
   std::array<uint8_t, 16> packet{};
-
-  const std::size_t packet_size = buildPacket(
-        packet,
-        id,
-        kReadInstruction,
-        parameters);
-
+  const std::size_t packet_size = buildPacket(packet, id, kReadInstruction, parameters);
   if (packet_size == 0) {
-    return false;
+    return {ErrorCode::UNKNOWN_ERROR, id};
   }
 
-  serial_.flushInput();
-  serial_.write(packet.data(), packet_size);
-
-  return receiveStatusPacket(
-        id,
-        data,
-        50).success();
+  try {
+    serial_.flushInput();
+    serial_.write(packet.data(), packet_size);
+    return receiveStatusPacket(id, data, 50);
+  } catch (const std::runtime_error &) {
+    return {ErrorCode::UNKNOWN_ERROR, id};
+  }
 }
 
-bool HiwonderBus::readWord(
-  uint8_t id,
-  uint8_t address,
-  uint16_t & value)
+Result HiwonderBus::readWord(uint8_t id, uint8_t address, uint16_t & value)
 {
   std::array<uint8_t, 2> data{};
-
-  if (!read(
-            id,
-            address,
-            data))
-  {
-    return false;
+  const auto result = read(id, address, data);
+  if (!result) {
+    return result;
   }
 
-  value =
-    static_cast<uint16_t>(data[0]) |
-    (static_cast<uint16_t>(data[1]) << 8);
-
-  return true;
+  value = static_cast<uint16_t>(data[0]) | (static_cast<uint16_t>(data[1]) << 8);
+  return {};
 }
 
 bool HiwonderBus::write(
