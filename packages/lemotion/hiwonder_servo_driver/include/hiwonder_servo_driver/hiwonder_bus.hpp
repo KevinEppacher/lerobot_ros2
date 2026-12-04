@@ -168,8 +168,15 @@ private:
 
   using Deadline = std::chrono::steady_clock::time_point;
   ErrorCode receiveHeader(Deadline deadline);
-  bool readExact(std::span<uint8_t> data, Deadline deadline);
-  bool receivePayload(uint8_t id, uint8_t length, std::span<uint8_t> parameters, Deadline deadline);
+  /// @brief Fills the buffer until complete or the shared response deadline expires.
+  /// @return Number of bytes received.
+  std::size_t readExact(std::span<uint8_t> data, Deadline deadline);
+
+  /// @brief Receives and validates the status byte, parameters, and checksum.
+  /// @return The payload result. Transport exceptions propagate to the caller.
+  Result receivePayload(
+    uint8_t id, uint8_t length, std::span<uint8_t> parameters,
+    Deadline deadline);
 };
 
 }  // namespace hiwonder

@@ -17,12 +17,37 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdio>
 #include <exception>
 #include <limits>
 #include <stdexcept>
+#include <string>
 
 namespace hiwonder
 {
+
+namespace
+{
+
+/// @brief Formats a protocol byte as a two-digit hexadecimal value.
+std::string hexByte(uint8_t value)
+{
+  std::array<char, 5> buffer{};
+  std::snprintf(buffer.data(), buffer.size(), "0x%02X", static_cast<unsigned int>(value));
+  return buffer.data();
+}
+
+/// @brief Reports a short read in a named portion of the response.
+Result incompleteResponse(
+  uint8_t id, const char * section, std::size_t expected,
+  std::size_t received)
+{
+  return {ErrorCode::INCOMPLETE_RESPONSE, id,
+    std::string("Incomplete response ") + section + ": expected " + std::to_string(expected) +
+    " bytes, received " + std::to_string(received) + '.'};
+}
+
+}  // namespace
 
 HiwonderBus::HiwonderBus(SerialPort & serial)
 : serial_(serial)
@@ -90,48 +115,66 @@ ErrorCode HiwonderBus::receiveHeader(Deadline deadline)
 {
   bool received_byte = false;
   bool first_header_received = false;
+
   while (std::chrono::steady_clock::now() < deadline) {
     uint8_t byte = 0;
     if (serial_.read(&byte, 1, 5) == 0) {
       continue;
     }
+
     received_byte = true;
     if (first_header_received && byte == kHeader) {
       return ErrorCode::NONE;
     }
+
     first_header_received = (byte == kHeader);
   }
-  return received_byte ? ErrorCode::UNKNOWN_ERROR : ErrorCode::RESPONSE_TIMEOUT;
+
+  if (first_header_received) {
+    return ErrorCode::INCOMPLETE_RESPONSE;
+  }
+
+  if (received_byte) {
+    return ErrorCode::INVALID_HEADER;
+  }
+
+  return ErrorCode::RESPONSE_TIMEOUT;
 }
 
-bool HiwonderBus::readExact(std::span<uint8_t> data, Deadline deadline)
+std::size_t HiwonderBus::readExact(std::span<uint8_t> data, Deadline deadline)
 {
+  const auto expected = data.size();
   while (!data.empty() && std::chrono::steady_clock::now() < deadline) {
     data = data.subspan(serial_.read(data.data(), data.size(), 5));
   }
-  return data.empty();
+  return expected - data.size();
 }
 
-bool HiwonderBus::receivePayload(
+Result HiwonderBus::receivePayload(
   uint8_t id, uint8_t length, std::span<uint8_t> parameters, Deadline deadline)
 {
   // Read ERROR + PARAMETERS + CHECKSUM.
   std::array<uint8_t, kPacketBufferSize> payload{};
-  if (!readExact(std::span(payload).first(length), deadline)) {
-    return false;
+  const auto received = readExact(std::span(payload).first(length), deadline);
+  if (received != length) {
+    return incompleteResponse(id, "payload", length, received);
   }
 
   std::array<uint8_t, kPacketBufferSize> checksum_data{id, length};
   std::copy_n(payload.begin(), length - 1, checksum_data.begin() + 2);
-  if (payload[length - 1] != checksum(std::span(checksum_data).first(length + 1))) {
-    return false;
+  const auto expected_checksum = checksum(std::span(checksum_data).first(length + 1));
+  const auto received_checksum = payload[length - 1];
+  if (received_checksum != expected_checksum) {
+    return {ErrorCode::INVALID_CHECKSUM, id,
+      "Expected checksum " + hexByte(expected_checksum) + ", received " +
+      hexByte(received_checksum) + '.'};
   }
   if (payload[0] != 0) {
-    return false;
+    return {ErrorCode::SERVO_ERROR, id, "Servo reported status error " + hexByte(payload[0]) + '.'};
   }
 
   std::copy_n(payload.begin() + 1, parameters.size(), parameters.begin());
-  return true;
+  return {};
 }
 
 Result HiwonderBus::receiveStatusPacket(
@@ -139,25 +182,39 @@ Result HiwonderBus::receiveStatusPacket(
 {
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
   const auto header_result = receiveHeader(deadline);
+  if (header_result == ErrorCode::INVALID_HEADER) {
+    return {header_result, expected_id, "Received data without a valid packet header."};
+  }
+  if (header_result == ErrorCode::INCOMPLETE_RESPONSE) {
+    return incompleteResponse(expected_id, "header", 2, 1);
+  }
   if (header_result != ErrorCode::NONE) {
     return {header_result, expected_id};
   }
 
   std::array<uint8_t, 2> header{};
-  if (!readExact(header, deadline)) {
-    return {ErrorCode::UNKNOWN_ERROR, expected_id};
+  const auto received = readExact(header, deadline);
+  if (received != header.size()) {
+    return incompleteResponse(expected_id, "header", header.size(), received);
   }
 
   const auto [id, length] = header;
-  if (id != expected_id || length < 2 ||
-    static_cast<std::size_t>(length - 2) != parameters.size())
-  {
-    return {ErrorCode::UNKNOWN_ERROR, expected_id};
+  if (id != expected_id) {
+    return {ErrorCode::UNEXPECTED_SERVO_ID, expected_id,
+      "Expected servo ID " + std::to_string(expected_id) + ", received " +
+      std::to_string(id) + '.'};
   }
-  if (!receivePayload(id, length, parameters, deadline)) {
-    return {ErrorCode::UNKNOWN_ERROR, expected_id};
+  if (length < 2) {
+    return {ErrorCode::INVALID_PACKET_LENGTH, id,
+      "Received invalid packet length: " + std::to_string(length) + '.'};
   }
-  return {};
+  const auto parameter_count = static_cast<std::size_t>(length - 2);
+  if (parameter_count != parameters.size()) {
+    return {ErrorCode::INVALID_PARAMETER_COUNT, id,
+      "Expected " + std::to_string(parameters.size()) + " parameters, received " +
+      std::to_string(parameter_count) + '.'};
+  }
+  return receivePayload(id, length, parameters, deadline);
 }
 
 Result HiwonderBus::ping(uint8_t id)

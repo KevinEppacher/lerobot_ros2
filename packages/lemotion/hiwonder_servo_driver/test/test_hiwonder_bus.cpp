@@ -143,12 +143,54 @@ TEST(HiwonderBusTest, PingTimeoutPreservesServoId)
   EXPECT_EQ(result.servo_id, 7);
 }
 
-TEST(HiwonderBusTest, PingRejectsIncompleteResponseAsUnknown)
+TEST(HiwonderBusTest, PingDistinguishesInvalidHeaderFromSilence)
+{
+  FakeSerialPort serial;
+  serial.setReadData({0x11, 0xFF, 0x12});
+  hiwonder::HiwonderBus bus(serial);
+  const auto result = bus.ping(7);
+  EXPECT_EQ(result.code, ErrorCode::INVALID_HEADER);
+  EXPECT_EQ(result.servo_id, 7);
+  EXPECT_EQ(result.detail, "Received data without a valid packet header.");
+}
+
+TEST(HiwonderBusTest, PingReportsTrailingHeaderByteAsIncomplete)
+{
+  FakeSerialPort serial;
+  serial.setReadData({0x11, 0xFF, 0x12, 0xFF});
+  hiwonder::HiwonderBus bus(serial);
+  const auto result = bus.ping(7);
+  EXPECT_EQ(result.code, ErrorCode::INCOMPLETE_RESPONSE);
+  EXPECT_EQ(result.servo_id, 7);
+  EXPECT_EQ(result.detail, "Incomplete response header: expected 2 bytes, received 1.");
+}
+
+TEST(HiwonderBusTest, PingReportsIncompleteHeaderFields)
 {
   FakeSerialPort serial;
   serial.setReadData({0xFF, 0xFF, 0x07});
   hiwonder::HiwonderBus bus(serial);
-  EXPECT_EQ(bus.ping(7).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+  const auto result = bus.ping(7);
+  EXPECT_EQ(result.code, ErrorCode::INCOMPLETE_RESPONSE);
+  EXPECT_EQ(result.servo_id, 7);
+  EXPECT_EQ(result.detail, "Incomplete response header: expected 2 bytes, received 1.");
+}
+
+TEST(HiwonderBusTest, PingDistinguishesLengthAndParameterCount)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  serial.setReadData({0xFF, 0xFF, 7, 1});
+  const auto invalid_length = bus.ping(7);
+  EXPECT_EQ(invalid_length.code, ErrorCode::INVALID_PACKET_LENGTH);
+  EXPECT_EQ(invalid_length.servo_id, 7);
+  EXPECT_EQ(invalid_length.detail, "Received invalid packet length: 1.");
+
+  serial.setReadData({0xFF, 0xFF, 7, 3});
+  const auto invalid_count = bus.ping(7);
+  EXPECT_EQ(invalid_count.code, ErrorCode::INVALID_PARAMETER_COUNT);
+  EXPECT_EQ(invalid_count.servo_id, 7);
+  EXPECT_EQ(invalid_count.detail, "Expected 0 parameters, received 1.");
 }
 
 TEST(HiwonderBusTest, PingTransportFailuresAreUnknown)
@@ -220,7 +262,10 @@ TEST(HiwonderBusTest, PingFailsForWrongServoId)
       0xFB
     });
 
-    EXPECT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+    const auto result = bus.ping(0x01);
+    EXPECT_EQ(result.code, ErrorCode::UNEXPECTED_SERVO_ID);
+    EXPECT_EQ(result.servo_id, 1);
+    EXPECT_EQ(result.detail, "Expected servo ID 1, received 2.");
 }
 
 TEST(HiwonderBusTest, PingFailsForInvalidChecksum)
@@ -237,7 +282,10 @@ TEST(HiwonderBusTest, PingFailsForInvalidChecksum)
       0x00
     });
 
-    EXPECT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+    const auto result = bus.ping(0x01);
+    EXPECT_EQ(result.code, ErrorCode::INVALID_CHECKSUM);
+    EXPECT_EQ(result.servo_id, 1);
+    EXPECT_EQ(result.detail, "Expected checksum 0xFC, received 0x00.");
 }
 
 TEST(HiwonderBusTest, PingFailsForServoError)
@@ -256,7 +304,10 @@ TEST(HiwonderBusTest, PingFailsForServoError)
       0xFB
     });
 
-    EXPECT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+    const auto result = bus.ping(0x01);
+    EXPECT_EQ(result.code, ErrorCode::SERVO_ERROR);
+    EXPECT_EQ(result.servo_id, 1);
+    EXPECT_EQ(result.detail, "Servo reported status error 0x01.");
 }
 
 TEST(HiwonderBusTest, ReadReturnsServoData)
@@ -361,11 +412,12 @@ TEST(HiwonderBusTest, ReadRejectsBadChecksumAndIncompleteResponse)
   std::array<uint8_t, 1> data{42};
 
   serial.setReadData({0xFF, 0xFF, 7, 3, 0, 1, 0});
-  EXPECT_EQ(bus.read(7, 0x38, data).code, ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(bus.read(7, 0x38, data).code, ErrorCode::INVALID_CHECKSUM);
   serial.setReadData({0xFF, 0xFF, 7, 3, 0});
   const auto result = bus.read(7, 0x38, data);
-  EXPECT_EQ(result.code, ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(result.code, ErrorCode::INCOMPLETE_RESPONSE);
   EXPECT_EQ(result.servo_id, 7);
+  EXPECT_EQ(result.detail, "Incomplete response payload: expected 3 bytes, received 1.");
   EXPECT_EQ(data.front(), 42);
 }
 

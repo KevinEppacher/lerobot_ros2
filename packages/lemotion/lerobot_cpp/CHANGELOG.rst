@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Add the generic ``DEVICE_ERROR`` classification and troubleshooting guidance
+  for failures reported by the hardware itself.
 * Add generic connection establishment, connection loss, and communication
   error classifications and troubleshooting guidance.
 * Breaking C++ ABI: ``Result`` now carries optional operation-specific error
