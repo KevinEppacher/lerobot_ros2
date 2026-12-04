@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Read complete motor feedback in one 15-byte transaction and decode load,
+  voltage, and temperature. Rebuild consumers for the expanded ``MotorState`` ABI.
 * Breaking C++ API and ABI: register and motor writes and torque operations
   return structured results, including ``Servo::setTorqueEnabled()``.
   Broadcast transmission errors carry no servo ID.

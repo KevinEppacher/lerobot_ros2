@@ -24,7 +24,9 @@ def named_elements(robot, tag):
     return by_name
 
 
-def check_joint_limits(robot, dof, gripper_type, prefix="", joint_name_prefix=""):
+def check_joint_limits(
+    robot, dof, gripper_type, prefix="", joint_name_prefix="", *, extended_feedback=True
+):
     config = package_share("so101_description") / "config"
     expected = yaml.safe_load((config / f"{dof}dof/joint_limits.yaml").read_text())
     grippers = yaml.safe_load((config / "gripper/joint_limits.yaml").read_text())
@@ -36,6 +38,10 @@ def check_joint_limits(robot, dof, gripper_type, prefix="", joint_name_prefix=""
     expected_names = [f"joint_{index}" for index in range(1, dof + 1)] + ["gripper"]
     assert expected.keys() == set(expected_names)
     assert list(controlled) == [joint_name_prefix + name for name in expected_names]
+
+    state_interfaces = ["position", "velocity", "current"]
+    if extended_feedback:
+        state_interfaces.extend(["temperature", "voltage", "load"])
 
     for name in expected_names:
         joint_name = joint_name_prefix + name
@@ -53,11 +59,7 @@ def check_joint_limits(robot, dof, gripper_type, prefix="", joint_name_prefix=""
             "min": limits["lower"],
             "max": limits["upper"],
         }
-        assert list(named_elements(controlled[joint_name], "state_interface")) == [
-            "position",
-            "velocity",
-            "current",
-        ]
+        assert list(named_elements(controlled[joint_name], "state_interface")) == state_interfaces
 
 
 def check_meshes(robot):
@@ -73,8 +75,11 @@ def check_meshes(robot):
 @pytest.mark.parametrize("dof", [5, 6])
 @pytest.mark.parametrize("gripper_type", ["follower", "leader", "compliant"])
 @pytest.mark.parametrize("prefix", ["", "test_"])
-def test_arm_and_gripper(dof, gripper_type, prefix):
+@pytest.mark.parametrize("extended_feedback", [True, False])
+def test_arm_and_gripper(dof, gripper_type, prefix, extended_feedback):
     mappings = {"gripper_type": gripper_type, "prefix": prefix}
+    if not extended_feedback:
+        mappings["extended_feedback"] = "false"
     description = package_share("so101_description")
     moveit = package_share("lerobot_moveit_config")
     robot = expand(description / f"urdf/robots/so101_{dof}dof.urdf.xacro", **mappings)
@@ -83,7 +88,7 @@ def test_arm_and_gripper(dof, gripper_type, prefix):
     links = named_elements(robot, "link")
     assert f"{prefix}base_link" in links
     assert f"{prefix}tcp" in links
-    check_joint_limits(robot, dof, gripper_type, prefix)
+    check_joint_limits(robot, dof, gripper_type, prefix, extended_feedback=extended_feedback)
     check_meshes(robot)
 
     exclusions = semantics.findall("disable_collisions")

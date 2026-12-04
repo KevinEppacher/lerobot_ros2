@@ -256,6 +256,9 @@ lerobot::Result LeRobot::readStates(
     states[i].position = motor_state.position;
     states[i].velocity = motor_state.velocity;
     states[i].current = motor_state.current;
+    states[i].temperature = static_cast<double>(motor_state.temperature);
+    states[i].voltage = motor_state.voltage / 10.0;
+    states[i].load = motor_state.load / 1000.0;
   }
 
   return {};

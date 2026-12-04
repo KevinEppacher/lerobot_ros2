@@ -6,6 +6,7 @@
   <xacro:arg name="prefix" default=""/>
   <xacro:arg name="robot_plugin" default="hiwonder_lerobot_cpp/Robot"/>
   <xacro:arg name="gripper_type" default="follower"/>
+  <xacro:arg name="extended_feedback" default="true"/>
   <!-- Includes -->
   <xacro:include filename="$(find so101_description)/urdf/control/so101_5dof_ros2_control.xacro"/>
   <xacro:include filename="$(find so101_description)/urdf/utils/materials.xacro"/>
@@ -23,5 +24,5 @@
       rpy="0 0 0"/>
   <!-- Control macros -->
   <xacro:so101_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)"
-      arm_limits="${arm_limits}" gripper_limits="${gripper_limits}"/>
+      arm_limits="${arm_limits}" gripper_limits="${gripper_limits}" extended_feedback="$(arg extended_feedback)"/>
 </robot>

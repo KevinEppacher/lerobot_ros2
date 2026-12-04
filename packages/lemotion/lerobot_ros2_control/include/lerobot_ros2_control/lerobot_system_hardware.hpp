@@ -147,6 +147,9 @@ private:
         std::string position;
         std::string velocity;
         std::string current;
+        std::string temperature;
+        std::string voltage;
+        std::string load;
     };
 
     std::string robot_plugin_;
@@ -160,7 +163,7 @@ private:
         std::make_shared<HardwareHealthMonitor>()};
     std::unique_ptr<HardwareDiagnosticsPublisher> diagnostics_publisher_;
     std::vector<JointInterfaces> joint_interfaces_;
-    std::vector<CalibratedJointState> joint_states_;
+    std::vector<JointFeedback> joint_states_;
     std::vector<double> joint_positions_;
     std::vector<double> position_commands_;
 

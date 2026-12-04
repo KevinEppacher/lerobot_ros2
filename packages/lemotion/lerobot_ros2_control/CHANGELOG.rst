@@ -4,8 +4,12 @@ Changelog for package lerobot_ros2_control
 Forthcoming
 -----------
 Changes since the first unofficial project version, ``v0.1.0``.
+* Require only position feedback. Accept supported state interfaces in any order
+  and publish NaN for declared optional measurements absent from the backend.
 * Publish a per-hardware ROS 2 diagnostics heartbeat with feedback freshness,
   lifecycle context, and retained structured hardware failures.
+* Accept optional temperature, voltage, and load state interfaces and publish
+  NaN for declared measurements unavailable from the backend.
 * Report structured position write and torque failures. Out-of-range position
   commands remain nonfatal rejections.
 * Report structured state and position read failures with motor, joint, and

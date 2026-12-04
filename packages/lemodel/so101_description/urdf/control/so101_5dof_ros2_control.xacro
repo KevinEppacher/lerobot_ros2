@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:include filename="position_joint_interface.xacro"/>
-  <xacro:macro name="so101_ros2_control" params="port calibration_file prefix robot_plugin arm_limits gripper_limits joint_prefix:='' joint_name_prefix:=''">
+  <xacro:macro name="so101_ros2_control" params="port calibration_file prefix robot_plugin arm_limits gripper_limits joint_prefix:='' joint_name_prefix:='' extended_feedback:=true">
     <ros2_control name="${prefix}so101" type="system">
       <hardware>
         <plugin>lerobot_ros2_control/LeRobotSystemHardware</plugin>
@@ -13,12 +13,12 @@
           <param name="joint_prefix">${joint_prefix or joint_name_prefix}</param>
         </xacro:if>
       </hardware>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_1" limits="${arm_limits['joint_1']}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_2" limits="${arm_limits['joint_2']}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_3" limits="${arm_limits['joint_3']}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_4" limits="${arm_limits['joint_4']}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_5" limits="${arm_limits['joint_5']}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}gripper" limits="${gripper_limits}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_1" limits="${arm_limits['joint_1']}" extended_feedback="${extended_feedback}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_2" limits="${arm_limits['joint_2']}" extended_feedback="${extended_feedback}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_3" limits="${arm_limits['joint_3']}" extended_feedback="${extended_feedback}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_4" limits="${arm_limits['joint_4']}" extended_feedback="${extended_feedback}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_5" limits="${arm_limits['joint_5']}" extended_feedback="${extended_feedback}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}gripper" limits="${gripper_limits}" extended_feedback="${extended_feedback}"/>
     </ros2_control>
   </xacro:macro>
 </robot>
