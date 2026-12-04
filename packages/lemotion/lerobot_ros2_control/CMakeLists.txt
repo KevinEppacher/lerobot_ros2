@@ -14,7 +14,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 ############################################################
 
 find_package(ament_cmake REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
+find_package(diagnostic_updater REQUIRED)
 find_package(hardware_interface REQUIRED)
+find_package(lifecycle_msgs REQUIRED)
 find_package(lerobot_cpp REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -28,7 +31,9 @@ find_package(std_srvs REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED
     src/calibration.cpp
+    src/hardware_diagnostics_publisher.cpp
     src/hardware_error_reporter.cpp
+    src/hardware_health_monitor.cpp
     src/joint_conversion.cpp
     src/lerobot_system_hardware.cpp
     src/robot_hardware.cpp
@@ -41,7 +46,10 @@ target_include_directories(${PROJECT_NAME}
 )
 
 ament_target_dependencies(${PROJECT_NAME}
+    diagnostic_msgs
+    diagnostic_updater
     hardware_interface
+    lifecycle_msgs
     lerobot_cpp
     pluginlib
     rclcpp
@@ -104,6 +112,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_hardware_error_reporter
         ${PROJECT_NAME}
     )
+    ament_add_gtest(test_hardware_health_monitor test/test_hardware_health_monitor.cpp)
+    target_link_libraries(test_hardware_health_monitor ${PROJECT_NAME})
+
+    ament_add_gtest(test_hardware_diagnostics_publisher test/test_hardware_diagnostics_publisher.cpp)
+    target_link_libraries(test_hardware_diagnostics_publisher ${PROJECT_NAME})
 endif()
 
 ############################################################
@@ -118,7 +131,10 @@ ament_export_targets(
 ament_export_include_directories(include)
 
 ament_export_dependencies(
+    diagnostic_msgs
+    diagnostic_updater
     hardware_interface
+    lifecycle_msgs
     lerobot_cpp
     pluginlib
     rclcpp

@@ -4,6 +4,8 @@ Changelog for package lerobot_ros2_control
 Forthcoming
 -----------
 Changes since the first unofficial project version, ``v0.1.0``.
+* Publish a per-hardware ROS 2 diagnostics heartbeat with feedback freshness,
+  lifecycle context, and retained structured hardware failures.
 * Report structured position write and torque failures. Out-of-range position
   commands remain nonfatal rejections.
 * Report structured state and position read failures with motor, joint, and

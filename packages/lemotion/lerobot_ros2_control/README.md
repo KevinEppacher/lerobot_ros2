@@ -74,3 +74,46 @@ servo ID ordering, and initialization.
 ```bash
 colcon test --packages-select lerobot_ros2_control --return-code-on-test-failure
 ```
+
+## Hardware diagnostics heartbeat
+
+Each hardware component publishes a `Hardware Health` status on the standard
+`/diagnostics` topic through its Controller Manager hardware node. The
+`hardware_id` is the fully qualified hardware node name, for example
+`/leader/leader_so101`. By default the updater uses that same qualified name
+as the status prefix. Set the standard `diagnostic_updater.period` parameter
+on the hardware node at startup to change the default period of one second.
+
+| Level | Meaning |
+| --- | --- |
+| OK | Active with fresh complete feedback and no latched fault |
+| WARN | Inactive, unconfigured, or awaiting initial feedback |
+| ERROR | A structured hardware failure is latched |
+| STALE | Expected complete feedback has gone missing for at least 500 ms |
+
+Feedback freshness and error ages use `std::chrono::steady_clock`. The standard
+updater uses the hardware node clock for heartbeat publication. Paused simulation
+time can interrupt the heartbeat when `use_sim_time` is enabled.
+
+Only complete state reads refresh feedback. Position synchronization,
+writes, and torque commands do not update it. An unavailable feedback age is
+reported as `unavailable`. Guiding mode reports the last applied software mode
+and does not establish physical torque state.
+
+A failed operation replaces the last error and latches the fault. The latch
+survives lifecycle transitions and clears only after a successful connection
+during reconfiguration or an explicit monitor reset. Successful reconfiguration
+starts a fresh feedback session and retains the most recent error as historical
+context. Backend disconnection clears the connection flag and feedback age
+while retaining the current fault and last error. A monitor reset or component
+destruction clears that history.
+The heartbeat can report a failed startup while the hardware node and its
+executor remain available. Initialization failures before node or diagnostics
+setup can leave no heartbeat.
+
+Consumers should track each hardware identity independently and may use a
+three-second absence timeout with the default period. Missing diagnostics can
+result from component destruction, process or container termination, host
+shutdown, network or DDS interruption, or executor starvation. Check the
+cadence of the hardware's status rather than the aggregate topic rate, which
+includes other publishers.

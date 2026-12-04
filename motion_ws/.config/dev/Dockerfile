@@ -43,6 +43,8 @@ RUN sudo apt update && sudo apt install -y \
     ros-${ROS_DISTRO}-ament-lint
 
 RUN sudo apt update && sudo apt install -y \
+    ros-${ROS_DISTRO}-diagnostic-msgs \
+    ros-${ROS_DISTRO}-diagnostic-updater \
     ros-${ROS_DISTRO}-ros2-control
 
 # Install ROS packages for working with robot models and visualization
