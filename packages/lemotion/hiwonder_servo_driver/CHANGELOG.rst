@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Breaking C++ ABI: the native result carries optional transport error detail.
+  Classify serial open, configuration, hangup, and I/O failures.
 * Breaking C++ API and ABI: bus and motor reads return structured results.
   Preserve response timeouts and servo IDs and classify read transport exceptions.
 * Breaking: bus and motor ping return a structured result with the servo ID.

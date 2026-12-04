@@ -32,6 +32,13 @@ namespace hiwonder::detail
       return lerobot::ErrorCode::UNKNOWN_ERROR;
     case ErrorCode::RESPONSE_TIMEOUT:
       return lerobot::ErrorCode::COMMUNICATION_TIMEOUT;
+    case ErrorCode::PORT_OPEN_FAILED:
+    case ErrorCode::PORT_CONFIGURATION_FAILED:
+      return lerobot::ErrorCode::CONNECTION_FAILED;
+    case ErrorCode::SERIAL_DISCONNECTED:
+      return lerobot::ErrorCode::CONNECTION_LOST;
+    case ErrorCode::SERIAL_IO_ERROR:
+      return lerobot::ErrorCode::COMMUNICATION_ERROR;
   }
 
   return lerobot::ErrorCode::UNKNOWN_ERROR;
@@ -48,7 +55,8 @@ namespace hiwonder::detail
     result.servo_id,
     lerobot::NativeError{
       "hiwonder_servo_driver", static_cast<uint32_t>(result.code),
-      std::string(errorCodeToString(result.code))}};
+      std::string(errorCodeToString(result.code))},
+    result.detail};
 }
 
 }  // namespace hiwonder::detail

@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Add generic connection establishment, connection loss, and communication
+  error classifications and troubleshooting guidance.
 * Breaking C++ ABI: ``Result`` now carries optional operation-specific error
   detail. Rebuild plugins and consumers together.
 * Breaking C++ API and ABI: robot plugins must return structured results from

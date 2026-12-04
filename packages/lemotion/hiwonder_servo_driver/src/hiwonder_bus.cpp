@@ -172,6 +172,8 @@ Result HiwonderBus::ping(uint8_t id)
     serial_.flushInput();
     serial_.write(packet.data(), packet_size);
     return receiveStatusPacket(id, {}, 50);
+  } catch (const SerialError & error) {
+    return {error.code(), id, error.what()};
   } catch (const std::exception &) {
     return {ErrorCode::UNKNOWN_ERROR, id};
   }
@@ -195,6 +197,8 @@ Result HiwonderBus::read(
     serial_.flushInput();
     serial_.write(packet.data(), packet_size);
     return receiveStatusPacket(id, data, 50);
+  } catch (const SerialError & error) {
+    return {error.code(), id, error.what()};
   } catch (const std::runtime_error &) {
     return {ErrorCode::UNKNOWN_ERROR, id};
   }

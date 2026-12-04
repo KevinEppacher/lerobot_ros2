@@ -47,6 +47,7 @@ public:
 
   /**
    * @brief Opens and configures the serial device.
+   * @throws SerialError If opening or configuring the device fails.
    */
   virtual void open();
 
@@ -64,6 +65,7 @@ public:
 
   /**
    * @brief Discards unread data from the serial input buffer.
+   * @throws SerialError If the port is closed or flushing fails.
    */
   virtual void flushInput();
 
@@ -72,6 +74,7 @@ public:
    *
    * @param data Pointer to the data to transmit.
    * @param size Number of bytes to transmit.
+   * @throws SerialError If the port is closed or writing or draining fails.
    */
   virtual void write(
     const uint8_t * data,
@@ -84,6 +87,7 @@ public:
    * @param size Maximum number of bytes to read.
    * @param timeout_ms Maximum time to wait for data in milliseconds.
    * @return Number of bytes read.
+   * @throws SerialError If the port is closed, a hangup is detected, or polling or reading fails.
    */
   virtual std::size_t read(
     uint8_t * data,
@@ -91,6 +95,12 @@ public:
     uint32_t timeout_ms);
 
 private:
+  /**
+   * @brief Applies the baud rate and raw terminal settings and flushes the opened device.
+   * @throws SerialError If configuration or flushing fails.
+   */
+  void configure();
+
   std::string device_;
   uint32_t baud_rate_;
   int fd_{-1};

@@ -132,6 +132,14 @@ if(BUILD_TESTING)
         ${PROJECT_NAME}
     )
 
+    ament_add_gtest(test_serial_port
+        test/test_serial_port.cpp
+    )
+
+    target_link_libraries(test_serial_port
+        ${PROJECT_NAME}
+    )
+
 endif()
 
 ############################################################

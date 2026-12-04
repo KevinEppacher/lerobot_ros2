@@ -29,6 +29,9 @@ enum class ErrorCode : uint8_t
     NONE = 0,
     UNKNOWN_ERROR,
     COMMUNICATION_TIMEOUT,
+    CONNECTION_FAILED,
+    CONNECTION_LOST,
+    COMMUNICATION_ERROR,
     COUNT  ///< Keep last. Counts operational error codes for registry validation.
 };
 
@@ -53,7 +56,20 @@ inline constexpr std::array kErrorRegistry{
     ErrorMetadata{
         ErrorCode::COMMUNICATION_TIMEOUT, "COMMUNICATION_TIMEOUT",
         "The hardware did not respond within the expected time.",
-        "Check hardware power, communication wiring, and the configured device ID."}
+        "Check hardware power, communication wiring, and the configured device ID."},
+    ErrorMetadata{
+        ErrorCode::CONNECTION_FAILED, "CONNECTION_FAILED",
+        "The hardware connection could not be established.",
+        "Check the configured communication interface, access permissions, and connection "
+        "settings."},
+    ErrorMetadata{
+        ErrorCode::CONNECTION_LOST, "CONNECTION_LOST",
+        "The hardware connection was lost.",
+        "Check the communication interface and physical connection."},
+    ErrorMetadata{
+        ErrorCode::COMMUNICATION_ERROR, "COMMUNICATION_ERROR",
+        "An error occurred during hardware communication.",
+        "Check the communication interface and hardware communication settings."}
 };
 
 inline constexpr ErrorMetadata kUnrecognizedErrorMetadata{

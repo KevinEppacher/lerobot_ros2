@@ -18,6 +18,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -40,6 +41,16 @@ static_assert(errorCodeToString(ErrorCode::NONE) == "NONE");
 static_assert(errorCodeToString(ErrorCode::UNKNOWN_ERROR) == "UNKNOWN_ERROR");
 static_assert(errorCodeToString(ErrorCode::RESPONSE_TIMEOUT) == "RESPONSE_TIMEOUT");
 static_assert(errorCodeToString(static_cast<ErrorCode>(255)) == "UNRECOGNIZED_ERROR");
+
+static_assert(static_cast<uint8_t>(ErrorCode::PORT_OPEN_FAILED) == 3);
+static_assert(static_cast<uint8_t>(ErrorCode::PORT_CONFIGURATION_FAILED) == 4);
+static_assert(static_cast<uint8_t>(ErrorCode::SERIAL_DISCONNECTED) == 5);
+static_assert(static_cast<uint8_t>(ErrorCode::SERIAL_IO_ERROR) == 6);
+static_assert(errorCodeToString(ErrorCode::PORT_OPEN_FAILED) == "PORT_OPEN_FAILED");
+static_assert(
+  errorCodeToString(ErrorCode::PORT_CONFIGURATION_FAILED) == "PORT_CONFIGURATION_FAILED");
+static_assert(errorCodeToString(ErrorCode::SERIAL_DISCONNECTED) == "SERIAL_DISCONNECTED");
+static_assert(errorCodeToString(ErrorCode::SERIAL_IO_ERROR) == "SERIAL_IO_ERROR");
 
 class FakeSerialPort : public hiwonder::SerialPort
 {
@@ -71,6 +82,9 @@ public:
     std::size_t size,
     uint32_t) override
   {
+    if (read_error) {
+      throw hiwonder::SerialError(*read_error, "Transport failed.");
+    }
     if (fail_read) {
       throw std::runtime_error("Serial device disconnected");
     }
@@ -110,6 +124,7 @@ public:
 
   bool fail_write{false};
   bool fail_read{false};
+  std::optional<ErrorCode> read_error{};
 
 private:
   std::vector<uint8_t> written_data_;
@@ -151,7 +166,7 @@ TEST(HiwonderBusTest, PingTransportFailuresAreUnknown)
 
   hiwonder::SerialPort closed_port("/dev/null");
   hiwonder::HiwonderBus closed_bus(closed_port);
-  EXPECT_EQ(closed_bus.ping(7).code, hiwonder::ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(closed_bus.ping(7).code, ErrorCode::SERIAL_IO_ERROR);
 }
 
 TEST(HiwonderBusTest, PingWritesCorrectPacket)
@@ -352,6 +367,25 @@ TEST(HiwonderBusTest, ReadRejectsBadChecksumAndIncompleteResponse)
   EXPECT_EQ(result.code, ErrorCode::UNKNOWN_ERROR);
   EXPECT_EQ(result.servo_id, 7);
   EXPECT_EQ(data.front(), 42);
+}
+
+TEST(HiwonderBusTest, PingAndReadPreserveTypedTransportErrors)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  std::array<uint8_t, 1> data{};
+
+  serial.read_error = ErrorCode::SERIAL_DISCONNECTED;
+  const auto ping = bus.ping(7);
+  EXPECT_EQ(ping.code, ErrorCode::SERIAL_DISCONNECTED);
+  EXPECT_EQ(ping.servo_id, 7);
+  EXPECT_EQ(ping.detail, "Transport failed.");
+
+  serial.read_error = ErrorCode::SERIAL_IO_ERROR;
+  const auto read = bus.read(9, 0x38, data);
+  EXPECT_EQ(read.code, ErrorCode::SERIAL_IO_ERROR);
+  EXPECT_EQ(read.servo_id, 9);
+  EXPECT_EQ(read.detail, "Transport failed.");
 }
 
 TEST(HiwonderBusTest, ReadTransportExceptionsPreserveServoId)
