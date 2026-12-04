@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 #include <unistd.h>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdint>
 #include <cstdlib>
@@ -255,7 +256,8 @@ protected:
   }
 
   lerobot_ros2_control::LeRobotSystemHardware::CallbackReturn initialize(
-    const std::vector<std::string> & names, const std::string * prefix)
+    const std::vector<std::string> & names, const std::string * prefix,
+    const std::vector<std::string> & state_names = {"position", "velocity", "current"})
   {
     hardware_interface::HardwareComponentParams params{};
     params.hardware_info.name = "test_robot";
@@ -274,12 +276,12 @@ protected:
       position.name = "position";
       position.min = "-1";
       position.max = "1";
-      hardware_interface::InterfaceInfo velocity{};
-      velocity.name = "velocity";
-      hardware_interface::InterfaceInfo current{};
-      current.name = "current";
       joint.command_interfaces = {position};
-      joint.state_interfaces = {position, velocity, current};
+      for (const auto & state_name : state_names) {
+        hardware_interface::InterfaceInfo state{};
+        state.name = state_name;
+        joint.state_interfaces.push_back(state);
+      }
       params.hardware_info.joints.push_back(joint);
     }
     params.clock = std::make_shared<rclcpp::Clock>();
@@ -310,6 +312,67 @@ TEST_F(HardwareCalibrationTest, InitializesPrefixedJointsAndRejectsMismatches)
   EXPECT_EQ(initialize({"joint_1"}, &prefix), Return::ERROR);
   EXPECT_EQ(initialize({"follower_joint_3"}, &prefix), Return::ERROR);
   EXPECT_EQ(initialize({"follower_joint_1", "follower_joint_1"}, &prefix), Return::ERROR);
+}
+
+TEST_F(HardwareCalibrationTest, AcceptsPositionOnlyAndUnorderedStateInterfaces)
+{
+    using Return = lerobot_ros2_control::LeRobotSystemHardware::CallbackReturn;
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"position"}), Return::SUCCESS);
+    EXPECT_EQ(
+        initialize(
+            {"joint_1"}, nullptr, {"load", "current", "temperature", "position",
+                "voltage", "velocity"}),
+        Return::SUCCESS);
+}
+
+TEST_F(HardwareCalibrationTest, RejectsInvalidStateInterfaces)
+{
+    using Return = lerobot_ros2_control::LeRobotSystemHardware::CallbackReturn;
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"velocity", "load"}), Return::ERROR);
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"position", "effort"}), Return::ERROR);
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"position", "position"}), Return::ERROR);
+    EXPECT_EQ(
+        initialize({"joint_1"}, nullptr, {"velocity", "position", "velocity"}), Return::ERROR);
+}
+
+TEST(CalibrationTest, MissingOptionalFeedbackReplacesPreviousValuesWithNan)
+{
+    const lerobot_ros2_control::JointCalibration joint{"joint_1", 0, 100, -1.0, 1.0, 1};
+    const lerobot_ros2_control::JointConversion conversion(joint);
+    const lerobot::JointState available{50, 25, 1000, 35.0, 12.2, -0.5};
+    auto feedback = lerobot_ros2_control::JointFeedback::fromRaw(available, conversion);
+    EXPECT_DOUBLE_EQ(feedback.velocity, 0.5);
+    EXPECT_DOUBLE_EQ(feedback.current, 1.0);
+    EXPECT_DOUBLE_EQ(feedback.temperature, 35.0);
+    EXPECT_DOUBLE_EQ(feedback.voltage, 12.2);
+    EXPECT_DOUBLE_EQ(feedback.load, -0.5);
+
+    const lerobot::JointState position_only{75};
+    EXPECT_FALSE(position_only.velocity);
+    EXPECT_FALSE(position_only.current);
+    feedback = lerobot_ros2_control::JointFeedback::fromRaw(position_only, conversion);
+    EXPECT_DOUBLE_EQ(feedback.position, 0.5);
+    EXPECT_TRUE(std::isnan(feedback.velocity));
+    EXPECT_TRUE(std::isnan(feedback.current));
+    EXPECT_TRUE(std::isnan(feedback.temperature));
+    EXPECT_TRUE(std::isnan(feedback.voltage));
+    EXPECT_TRUE(std::isnan(feedback.load));
+}
+
+TEST(CalibrationTest, DistinguishesZeroFeedbackFromUnavailableFeedback)
+{
+    const lerobot_ros2_control::JointCalibration joint{"joint_1", 0, 100, -1.0, 1.0, 1};
+    const lerobot_ros2_control::JointConversion conversion(joint);
+
+    const auto velocity = lerobot_ros2_control::JointFeedback::fromRaw(
+        {.position = 50, .velocity = 0}, conversion);
+    EXPECT_DOUBLE_EQ(velocity.velocity, 0.0);
+    EXPECT_TRUE(std::isnan(velocity.current));
+
+    const auto current = lerobot_ros2_control::JointFeedback::fromRaw(
+        {.position = 50, .current = 0}, conversion);
+    EXPECT_TRUE(std::isnan(current.velocity));
+    EXPECT_DOUBLE_EQ(current.current, 0.0);
 }
 
 TEST(CalibrationTest, FormatsJointCalibrationWithAlignedColumns)

@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,13 +26,23 @@ namespace lerobot
 {
 
 /**
- * @brief Represents the state of a single joint.
+ * @brief Represents the feedback of a single joint in the units below.
+ *
+ * Backends supply position in their native position ticks and velocity, if
+ * available, in those same ticks per second. Convert device-specific current
+ * and telemetry to the documented units before returning this state.
+ * Leave unavailable optional measurements as std::nullopt.
  */
 struct JointState
 {
-  int16_t position{};
-  int16_t velocity{};
-  uint16_t current{};
+  int16_t position{};  ///< Required position in native position ticks.
+  std::optional<int16_t> velocity{};  ///< Velocity in raw position ticks per second.
+  std::optional<uint16_t> current{};  ///< Current in milliamps.
+  std::optional<double> temperature{};  ///< Internal motor temperature in degrees Celsius.
+  std::optional<double> voltage{};  ///< Supply voltage in volts.
+  /// Signed motor output as a dimensionless fraction of full scale (0.25 = 25%).
+  /// This field describes reported motor output, not measured joint torque or current.
+  std::optional<double> load{};
 };
 
 /**
@@ -129,8 +140,8 @@ public:
     const std::vector<int16_t> & positions) const = 0;
 
   /**
-   * @brief Reads the current raw states of all motors.
-   * @param states Vector receiving the motor states (position, velocity, current).
+   * @brief Reads the current joint feedback from all motors.
+   * @param states Vector receiving motor feedback. Only position is required for each motor.
    * @return Read result. The output vector is usable only on success.
    */
   [[nodiscard]] virtual Result readStates(

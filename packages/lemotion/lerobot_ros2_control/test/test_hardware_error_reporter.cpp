@@ -171,7 +171,7 @@ TEST(ResultTest, DefaultAndExistingAggregateInitializationHaveEmptyDetail)
 TEST_F(HardwareErrorReporterTest, PropagatesAdapterDetailThroughResult)
 {
     lerobot_ros2_control::RobotHardware hardware;
-    std::vector<lerobot_ros2_control::CalibratedJointState> states;
+    std::vector<lerobot_ros2_control::JointFeedback> states;
     const auto result = hardware.readStates(states);
 
     EXPECT_EQ(result.code, ErrorCode::UNKNOWN_ERROR);

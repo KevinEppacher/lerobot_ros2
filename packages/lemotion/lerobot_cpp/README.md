@@ -19,11 +19,8 @@ HiWonder hardware using the serial bus operations in
 - **`RobotConfig`** carries the serial device path, baud rate (default
   1,000,000), and ordered motor IDs. The list length defines the configured
   motor count. Backends validate the settings for their hardware.
-- **`JointState`** carries signed 16-bit position and velocity and unsigned
-  16-bit current. Feedback is raw. Position I/O uses ticks, and the header
-  defines no universal velocity or current scale. A backend used with the
-  current ROS 2 adapter must provide raw values compatible with its
-  [conversions](../lerobot_ros2_control/src/lerobot_system_hardware.cpp).
+- **`JointState`** carries position and optional velocity, current,
+  temperature, voltage, and load in the units below.
 - **`Robot`** requires configuration, connection and disconnection,
   connection status, motor count, torque control, raw position reads and
   writes, target validation, and state feedback. Operations returning
@@ -34,6 +31,28 @@ For the ROS 2 adapter, return one entry per configured motor in
 `RobotConfig::motor_ids` order and interpret position commands in that same
 order. Fill the read output vectors even when the caller passes them empty.
 Allow cleanup after a failed configuration or connection.
+
+### Joint Feedback Units
+
+| Field | Required unit |
+| --- | --- |
+| `position` | Native position ticks, using the same scale as position commands and calibration |
+| `velocity` | Native position ticks per second, using the same tick scale as `position` |
+| `current` | Milliamps (mA) |
+| `temperature` | Degrees Celsius (°C) |
+| `voltage` | Volts (V) |
+| `load` | Signed, dimensionless fraction of full-scale motor output. For example, −0.25 represents 25% output in the negative direction |
+
+Position is required. Set unavailable optional measurements to `std::nullopt`.
+Backends convert device-specific current and telemetry to the units above
+before returning `JointState`. For example, a voltage reading in tenths of a volt
+is divided by 10, and motor output in thousandths of full scale is divided by
+1,000. Load describes reported motor output and cannot be interpreted as
+measured joint torque or electrical current.
+
+The ROS 2 adapter applies joint calibration to position and velocity and
+converts milliamps to amps. Temperature, voltage, and load pass through in
+the units above. [Adapter conversion](../lerobot_ros2_control/src/robot_hardware.cpp)
 
 ## Plugin Integration
 

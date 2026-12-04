@@ -26,6 +26,9 @@ struct MotorState
   int16_t position{};
   int16_t velocity{};
   uint16_t current{};
+  int16_t load{};  ///< Signed output load in thousandths of full scale.
+  uint8_t voltage{};  ///< Supply voltage in tenths of a volt.
+  uint8_t temperature{};  ///< Internal motor temperature in degrees Celsius.
 };
 
 /**
@@ -114,7 +117,15 @@ public:
   [[nodiscard]] static int16_t decodeVelocity(uint16_t raw_velocity);
 
   /**
-   * @brief Reads the current servo state (position, velocity, current).
+   * @brief Decodes the signed motor load from its register value.
+   *
+   * @param raw_load Encoded 16-bit register value.
+   * @return Signed motor load in thousandths of full scale.
+   */
+  [[nodiscard]] static int16_t decodeLoad(uint16_t raw_load);
+
+  /**
+   * @brief Reads a complete feedback block from the servo.
    * @param state Reference receiving the decoded servo state.
    * @return Read result. The output is updated only on success.
    */

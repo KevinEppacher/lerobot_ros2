@@ -15,6 +15,7 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -27,11 +28,18 @@
 namespace lerobot_ros2_control
 {
 
-struct CalibratedJointState
+struct JointFeedback
 {
     double position{};
-    double velocity{};
-    double current{};
+    double velocity{std::numeric_limits<double>::quiet_NaN()};
+    double current{std::numeric_limits<double>::quiet_NaN()};
+    double temperature{std::numeric_limits<double>::quiet_NaN()};
+    double voltage{std::numeric_limits<double>::quiet_NaN()};
+    double load{std::numeric_limits<double>::quiet_NaN()};
+
+    /// Converts complete backend feedback, representing unavailable measurements as NaN.
+    [[nodiscard]] static JointFeedback fromRaw(
+        const lerobot::JointState & raw, const JointConversion & conversion);
 };
 
 enum class PositionWriteOutcome
@@ -71,7 +79,7 @@ public:
     [[nodiscard]] bool isGuidingModeActive() const noexcept {return guiding_mode_active_;}
 
     [[nodiscard]] lerobot::Result readStates(
-        std::vector<CalibratedJointState> & states);
+        std::vector<JointFeedback> & states);
     [[nodiscard]] lerobot::Result readPositions(
         std::vector<double> & positions);
 

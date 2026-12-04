@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Forward temperature in degrees Celsius, voltage in volts, and normalized
+  motor load from the HiWonder feedback block.
 * Breaking C++ API and ABI: position writes and torque changes propagate
   transport and protocol failures. Torque changes stop at the first failed motor
   and may leave earlier motors updated.

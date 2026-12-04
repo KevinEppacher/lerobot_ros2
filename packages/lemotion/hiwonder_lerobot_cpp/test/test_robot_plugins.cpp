@@ -316,14 +316,16 @@ std::vector<ServoExchange> readScript(const std::vector<uint8_t> & ids)
   for (const auto id : ids) {
     script.push_back({{id, 4, 2, 0x38, 2}, {id, 0x80}});
   }
+  const auto feedback = [](uint8_t id) {
+      return ServoExchange{
+      {id, 4, 2, 0x38, 15},
+      {id, 0x80, 3, 0x80, 0xF4, 5, 121, 30, 0, 0, 0, 0xAB, 0xCD, 0x34, 0x12}};
+    };
   for (const auto id : ids) {
-    script.push_back({{id, 4, 2, 0x38, 4}, {id, 0x80, 3, 0x80}});
-    script.push_back({{id, 4, 2, 0x45, 2}, {0x34, 0x12}});
+    script.push_back(feedback(id));
   }
-  script.push_back({{ids[0], 4, 2, 0x38, 4}, {ids[0], 0x80, 3, 0x80}});
-  script.push_back({{ids[0], 4, 2, 0x45, 2}, {0x34, 0x12}});
-  script.push_back({{ids[1], 4, 2, 0x38, 4}, {ids[1], 0x80, 3, 0x80}});
-  script.push_back({{ids[1], 4, 2, 0x45, 2}, {}, false});
+  script.push_back(feedback(ids[0]));
+  script.push_back({{ids[1], 4, 2, 0x38, 15}, {}, false});
   return script;
 }
 
@@ -364,6 +366,9 @@ TEST_P(RobotPluginTest, ReadsFeedbackAndStopsAtFirstFailedMotorOperation)
     EXPECT_EQ(states[i].position, positions[i]);
     EXPECT_EQ(states[i].velocity, -3);
     EXPECT_EQ(states[i].current, 0x1234);
+    EXPECT_EQ(states[i].temperature, 30.0);
+    EXPECT_EQ(states[i].voltage, 12.1);
+    EXPECT_EQ(states[i].load, -0.5);
   }
 
   const auto failure = robot->readStates(states);

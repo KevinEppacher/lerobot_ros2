@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Add optional temperature, voltage, and load to ``JointState``. Rebuild plugins
+  and consumers together for the expanded C++ ABI.
 * Breaking C++ API and ABI: robot plugins must return structured results from
   ``writePositions()`` and ``setTorqueEnabled()``. Rebuild plugins and consumers together.
 * Add the generic ``DEVICE_ERROR`` classification and troubleshooting guidance
