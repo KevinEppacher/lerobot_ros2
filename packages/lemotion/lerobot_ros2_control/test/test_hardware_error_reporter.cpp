@@ -197,4 +197,34 @@ TEST_F(HardwareErrorReporterTest, ReportsConnectionLossUsingRegistryAndNativeDet
         "Check the communication interface and physical connection."), std::string::npos);
 }
 
+TEST_F(HardwareErrorReporterTest, ReportsTorqueFailureWithServoStatus)
+{
+    const Result result{
+        ErrorCode::DEVICE_ERROR, 4,
+        lerobot::NativeError{"hiwonder_servo_driver", 13, "SERVO_ERROR"},
+        "Servo reported status error 0x04."};
+    const std::vector<JointCalibration> joints{{"joint_4", 0, 100, -1.0, 1.0, 4}};
+
+    const auto log = reportFailure(result, joints, "disable torque on");
+    EXPECT_NE(log.find(
+        "Failed to disable torque on robot hardware 'leader_so101' on /dev/ttyACM0 [DEVICE_ERROR]. "
+        "Motor ID 4 (joint 'joint_4'). The hardware reported an internal device error. "
+        "Servo reported status error 0x04. Native error: hiwonder_servo_driver/SERVO_ERROR (13)."),
+        std::string::npos);
+}
+
+TEST_F(HardwareErrorReporterTest, ReportsBroadcastTransportFailureWithoutMotor)
+{
+    const Result result{
+        ErrorCode::COMMUNICATION_ERROR, {},
+        lerobot::NativeError{"hiwonder_servo_driver", 6, "SERIAL_IO_ERROR"},
+        "Failed to flush serial input: Input/output error"};
+    const auto log = reportFailure(result, {}, "write positions to");
+    EXPECT_NE(log.find(
+        "Failed to write positions to robot hardware 'leader_so101' on /dev/ttyACM0 "
+        "[COMMUNICATION_ERROR]. An error occurred during hardware communication."),
+        std::string::npos);
+    EXPECT_EQ(log.find("Motor ID"), std::string::npos);
+}
+
 }  // namespace

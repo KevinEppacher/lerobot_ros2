@@ -329,7 +329,7 @@ int main(int argc, char ** argv)
     << "Connected successfully.\n"
     << "Disabling motor torque...\n";
 
-  if (!robot.setTorqueEnabled(false)) {
+  if (!robot.setTorqueEnabled(false).success()) {
     std::cerr
       << "Failed to disable motor torque.\n";
 

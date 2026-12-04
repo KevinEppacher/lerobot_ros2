@@ -273,54 +273,35 @@ Result HiwonderBus::readWord(uint8_t id, uint8_t address, uint16_t & value)
   return {};
 }
 
-bool HiwonderBus::write(
-  uint8_t id,
-  uint8_t address,
-  std::span<const uint8_t> data)
+Result HiwonderBus::write(
+  uint8_t id, uint8_t address, std::span<const uint8_t> data)
 {
-  if (data.empty()) {
-    return false;
-  }
-
-  if (data.size() + 1 > kMaxParameterCount) {
-    return false;
+  if (data.empty() || data.size() >= kMaxParameterCount) {
+    return {ErrorCode::UNKNOWN_ERROR, id, "Invalid register write payload size."};
   }
 
   std::array<uint8_t, kMaxParameterCount> parameters{};
-
   parameters[0] = address;
-
-  std::copy(
-        data.begin(),
-        data.end(),
-        parameters.begin() + 1);
-
-  const std::size_t parameter_count = data.size() + 1;
-
+  std::copy(data.begin(), data.end(), parameters.begin() + 1);
   std::array<uint8_t, kPacketBufferSize> packet{};
-
-  const std::size_t packet_size = buildPacket(
-        packet,
-        id,
-        kWriteInstruction,
-        std::span<const uint8_t>(
-            parameters.data(),
-            parameter_count));
-
+  const auto packet_size = buildPacket(
+    packet, id, kWriteInstruction, std::span(parameters).first(data.size() + 1));
   if (packet_size == 0) {
-    return false;
+    return {ErrorCode::UNKNOWN_ERROR, id, "Could not encode register write packet."};
   }
 
-  serial_.flushInput();
-  serial_.write(packet.data(), packet_size);
-
-  return receiveStatusPacket(
-        id,
-    {},
-        50).success();
+  try {
+    serial_.flushInput();
+    serial_.write(packet.data(), packet_size);
+    return receiveStatusPacket(id, {}, 50);
+  } catch (const SerialError & error) {
+    return {error.code(), id, error.what()};
+  } catch (const std::runtime_error & error) {
+    return {ErrorCode::UNKNOWN_ERROR, id, error.what()};
+  }
 }
 
-bool HiwonderBus::writeWord(
+Result HiwonderBus::writeWord(
   uint8_t id,
   uint8_t address,
   uint16_t value)
@@ -336,98 +317,46 @@ bool HiwonderBus::writeWord(
         data);
 }
 
-bool HiwonderBus::syncWrite(
-  uint8_t address,
-  uint8_t data_length,
-  std::span<const uint8_t> ids,
+Result HiwonderBus::syncWrite(
+  uint8_t address, uint8_t data_length, std::span<const uint8_t> ids,
   std::span<const uint8_t> data)
 {
-  if (
-    data_length == 0 ||
-    ids.empty() ||
-    data.empty())
-  {
-    return false;
+  if (data_length == 0 || ids.empty() || data.empty()) {
+    return {.code = ErrorCode::UNKNOWN_ERROR, .detail = "Empty synchronized write payload."};
+  }
+  if (ids.size() > (kMaxParameterCount - 2) / (1U + data_length)) {
+    return {.code = ErrorCode::UNKNOWN_ERROR, .detail = "Synchronized write packet is too large."};
+  }
+  if (data.size() != ids.size() * static_cast<std::size_t>(data_length)) {
+    return {.code = ErrorCode::UNKNOWN_ERROR, .detail = "Synchronized write data size mismatch."};
   }
 
-    // Each servo must have exactly data_length bytes of data.
-    //
-    // Example:
-    //   6 servos * 6 bytes per servo = 36 data bytes.
-  const std::size_t expected_data_size =
-    ids.size() * static_cast<std::size_t>(data_length);
-
-  if (data.size() != expected_data_size) {
-    return false;
-  }
-
-    // SYNC_WRITE parameters are encoded as:
-    //
-    //   [address] [data_length]
-    //   [id_1] [data_1 ...]
-    //   [id_2] [data_2 ...]
-    //   ...
-    //
-    // The first 2 bytes contain address and data_length.
-    // Each servo then requires 1 byte for its ID plus
-    // data_length bytes of payload.
-    //
-    // Therefore:
-    //   parameter_count = 2 + servo_count * (1 + data_length)
-  const std::size_t parameter_count =
-    2 +
-    ids.size() *
-    (1 + static_cast<std::size_t>(data_length));
-
-    // The complete packet must fit into kPacketBufferSize.
-    // kMaxParameterCount accounts for the packet overhead:
-    //
-    //   FF FF ID LENGTH INSTRUCTION PARAMETERS... CHECKSUM
-    //
-    // For a 256-byte packet buffer, 6 bytes are reserved for
-    // the header, ID, length, instruction, and checksum, leaving
-    // at most 250 bytes for parameters.
-  if (parameter_count > kMaxParameterCount) {
-    return false;
-  }
-
-  std::array<uint8_t, kMaxParameterCount> parameters{};
-
-  std::size_t index = 0;
-
-    // SYNC_WRITE parameter header.
-  parameters[index++] = address;
-  parameters[index++] = data_length;
-
-    // Append one ID followed by data_length bytes for each servo.
+  // Encode the address and data length, followed by each ID and its payload.
+  std::array<uint8_t, kMaxParameterCount> parameters{address, data_length};
+  std::size_t offset = 2;
   for (std::size_t i = 0; i < ids.size(); ++i) {
-    parameters[index++] = ids[i];
-
-    for (std::size_t j = 0; j < data_length; ++j) {
-      parameters[index++] =
-        data[i * data_length + j];
-    }
+    parameters[offset++] = ids[i];
+    std::copy_n(data.data() + i * data_length, data_length, parameters.data() + offset);
+    offset += data_length;
   }
 
   std::array<uint8_t, kPacketBufferSize> packet{};
-
-  const std::size_t packet_size = buildPacket(
-        packet,
-        kBroadcastId,
-        kSyncWriteInstruction,
-        std::span<const uint8_t>(
-            parameters.data(),
-            index));
-
+  const auto packet_size = buildPacket(
+    packet, kBroadcastId, kSyncWriteInstruction, std::span(parameters).first(offset));
   if (packet_size == 0) {
-    return false;
+    return {
+      .code = ErrorCode::UNKNOWN_ERROR, .detail = "Could not encode synchronized write packet."};
   }
 
-  serial_.flushInput();
-  serial_.write(packet.data(), packet_size);
-
-    // SYNC_WRITE uses the broadcast ID, so no status packet is returned.
-  return true;
+  try {
+    serial_.flushInput();
+    serial_.write(packet.data(), packet_size);
+    return {};  // Broadcast writes have no status reply.
+  } catch (const SerialError & error) {
+    return {.code = error.code(), .detail = error.what()};
+  } catch (const std::runtime_error & error) {
+    return {.code = ErrorCode::UNKNOWN_ERROR, .detail = error.what()};
+  }
 }
 
 }  // namespace hiwonder

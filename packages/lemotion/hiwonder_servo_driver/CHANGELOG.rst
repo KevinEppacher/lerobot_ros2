@@ -7,6 +7,9 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Breaking C++ API and ABI: register and motor writes and torque operations
+  return structured results, including ``Servo::setTorqueEnabled()``.
+  Broadcast transmission errors carry no servo ID.
 * Classify malformed and incomplete servo replies separately from response
   timeouts. Report validation details and the raw servo status byte on failure.
 * Breaking C++ ABI: the native result carries optional transport error detail.

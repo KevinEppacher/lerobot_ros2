@@ -261,6 +261,7 @@ struct ServoExchange
   std::vector<uint8_t> request_body;
   std::vector<uint8_t> reply_data;
   bool respond{true};
+  uint8_t status{0};
 };
 
 std::vector<uint8_t> packet(std::vector<uint8_t> body)
@@ -293,7 +294,8 @@ bool runServoScript(int master, const std::vector<ServoExchange> & script)
     }
     if (exchange.respond) {
       std::vector<uint8_t> body{
-        exchange.request_body.front(), static_cast<uint8_t>(exchange.reply_data.size() + 2), 0};
+        exchange.request_body.front(), static_cast<uint8_t>(exchange.reply_data.size() + 2),
+        exchange.status};
       body.insert(body.end(), exchange.reply_data.begin(), exchange.reply_data.end());
       const auto response = packet(std::move(body));
       const auto count = write(master, response.data(), response.size());
@@ -374,6 +376,61 @@ TEST_P(RobotPluginTest, ReadsFeedbackAndStopsAtFirstFailedMotorOperation)
   EXPECT_TRUE(states.empty());
   servo.join();
   EXPECT_TRUE(script_ok);
+}
+
+TEST(RobotWritesTest, PropagatesTorqueProtocolFailureAndBroadcastTransportFailure)
+{
+  int master = posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC);
+  ASSERT_GE(master, 0);
+  const auto close_port = [](const int * fd) {
+      if (*fd >= 0) {
+        close(*fd);
+      }
+    };
+  const std::unique_ptr<const int, decltype(close_port)> port(&master, close_port);
+  ASSERT_EQ(grantpt(master), 0);
+  ASSERT_EQ(unlockpt(master), 0);
+  const char * slave = ptsname(master);
+  ASSERT_NE(slave, nullptr);
+  const int slave_fd = open(slave, O_RDWR | O_NOCTTY | O_CLOEXEC);
+  ASSERT_GE(slave_fd, 0);
+  const std::unique_ptr<const int, decltype(close_port)> slave_port(&slave_fd, close_port);
+
+  hiwonder::LeRobot robot;
+  auto config = makeConfig({1, 4, 7});
+  config.port = slave;
+  ASSERT_TRUE(robot.configure(config));
+  const std::vector<ServoExchange> script{
+    {{1, 2, 1}, {}}, {{4, 2, 1}, {}}, {{7, 2, 1}, {}},
+    {{1, 5, 3, 0x2A, 100, 0}, {}},
+    {{0xFE, 25, 0x83, 0x2A, 6, 1, 100, 0, 0, 0, 0, 0,
+      4, 200, 0, 0, 0, 0, 0, 7, 44, 1, 0, 0, 0, 0}, {}, false},
+    {{1, 4, 3, 0x28, 1}, {}}, {{4, 4, 3, 0x28, 1}, {}}, {{7, 4, 3, 0x28, 1}, {}},
+    {{1, 4, 3, 0x28, 0}, {}}, {{4, 4, 3, 0x28, 0}, {}, true, 4}};
+  bool script_ok = false;
+  std::jthread servo([&]() {script_ok = runServoScript(master, script);});
+
+  ASSERT_TRUE(robot.connect());
+  EXPECT_TRUE(robot.writePosition(1, 100));
+  EXPECT_TRUE(robot.writePositions({100, 200, 300}));
+  EXPECT_TRUE(robot.setTorqueEnabled(true));
+  const auto torque = robot.setTorqueEnabled(false);
+  servo.join();
+  ASSERT_TRUE(script_ok);
+  EXPECT_EQ(torque.code, lerobot::ErrorCode::DEVICE_ERROR);
+  EXPECT_EQ(torque.motor_id, 4U);
+  ASSERT_TRUE(torque.native_error);
+  EXPECT_EQ(torque.native_error->name, "SERVO_ERROR");
+  EXPECT_EQ(torque.detail, "Servo reported status error 0x04.");
+
+  ASSERT_EQ(close(master), 0);
+  master = -1;
+  const auto broadcast = robot.writePositions({100, 200, 300});
+  EXPECT_EQ(broadcast.code, lerobot::ErrorCode::COMMUNICATION_ERROR);
+  EXPECT_FALSE(broadcast.motor_id);
+  ASSERT_TRUE(broadcast.native_error);
+  EXPECT_EQ(broadcast.native_error->name, "SERIAL_IO_ERROR");
+  EXPECT_NE(broadcast.detail.find("Failed to flush serial input:"), std::string::npos);
 }
 
 INSTANTIATE_TEST_SUITE_P(

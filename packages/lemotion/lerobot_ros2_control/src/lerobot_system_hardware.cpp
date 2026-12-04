@@ -203,8 +203,10 @@ LeRobotSystemHardware::on_activate(const rclcpp_lifecycle::State &)
         return CallbackReturn::ERROR;
     }
 
-    if (!hardware_.setTorqueEnabled(true)) {
-        RCLCPP_ERROR(get_logger(), "Cannot activate hardware: failed to enable motor torque");
+    const auto result = hardware_.setTorqueEnabled(true);
+    if (!result) {
+        error_reporter_.reportFailure(
+            get_logger(), "enable torque on", result, info_.name, robot_config_.port, joints_);
         return CallbackReturn::ERROR;
     }
 
@@ -220,8 +222,10 @@ LeRobotSystemHardware::on_deactivate(const rclcpp_lifecycle::State &)
         return CallbackReturn::ERROR;
     }
 
-    if (!hardware_.setTorqueEnabled(false)) {
-        RCLCPP_ERROR(get_logger(), "Cannot deactivate hardware: failed to disable motor torque");
+    const auto result = hardware_.setTorqueEnabled(false);
+    if (!result) {
+        error_reporter_.reportFailure(
+            get_logger(), "disable torque on", result, info_.name, robot_config_.port, joints_);
         return CallbackReturn::ERROR;
     }
 
@@ -271,8 +275,18 @@ LeRobotSystemHardware::write(const rclcpp::Time &, const rclcpp::Duration &)
         return return_type::ERROR;
     }
 
-    const auto result = hardware_.writePositions(position_commands_, get_logger());
-    return result == PositionWriteResult::FAILED ? return_type::ERROR : return_type::OK;
+    const auto write_result = hardware_.writePositions(position_commands_);
+    if (write_result.outcome == PositionWriteOutcome::FAILED) {
+        error_reporter_.reportFailure(
+            get_logger(), "write positions to", write_result.result,
+            info_.name, robot_config_.port, joints_);
+        return return_type::ERROR;
+    }
+    if (write_result.outcome == PositionWriteOutcome::REJECTED) {
+        RCLCPP_WARN(
+            get_logger(), "Joint command outside supported hardware range, holding position");
+    }
+    return return_type::OK;
 }
 
 bool LeRobotSystemHardware::collectPositionCommands()
@@ -316,10 +330,11 @@ bool LeRobotSystemHardware::updateGuidingMode()
     if (!requested && !synchronizeCommandsWithCurrentPosition()) {
         return false;
     }
-    if (!hardware_.setGuidingMode(requested)) {
-        RCLCPP_ERROR(
-            get_logger(), "Cannot %s guiding mode: failed to %s motor torque",
-            requested ? "enter" : "leave", requested ? "disable" : "enable");
+    const auto result = hardware_.setGuidingMode(requested);
+    if (!result) {
+        error_reporter_.reportFailure(
+            get_logger(), requested ? "disable torque on" : "enable torque on",
+            result, info_.name, robot_config_.port, joints_);
         return false;
     }
 

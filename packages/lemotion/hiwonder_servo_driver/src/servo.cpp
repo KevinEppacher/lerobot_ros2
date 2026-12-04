@@ -46,7 +46,7 @@ bool Servo::writePersistent(
   if (!bus_.write(
                 id_,
                 reg::kNvsLock,
-                std::span<const uint8_t>(&unlock, 1)))
+                std::span<const uint8_t>(&unlock, 1)).success())
   {
     return false;
   }
@@ -54,7 +54,7 @@ bool Servo::writePersistent(
   if (!bus_.write(
                 id_,
                 address,
-                std::span<const uint8_t>(data, length)))
+                std::span<const uint8_t>(data, length)).success())
   {
     return false;
   }
@@ -62,7 +62,7 @@ bool Servo::writePersistent(
   if (!bus_.write(
                 id_,
                 reg::kNvsLock,
-                std::span<const uint8_t>(&lock, 1)))
+                std::span<const uint8_t>(&lock, 1)).success())
   {
     return false;
   }
@@ -82,7 +82,7 @@ bool Servo::setId(uint8_t new_id)
   if (!bus_.write(
                 id_,
                 reg::kNvsLock,
-                std::span<const uint8_t>(&unlock, 1)))
+                std::span<const uint8_t>(&unlock, 1)).success())
   {
     return false;
   }
@@ -94,7 +94,7 @@ bool Servo::setId(uint8_t new_id)
   if (!bus_.write(
                 id_,
                 reg::kId,
-                std::span<const uint8_t>(&new_id, 1)))
+                std::span<const uint8_t>(&new_id, 1)).success())
   {
     return false;
   }
@@ -104,7 +104,7 @@ bool Servo::setId(uint8_t new_id)
   if (!bus_.write(
                 id_,
                 reg::kNvsLock,
-                std::span<const uint8_t>(&lock, 1)))
+                std::span<const uint8_t>(&lock, 1)).success())
   {
     return false;
   }
@@ -129,7 +129,7 @@ bool Servo::setMaxTorque(uint16_t permille)
             2);
 }
 
-bool Servo::setTorqueEnabled(bool enabled)
+Result Servo::setTorqueEnabled(bool enabled)
 {
   const uint8_t value = enabled ? 1 : 0;
   return bus_.write(id_, reg::kTorqueEnable, std::span<const uint8_t>(&value, 1));
