@@ -15,6 +15,7 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -32,6 +33,13 @@ struct CalibratedJointState
     double position{};
     double velocity{};
     double current{};
+    double temperature{std::numeric_limits<double>::quiet_NaN()};
+    double voltage{std::numeric_limits<double>::quiet_NaN()};
+    double load{std::numeric_limits<double>::quiet_NaN()};
+
+    /// Converts complete backend feedback, representing unavailable measurements as NaN.
+    [[nodiscard]] static CalibratedJointState fromRaw(
+        const lerobot::JointState & raw, const JointConversion & conversion);
 };
 
 enum class PositionWriteOutcome

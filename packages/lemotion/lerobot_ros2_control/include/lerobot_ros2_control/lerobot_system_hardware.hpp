@@ -147,6 +147,9 @@ private:
         std::string position;
         std::string velocity;
         std::string current;
+        std::string temperature;
+        std::string voltage;
+        std::string load;
     };
 
     std::string robot_plugin_;

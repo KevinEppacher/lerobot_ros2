@@ -117,23 +117,27 @@ Result Motor::setTorqueEnabled(
 
 Result Motor::readState(MotorState & state)
 {
-  std::array<uint8_t, 4> motion_data{};
-  const auto motion_result = bus_.read(id_, reg::kCurrentPosition, motion_data);
-  if (!motion_result) {
-    return motion_result;
+  constexpr auto kFeedbackSize = reg::kCurrentCurrent - reg::kCurrentPosition + 2;
+  std::array<uint8_t, kFeedbackSize> feedback{};
+  const auto result = bus_.read(id_, reg::kCurrentPosition, feedback);
+  if (!result) {
+    return result;
   }
 
-  uint16_t raw_current{};
-  const auto current_result = bus_.readWord(id_, reg::kCurrentCurrent, raw_current);
-  if (!current_result) {
-    return current_result;
-  }
-
-  const uint16_t raw_position =
-    static_cast<uint16_t>(motion_data[0]) | (static_cast<uint16_t>(motion_data[1]) << 8);
-  const uint16_t raw_velocity =
-    static_cast<uint16_t>(motion_data[2]) | (static_cast<uint16_t>(motion_data[3]) << 8);
-  state = {decodePosition(raw_position), decodeVelocity(raw_velocity), raw_current};
+  const auto word = [&feedback](uint8_t address) -> uint16_t {
+      const auto offset = address - reg::kCurrentPosition;
+      return feedback[offset] | (static_cast<uint16_t>(feedback[offset + 1]) << 8);
+    };
+  constexpr uint16_t kLoadDirectionBit = 0x0400;
+  const auto raw_load = word(reg::kCurrentLoad);
+  const auto load = static_cast<int16_t>(raw_load & (kLoadDirectionBit - 1));
+  state = {
+    .position = decodePosition(word(reg::kCurrentPosition)),
+    .velocity = decodeVelocity(word(reg::kCurrentSpeed)),
+    .current = word(reg::kCurrentCurrent),
+    .load = static_cast<int16_t>((raw_load & kLoadDirectionBit) ? -load : load),
+    .voltage = feedback[reg::kCurrentVoltage - reg::kCurrentPosition],
+    .temperature = feedback[reg::kCurrentTemperature - reg::kCurrentPosition]};
   return {};
 }
 

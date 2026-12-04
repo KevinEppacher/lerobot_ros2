@@ -14,11 +14,14 @@
 
 #include "lerobot_ros2_control/lerobot_system_hardware.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "lifecycle_msgs/msg/state.hpp"
@@ -32,6 +35,29 @@ namespace
 {
 
 using lifecycle_msgs::msg::State;
+constexpr std::string_view kTemperatureInterface = "temperature";
+constexpr std::string_view kVoltageInterface = "voltage";
+constexpr std::string_view kLoadInterface = "load";
+constexpr std::array kOptionalStateNames{kTemperatureInterface, kVoltageInterface, kLoadInterface};
+
+void validateOptionalStateInterfaces(
+    const hardware_interface::ComponentInfo & joint, std::size_t mandatory_count)
+{
+    std::array<bool, kOptionalStateNames.size()> seen{};
+    for (std::size_t i = mandatory_count; i < joint.state_interfaces.size(); ++i) {
+        const auto & name = joint.state_interfaces[i].name;
+        const auto optional =
+            std::find(kOptionalStateNames.begin(), kOptionalStateNames.end(), name);
+        if (optional == kOptionalStateNames.end()) {
+            throw std::invalid_argument("Joint '" + joint.name + "' unsupported state: " + name);
+        }
+        auto & declared = seen[optional - kOptionalStateNames.begin()];
+        if (declared) {
+            throw std::invalid_argument("Joint '" + joint.name + "' duplicate state: " + name);
+        }
+        declared = true;
+    }
+}
 
 void validateHardwareInterfaces(const hardware_interface::ComponentInfo & joint)
 {
@@ -39,9 +65,9 @@ void validateHardwareInterfaces(const hardware_interface::ComponentInfo & joint)
     if (joint.command_interfaces.size() != 1) {
         throw std::invalid_argument(context + "must have exactly one command interface");
     }
-    if (joint.state_interfaces.size() != 3) {
+    if (joint.state_interfaces.size() < 3) {
         throw std::invalid_argument(
-            context + "must have exactly three state interfaces (position, velocity, current)");
+            context + "requires position, velocity, and current state interfaces");
     }
     if (joint.command_interfaces.front().name != hardware_interface::HW_IF_POSITION) {
         throw std::invalid_argument(context + "command interface must be 'position'");
@@ -51,12 +77,13 @@ void validateHardwareInterfaces(const hardware_interface::ComponentInfo & joint)
         hardware_interface::HW_IF_POSITION,
         hardware_interface::HW_IF_VELOCITY,
         hardware_interface::HW_IF_CURRENT};
-    for (std::size_t i = 0; i < joint.state_interfaces.size(); ++i) {
+    for (std::size_t i = 0; i < std::size(state_interfaces); ++i) {
         if (joint.state_interfaces[i].name != state_interfaces[i]) {
             throw std::invalid_argument(
                 context + "state interface must be '" + state_interfaces[i] + "'");
         }
     }
+    validateOptionalStateInterfaces(joint, std::size(state_interfaces));
 }
 
 }  // namespace
@@ -143,12 +170,23 @@ void LeRobotSystemHardware::initializeInterfaceBindings()
 {
     joint_interfaces_.clear();
     joint_interfaces_.reserve(joints_.size());
-    for (const auto & joint : joints_) {
+    for (const auto & joint : info_.joints) {
         const auto prefix = joint.name + "/";
+        const auto optional_name = [&](std::string_view name) {
+            const auto matches = [name](const auto & state) {return state.name == name;};
+            const auto & states = joint.state_interfaces;
+            if (std::any_of(states.begin(), states.end(), matches)) {
+                return prefix + std::string(name);
+            }
+            return std::string{};
+        };
         joint_interfaces_.push_back({
             prefix + hardware_interface::HW_IF_POSITION,
             prefix + hardware_interface::HW_IF_VELOCITY,
-            prefix + hardware_interface::HW_IF_CURRENT});
+            prefix + hardware_interface::HW_IF_CURRENT,
+            optional_name(kTemperatureInterface),
+            optional_name(kVoltageInterface),
+            optional_name(kLoadInterface)});
     }
     joint_states_.resize(joints_.size());
     joint_positions_.resize(joints_.size());
@@ -314,12 +352,20 @@ LeRobotSystemHardware::read(const rclcpp::Time &, const rclcpp::Duration &)
 
 void LeRobotSystemHardware::updateStateInterfaces()
 {
+    const auto set_optional = [this](const std::string & interface, double value) {
+        if (!interface.empty()) {
+            set_state(interface, value);
+        }
+    };
     for (std::size_t i = 0; i < joint_interfaces_.size(); ++i) {
         const auto & interfaces = joint_interfaces_[i];
         const auto & state = joint_states_[i];
         set_state(interfaces.position, state.position);
         set_state(interfaces.velocity, state.velocity);
         set_state(interfaces.current, state.current);
+        set_optional(interfaces.temperature, state.temperature);
+        set_optional(interfaces.voltage, state.voltage);
+        set_optional(interfaces.load, state.load);
     }
 }
 

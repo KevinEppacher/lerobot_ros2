@@ -463,23 +463,45 @@ TEST(HiwonderBusTest, ReadTransportExceptionsPreserveServoId)
   EXPECT_EQ(read_failure.servo_id, 7);
 }
 
-TEST(HiwonderBusTest, MotorStateDoesNotCommitWhenCurrentDoesNotRespond)
+TEST(HiwonderBusTest, MotorReadsAndDecodesOneFeedbackBlock)
 {
-  FakeSerialPort serial;
-  hiwonder::HiwonderBus bus(serial);
-  hiwonder::Motor motor(1, bus);
-  hiwonder::MotorState state{4, 5, 6};
-  serial.setReadData({0xFF, 0xFF, 1, 6, 0, 20, 0x80, 3, 0x80, 0xE1});
+    FakeSerialPort serial;
+    hiwonder::HiwonderBus bus(serial);
+    hiwonder::Motor motor(1, bus);
+    hiwonder::MotorState state{};
+    serial.setReadData({
+      0xFF, 0xFF, 1, 17, 0, 20, 0x80, 3, 0x80, 0xF4, 5, 121, 30,
+      0, 0, 0, 0xAB, 0xCD, 0x34, 0x92, 0x08});
 
-  const auto result = motor.readState(state);
-  EXPECT_EQ(result.code, ErrorCode::RESPONSE_TIMEOUT);
-  EXPECT_EQ(result.servo_id, 1);
-  EXPECT_EQ(state.position, 4);
-  EXPECT_EQ(state.velocity, 5);
-  EXPECT_EQ(state.current, 6);
-  EXPECT_EQ(serial.flushCount(), 2U);
-  ASSERT_GE(serial.writtenData().size(), 7U);
-  EXPECT_EQ(serial.writtenData()[5], 0x45);
+    ASSERT_TRUE(motor.readState(state));
+    EXPECT_EQ(state.position, -20);
+    EXPECT_EQ(state.velocity, -3);
+    EXPECT_EQ(state.current, 0x9234);
+    EXPECT_EQ(state.load, -500);
+    EXPECT_EQ(state.voltage, 121);
+    EXPECT_EQ(state.temperature, 30);
+    EXPECT_EQ(serial.flushCount(), 1U);
+    EXPECT_EQ(serial.writtenData(), (std::vector<uint8_t>{0xFF, 0xFF, 1, 4, 2, 0x38, 15, 0xB1}));
+}
+
+TEST(HiwonderBusTest, MotorFeedbackFailureLeavesStateUnchanged)
+{
+    FakeSerialPort serial;
+    hiwonder::HiwonderBus bus(serial);
+    hiwonder::Motor motor(9, bus);
+    hiwonder::MotorState state{4, 5, 6, 7, 8, 9};
+    serial.setReadData({0xFF, 0xFF, 9, 17, 0, 20});
+
+    const auto result = motor.readState(state);
+    EXPECT_EQ(result.code, ErrorCode::INCOMPLETE_RESPONSE);
+    EXPECT_EQ(result.servo_id, 9);
+    EXPECT_EQ(state.position, 4);
+    EXPECT_EQ(state.velocity, 5);
+    EXPECT_EQ(state.current, 6);
+    EXPECT_EQ(state.load, 7);
+    EXPECT_EQ(state.voltage, 8);
+    EXPECT_EQ(state.temperature, 9);
+    EXPECT_EQ(serial.flushCount(), 1U);
 }
 
 TEST(HiwonderBusTest, WritePreservesStatusPacketFailures)

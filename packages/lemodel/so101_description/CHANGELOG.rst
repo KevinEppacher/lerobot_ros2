@@ -4,6 +4,8 @@ Changelog for package so101_description
 Forthcoming
 -----------
 Changes since the first unofficial project version, ``v0.1.0``.
+* Declare optional temperature, voltage, and load state interfaces by default
+  on both arm variants. Set ``extended_feedback:=false`` to omit them.
 * Replace the follower-only description with modular 5-DOF and 6-DOF arm
   descriptions and a reusable follower gripper.
 * Add Onshape URDF and mesh exports for both arms and the gripper.

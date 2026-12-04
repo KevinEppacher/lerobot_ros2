@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 #include <unistd.h>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdint>
 #include <cstdlib>
@@ -255,7 +256,8 @@ protected:
   }
 
   lerobot_ros2_control::LeRobotSystemHardware::CallbackReturn initialize(
-    const std::vector<std::string> & names, const std::string * prefix)
+    const std::vector<std::string> & names, const std::string * prefix,
+    const std::vector<std::string> & extra_states = {})
   {
     hardware_interface::HardwareComponentParams params{};
     params.hardware_info.name = "test_robot";
@@ -280,6 +282,11 @@ protected:
       current.name = "current";
       joint.command_interfaces = {position};
       joint.state_interfaces = {position, velocity, current};
+      for (const auto & state_name : extra_states) {
+        hardware_interface::InterfaceInfo extra{};
+        extra.name = state_name;
+        joint.state_interfaces.push_back(extra);
+      }
       params.hardware_info.joints.push_back(joint);
     }
     params.clock = std::make_shared<rclcpp::Clock>();
@@ -310,6 +317,39 @@ TEST_F(HardwareCalibrationTest, InitializesPrefixedJointsAndRejectsMismatches)
   EXPECT_EQ(initialize({"joint_1"}, &prefix), Return::ERROR);
   EXPECT_EQ(initialize({"follower_joint_3"}, &prefix), Return::ERROR);
   EXPECT_EQ(initialize({"follower_joint_1", "follower_joint_1"}, &prefix), Return::ERROR);
+}
+
+TEST_F(HardwareCalibrationTest, AllowsOptionalStateInterfacesAndRejectsUnsupportedNames)
+{
+    using Return = lerobot_ros2_control::LeRobotSystemHardware::CallbackReturn;
+    EXPECT_EQ(
+        initialize({"joint_1"}, nullptr, {"temperature", "voltage", "load"}), Return::SUCCESS);
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"load"}), Return::SUCCESS);
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"effort"}), Return::ERROR);
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"temperature", "temperature"}), Return::ERROR);
+}
+
+TEST(CalibrationTest, MissingOptionalFeedbackReplacesPreviousValuesWithNan)
+{
+    const lerobot_ros2_control::JointCalibration joint{"joint_1", 0, 100, -1.0, 1.0, 1};
+    const lerobot_ros2_control::JointConversion conversion(joint);
+    const lerobot::JointState available{50, 25, 1000, 35.0, 12.2, -0.5};
+    auto calibrated = lerobot_ros2_control::CalibratedJointState::fromRaw(available, conversion);
+    EXPECT_DOUBLE_EQ(calibrated.temperature, 35.0);
+    EXPECT_DOUBLE_EQ(calibrated.voltage, 12.2);
+    EXPECT_DOUBLE_EQ(calibrated.load, -0.5);
+
+    const lerobot::JointState missing{50, 25, 1000};
+    EXPECT_FALSE(missing.temperature);
+    EXPECT_FALSE(missing.voltage);
+    EXPECT_FALSE(missing.load);
+    calibrated = lerobot_ros2_control::CalibratedJointState::fromRaw(missing, conversion);
+    EXPECT_DOUBLE_EQ(calibrated.position, 0.0);
+    EXPECT_DOUBLE_EQ(calibrated.velocity, 0.5);
+    EXPECT_DOUBLE_EQ(calibrated.current, 1.0);
+    EXPECT_TRUE(std::isnan(calibrated.temperature));
+    EXPECT_TRUE(std::isnan(calibrated.voltage));
+    EXPECT_TRUE(std::isnan(calibrated.load));
 }
 
 TEST(CalibrationTest, FormatsJointCalibrationWithAlignedColumns)

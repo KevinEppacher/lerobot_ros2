@@ -28,9 +28,9 @@ Set these hardware parameters in the URDF's `ros2_control` block.
 
 Every controlled joint, including the gripper when present, must exist in the
 URDF. Declare exactly one `position` command interface with numeric `min` and
-`max` bounds, where `min < max`. Declare exactly three state interfaces in
-this order: `position`, `velocity`, `current`. The framework exports these
-interfaces from the URDF declarations. See the
+`max` bounds, where `min < max`. Declare the three required state interfaces in
+the order `position`, `velocity`, `current`, followed by any optional
+interfaces. The framework exports the URDF declarations. See the
 [SO-101 control Xacros](../../lemodel/so101_description/urdf/control/).
 
 Each controlled joint needs a calibration entry with a unique integer
@@ -117,3 +117,36 @@ result from component destruction, process or container termination, host
 shutdown, network or DDS interruption, or executor starvation. Check the
 cadence of the hardware's status rather than the aggregate topic rate, which
 includes other publishers.
+## Extended motor feedback
+
+SO-101 Xacros declare `temperature` (°C), `voltage` (V), and `load` by
+default. Set `extended_feedback:=false` when expanding either robot Xacro to
+omit these interfaces. Custom robot descriptions can declare any subset
+after the required `position`, `velocity`, and `current` interfaces.
+When a backend omits a declared measurement, ROS 2 Control reports NaN.
+The joint state broadcaster publishes these custom interfaces in
+`dynamic_joint_states`.
+
+HiWonder feedback uses a single 15-byte read from `0x38` through `0x46`.
+The driver decodes only the documented feedback fields and skips the contents
+of `0x40`–`0x44`. Load represents signed motor output normalized to full
+scale. It is a servo-reported output estimate, separate from measured torque
+and electrical current. The load direction bit follows the compatible SMS/STS
+register format. Current retains the existing unsigned milliamps convention.
+See the [HiWonder protocol](https://github.com/Hiwonder/hiwonder-servo-sdk/blob/main/docs/protocol_en.md)
+and [FEETECH SMS register map](https://ftservo.github.io/ftservo-wiki/reference/parameter/memory-sms/).
+
+On an already-running robot, inspect the published values, feedback cadence,
+and Controller Manager diagnostics without sending commands:
+
+```bash
+ros2 control list_hardware_interfaces -c /leader/controller_manager
+ros2 topic echo --once /leader/dynamic_joint_states
+ros2 topic hz /leader/dynamic_joint_states
+ros2 topic echo /diagnostics
+```
+
+Compare cadence and Controller Manager read timing before and after the
+change at the same update rate and with the same motor IDs and baud rate.
+For direct serial timing, stop the Controller Manager first so only the
+read-only test process owns the adapter.

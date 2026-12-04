@@ -15,11 +15,25 @@
 #include "lerobot_ros2_control/robot_hardware.hpp"
 
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
 namespace lerobot_ros2_control
 {
+
+CalibratedJointState CalibratedJointState::fromRaw(
+    const lerobot::JointState & raw, const JointConversion & conversion)
+{
+    constexpr auto unavailable = std::numeric_limits<double>::quiet_NaN();
+    return {
+        conversion.toPosition(raw.position),
+        conversion.toVelocity(raw.velocity),
+        JointConversion::toCurrent(raw.current),
+        raw.temperature.value_or(unavailable),
+        raw.voltage.value_or(unavailable),
+        raw.load.value_or(unavailable)};
+}
 
 lerobot::Result RobotHardware::configureAndConnect(
     const std::string & plugin_name, lerobot::RobotConfig config,
@@ -133,12 +147,7 @@ lerobot::Result RobotHardware::readStates(
 
     states.resize(conversions_.size());
     for (std::size_t i = 0; i < conversions_.size(); ++i) {
-        const auto & raw = raw_states_[i];
-        const auto & conversion = conversions_[i];
-        states[i] = {
-            conversion.toPosition(raw.position),
-            conversion.toVelocity(raw.velocity),
-            JointConversion::toCurrent(raw.current)};
+        states[i] = CalibratedJointState::fromRaw(raw_states_[i], conversions_[i]);
     }
     return {};
 }

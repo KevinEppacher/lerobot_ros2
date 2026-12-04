@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,9 @@ struct JointState
   int16_t position{};
   int16_t velocity{};
   uint16_t current{};
+  std::optional<double> temperature{};  ///< Internal motor temperature in degrees Celsius.
+  std::optional<double> voltage{};  ///< Supply voltage in volts.
+  std::optional<double> load{};  ///< Reported motor output as a signed fraction of full scale.
 };
 
 /**
