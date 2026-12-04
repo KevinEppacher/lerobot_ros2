@@ -16,8 +16,7 @@
 
 #include <cstddef>
 #include <stdexcept>
-
-#include "rclcpp/logging.hpp"
+#include <utility>
 
 namespace lerobot_ros2_control
 {
@@ -83,27 +82,30 @@ bool RobotHardware::isConnected() const noexcept
     return robot_ && robot_->isConnected();
 }
 
-bool RobotHardware::setTorqueEnabled(bool enabled)
+lerobot::Result RobotHardware::setTorqueEnabled(bool enabled)
 {
-    if (!applyTorque(enabled)) {
-        return false;
+    auto result = applyTorque(enabled);
+    if (result) {
+        guiding_mode_active_ = false;
     }
-    guiding_mode_active_ = false;
-    return true;
+    return result;
 }
 
-bool RobotHardware::setGuidingMode(bool active)
+lerobot::Result RobotHardware::setGuidingMode(bool active)
 {
-    if (!applyTorque(!active)) {
-        return false;
+    auto result = applyTorque(!active);
+    if (result) {
+        guiding_mode_active_ = active;
     }
-    guiding_mode_active_ = active;
-    return true;
+    return result;
 }
 
-bool RobotHardware::applyTorque(bool enabled)
+lerobot::Result RobotHardware::applyTorque(bool enabled)
 {
-    return robot_ && robot_->setTorqueEnabled(enabled);
+    if (!robot_) {
+        return {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Robot is not configured."};
+    }
+    return robot_->setTorqueEnabled(enabled);
 }
 
 lerobot::Result RobotHardware::readStates(
@@ -171,26 +173,23 @@ lerobot::Result RobotHardware::readPositions(
     return {};
 }
 
-PositionWriteResult RobotHardware::writePositions(
-    const std::vector<double> & positions, const rclcpp::Logger & logger)
+PositionWriteResult RobotHardware::writePositions(const std::vector<double> & positions)
 {
     if (!robot_ || positions.size() != conversions_.size()) {
-        return PositionWriteResult::FAILED;
+        return {PositionWriteOutcome::FAILED,
+            {.code = lerobot::ErrorCode::UNKNOWN_ERROR,
+                .detail = robot_ ? "Position count mismatch." : "Robot is not configured."}};
     }
-
     for (std::size_t i = 0; i < conversions_.size(); ++i) {
         raw_commands_[i] = conversions_[i].toRawPosition(positions[i]);
     }
-
     if (!robot_->validatePositions(raw_commands_)) {
-        RCLCPP_WARN(logger, "Joint command outside supported hardware range, holding position");
-        return PositionWriteResult::REJECTED;
+        return {PositionWriteOutcome::REJECTED};
     }
-    if (!robot_->writePositions(raw_commands_)) {
-        RCLCPP_ERROR(logger, "Failed to write synchronized joint positions");
-        return PositionWriteResult::FAILED;
-    }
-    return PositionWriteResult::WRITTEN;
+
+    auto result = robot_->writePositions(raw_commands_);
+    const auto outcome = result ? PositionWriteOutcome::WRITTEN : PositionWriteOutcome::FAILED;
+    return {outcome, std::move(result)};
 }
 
 }  // namespace lerobot_ros2_control

@@ -97,9 +97,9 @@ public:
    * @brief Enables or disables torque for all motors.
    *
    * @param enabled True to enable torque, false to disable it.
-   * @return True if the operation succeeds, otherwise false.
+   * @return Torque result. Failure may leave earlier motors updated.
    */
-  virtual bool setTorqueEnabled(
+  [[nodiscard]] virtual Result setTorqueEnabled(
     bool enabled) = 0;
 
   /**
@@ -115,9 +115,9 @@ public:
    * @brief Writes raw target positions to all motors.
    *
    * @param positions Target positions for all motors.
-   * @return True if the positions are written successfully, otherwise false.
+   * @return The result of writing target positions.
    */
-  virtual bool writePositions(
+  [[nodiscard]] virtual Result writePositions(
     const std::vector<int16_t> & positions) = 0;
 
   /**

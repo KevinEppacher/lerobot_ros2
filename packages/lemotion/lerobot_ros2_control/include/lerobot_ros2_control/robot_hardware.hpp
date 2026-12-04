@@ -23,7 +23,6 @@
 #include "lerobot_ros2_control/calibration.hpp"
 #include "lerobot_ros2_control/joint_conversion.hpp"
 #include "pluginlib/class_loader.hpp"
-#include "rclcpp/logger.hpp"
 
 namespace lerobot_ros2_control
 {
@@ -35,11 +34,18 @@ struct CalibratedJointState
     double current{};
 };
 
-enum class PositionWriteResult
+enum class PositionWriteOutcome
 {
     WRITTEN,
     REJECTED,
     FAILED
+};
+
+/// A rejected command has no hardware error and is never transmitted.
+struct PositionWriteResult
+{
+    PositionWriteOutcome outcome;
+    lerobot::Result result{};
 };
 
 /// Owns the robot backend and translates between raw and calibrated joint values.
@@ -60,8 +66,8 @@ public:
 
     [[nodiscard]] bool isConnected() const noexcept;
     /// Sets lifecycle torque and clears active guiding mode on success.
-    [[nodiscard]] bool setTorqueEnabled(bool enabled);
-    [[nodiscard]] bool setGuidingMode(bool active);
+    [[nodiscard]] lerobot::Result setTorqueEnabled(bool enabled);
+    [[nodiscard]] lerobot::Result setGuidingMode(bool active);
     [[nodiscard]] bool isGuidingModeActive() const noexcept {return guiding_mode_active_;}
 
     [[nodiscard]] lerobot::Result readStates(
@@ -71,10 +77,10 @@ public:
 
     /// Expects a connected backend and one finite command per configured joint.
     [[nodiscard]] PositionWriteResult writePositions(
-        const std::vector<double> & positions, const rclcpp::Logger & logger);
+        const std::vector<double> & positions);
 
 private:
-    [[nodiscard]] bool applyTorque(bool enabled);
+    [[nodiscard]] lerobot::Result applyTorque(bool enabled);
     void initializeJointBuffers(const std::vector<JointCalibration> & calibration);
 
     // The plugin must be destroyed before its loader, including on destruction.

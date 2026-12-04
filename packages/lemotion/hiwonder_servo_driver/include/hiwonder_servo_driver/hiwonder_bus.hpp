@@ -79,9 +79,9 @@ public:
    * @param id Servo ID.
    * @param address Start address of the register to write.
    * @param data Data to write to the register.
-   * @return True if the write operation succeeds, otherwise false.
+   * @return The result of transmitting the write and validating the servo response.
    */
-  bool write(
+  [[nodiscard]] Result write(
     uint8_t id,
     uint8_t address,
     std::span<const uint8_t> data);
@@ -92,9 +92,9 @@ public:
    * @param id Servo ID.
    * @param address Start address of the register to write.
    * @param value 16-bit value to write.
-   * @return True if the write operation succeeds, otherwise false.
+   * @return The result of transmitting the write and validating the servo response.
    */
-  bool writeWord(
+  [[nodiscard]] Result writeWord(
     uint8_t id,
     uint8_t address,
     uint16_t value);
@@ -106,9 +106,9 @@ public:
    * @param data_length Number of data bytes written per servo.
    * @param ids Servo IDs receiving the data.
    * @param data Contiguous data for all specified servos.
-   * @return True if the packet is valid and transmitted, otherwise false.
+   * @return The transmission result. Success does not acknowledge individual servos.
    */
-  bool syncWrite(
+  [[nodiscard]] Result syncWrite(
     uint8_t address,
     uint8_t data_length,
     std::span<const uint8_t> ids,

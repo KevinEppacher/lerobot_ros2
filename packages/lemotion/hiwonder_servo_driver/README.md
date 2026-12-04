@@ -52,8 +52,11 @@ For calibration, motion testing, and torque control, see
   register access, and broadcast writes. A successful broadcast write confirms
   transmission. Individual servos do not acknowledge it.
 - [`Servo`](include/hiwonder_servo_driver/servo.hpp) provides per-servo
-  configuration and torque control. [`Motor`](include/hiwonder_servo_driver/motor.hpp)
-  provides position commands and decoded state feedback.
+  configuration and torque control. Its `setTorqueEnabled()` returns a
+  `hiwonder::Result` with the native error code, servo ID, and any available
+  transport or protocol detail on failure.
+- [`Motor`](include/hiwonder_servo_driver/motor.hpp) provides position commands
+  and decoded state feedback.
 
 ## C++ API
 

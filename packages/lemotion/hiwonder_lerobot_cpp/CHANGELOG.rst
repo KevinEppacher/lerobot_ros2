@@ -7,6 +7,9 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Breaking C++ API and ABI: position writes and torque changes propagate
+  transport and protocol failures. Torque changes stop at the first failed motor
+  and may leave earlier motors updated.
 * Map servo packet validation failures to communication errors and nonzero
   servo status bytes to device errors, preserving the native details.
 * Propagate typed serial transport errors and operating-system details during

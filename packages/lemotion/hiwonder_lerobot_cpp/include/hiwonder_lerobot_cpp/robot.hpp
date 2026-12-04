@@ -109,9 +109,9 @@ public:
    * @brief Enables or disables torque for all motors.
    *
    * @param enabled True to enable torque, false to disable it.
-   * @return True if the operation succeeds, otherwise false.
+   * @return Torque result. Failure may leave earlier motors updated.
    */
-  bool setTorqueEnabled(
+  [[nodiscard]] lerobot::Result setTorqueEnabled(
     bool enabled) override;
 
   /**
@@ -140,10 +140,9 @@ public:
    * If any position is invalid, no command is sent.
    *
    * @param positions Target positions for all motors.
-   * @return True if the positions are valid and written successfully,
-   * otherwise false.
+   * @return The broadcast transmission result. Success does not acknowledge individual motors.
    */
-  bool writePositions(
+  [[nodiscard]] lerobot::Result writePositions(
     const std::vector<int16_t> & positions) override;
 
   /**
@@ -155,10 +154,9 @@ public:
    * @param positions Target positions for all motors.
    * @param move_time_ms Movement duration in milliseconds.
    * @param move_speed Movement speed.
-   * @return True if the positions are valid and written successfully,
-   * otherwise false.
+   * @return The broadcast transmission result. Success does not acknowledge individual motors.
    */
-  bool writePositions(
+  [[nodiscard]] lerobot::Result writePositions(
     const std::vector<int16_t> & positions,
     uint16_t move_time_ms,
     uint16_t move_speed);
@@ -171,9 +169,9 @@ public:
    *
    * @param motor_id ID of the motor.
    * @param position Target position in ticks.
-   * @return True if the command was sent successfully, otherwise false.
+   * @return The register write and servo response result.
    */
-  bool writePosition(uint8_t motor_id, int16_t position);
+  [[nodiscard]] lerobot::Result writePosition(uint8_t motor_id, int16_t position);
 
   /**
    * @brief Validates whether the given raw positions are within the supported range.

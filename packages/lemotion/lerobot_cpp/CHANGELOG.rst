@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Breaking C++ API and ABI: robot plugins must return structured results from
+  ``writePositions()`` and ``setTorqueEnabled()``. Rebuild plugins and consumers together.
 * Add the generic ``DEVICE_ERROR`` classification and troubleshooting guidance
   for failures reported by the hardware itself.
 * Add generic connection establishment, connection loss, and communication

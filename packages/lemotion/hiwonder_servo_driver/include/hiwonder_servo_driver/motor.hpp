@@ -73,9 +73,9 @@ public:
    * @brief Writes a target position to the servo.
    *
    * @param position Decoded target position.
-   * @return True if the position is written successfully, otherwise false.
+   * @return The register write and servo response result.
    */
-  bool writePosition(
+  [[nodiscard]] Result writePosition(
     int16_t position);
 
   /**
@@ -100,9 +100,9 @@ public:
    * @brief Enables or disables servo torque.
    *
    * @param enabled True to enable torque, false to disable it.
-   * @return True if the operation succeeds, otherwise false.
+   * @return The register write and servo response result.
    */
-  bool setTorqueEnabled(
+  [[nodiscard]] Result setTorqueEnabled(
     bool enabled);
 
   /**

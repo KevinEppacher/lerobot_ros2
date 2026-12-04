@@ -389,7 +389,7 @@ int main(int argc, char ** argv)
   std::cout << "\nSending position commands...\n";
 
   if (options.all_value.has_value()) {
-    if (!robot.writePositions(target_positions)) {
+    if (!robot.writePositions(target_positions).success()) {
       std::cerr << "Failed to write motor positions.\n";
       return 1;
     }
@@ -399,7 +399,7 @@ int main(int argc, char ** argv)
         continue;
       }
 
-      if (!robot.writePosition(config.motor_ids[i], target_positions[i])) {
+      if (!robot.writePosition(config.motor_ids[i], target_positions[i]).success()) {
         std::cerr
                   << "Failed to write position for motor "
                   << static_cast<int>(config.motor_ids[i])
@@ -408,7 +408,7 @@ int main(int argc, char ** argv)
       }
     }
   } else {
-    if (!robot.writePositions(target_positions)) {
+    if (!robot.writePositions(target_positions).success()) {
       std::cerr << "Failed to hold current motor positions.\n";
       return 1;
     }

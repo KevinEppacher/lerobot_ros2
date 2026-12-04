@@ -140,20 +140,20 @@ std::size_t LeRobot::motorCount() const noexcept
   return motor_ids_.size();
 }
 
-bool LeRobot::setTorqueEnabled(
-  bool enabled)
+lerobot::Result LeRobot::setTorqueEnabled(bool enabled)
 {
   if (!isConnected()) {
-    return false;
+    return {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Robot is not connected."};
   }
 
-  for (auto & motor : motors_) {
-    if (!motor->setTorqueEnabled(enabled)) {
-      return false;
+  for (const auto & motor : motors_) {
+    const auto result = motor->setTorqueEnabled(enabled);
+    if (!result) {
+      return detail::mapError(result);
     }
   }
 
-  return true;
+  return {};
 }
 
 bool LeRobot::isValidCommandPosition(
@@ -164,80 +164,44 @@ bool LeRobot::isValidCommandPosition(
     position <= kMaxCommandPosition;
 }
 
-bool LeRobot::writePositions(
+lerobot::Result LeRobot::writePositions(
   const std::vector<int16_t> & positions)
 {
   return writePositions(positions, 0, 0);
 }
 
-bool LeRobot::writePositions(
-  const std::vector<int16_t> & positions,
-  uint16_t move_time_ms,
-  uint16_t move_speed)
+lerobot::Result LeRobot::writePositions(
+  const std::vector<int16_t> & positions, uint16_t move_time_ms, uint16_t move_speed)
 {
   if (!isConnected()) {
-    return false;
+    return {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Robot is not connected."};
   }
-
   if (positions.size() != motors_.size()) {
-    return false;
+    return {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Position count mismatch."};
   }
-
-  if (!std::all_of(
-      positions.begin(),
-      positions.end(),
-      isValidCommandPosition))
-  {
-    return false;
+  if (!validatePositions(positions)) {
+    return {
+      .code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Position outside supported range."};
   }
 
   constexpr std::size_t kBytesPerMotor = 6;
-
   std::vector<uint8_t> ids;
-  std::vector<uint8_t> data(
-    motors_.size() * kBytesPerMotor);
-
+  std::vector<uint8_t> data(motors_.size() * kBytesPerMotor);
   ids.reserve(motors_.size());
 
   for (std::size_t i = 0; i < motors_.size(); ++i) {
     ids.push_back(motors_[i]->id());
-
-    uint8_t * motor_data =
-      data.data() + i * kBytesPerMotor;
-
-    const auto raw_position =
-      static_cast<uint16_t>(positions[i]);
-
-    motor_data[0] =
-      static_cast<uint8_t>(
-      raw_position & 0xFFU);
-
-    motor_data[1] =
-      static_cast<uint8_t>(
-      (raw_position >> 8) & 0xFFU);
-
-    motor_data[2] =
-      static_cast<uint8_t>(
-      move_time_ms & 0xFFU);
-
-    motor_data[3] =
-      static_cast<uint8_t>(
-      (move_time_ms >> 8) & 0xFFU);
-
-    motor_data[4] =
-      static_cast<uint8_t>(
-      move_speed & 0xFFU);
-
-    motor_data[5] =
-      static_cast<uint8_t>(
-      (move_speed >> 8) & 0xFFU);
+    const auto raw = static_cast<uint16_t>(positions[i]);
+    const auto offset = i * kBytesPerMotor;
+    data[offset] = static_cast<uint8_t>(raw & 0xFFU);
+    data[offset + 1] = static_cast<uint8_t>(raw >> 8);
+    data[offset + 2] = static_cast<uint8_t>(move_time_ms & 0xFFU);
+    data[offset + 3] = static_cast<uint8_t>(move_time_ms >> 8);
+    data[offset + 4] = static_cast<uint8_t>(move_speed & 0xFFU);
+    data[offset + 5] = static_cast<uint8_t>(move_speed >> 8);
   }
 
-  return bus_->syncWrite(
-    reg::kTargetPosition,
-    static_cast<uint8_t>(kBytesPerMotor),
-    ids,
-    data);
+  return detail::mapError(bus_->syncWrite(reg::kTargetPosition, kBytesPerMotor, ids, data));
 }
 
 lerobot::Result LeRobot::readPositions(
@@ -297,24 +261,24 @@ lerobot::Result LeRobot::readStates(
   return {};
 }
 
-bool LeRobot::writePosition(uint8_t motor_id, int16_t position)
+lerobot::Result LeRobot::writePosition(uint8_t motor_id, int16_t position)
 {
-  if (!isConnected() || !isValidCommandPosition(position)) {
-    return false;
+  if (!isConnected()) {
+    return {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Robot is not connected."};
+  }
+  if (!isValidCommandPosition(position)) {
+    return {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .motor_id = motor_id,
+      .detail = "Position outside supported range."};
   }
 
-  const auto it = std::find_if(
-        motors_.begin(),
-        motors_.end(),
-    [motor_id](const auto & motor) {
-      return motor->id() == motor_id;
-        });
-
+  const auto it = std::find_if(motors_.begin(), motors_.end(), [motor_id](const auto & motor) {
+        return motor->id() == motor_id;
+  });
   if (it == motors_.end()) {
-    return false;
+    return {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .motor_id = motor_id,
+      .detail = "Motor ID is not configured."};
   }
-
-  return (*it)->writePosition(position);
+  return detail::mapError((*it)->writePosition(position));
 }
 
 }  // namespace hiwonder

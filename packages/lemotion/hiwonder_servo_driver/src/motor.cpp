@@ -52,7 +52,7 @@ Result Motor::readPosition(int16_t & position)
   return {};
 }
 
-bool Motor::writePosition(
+Result Motor::writePosition(
   int16_t position)
 {
   return bus_.writeWord(
@@ -102,7 +102,7 @@ int16_t Motor::decodePosition(
          magnitude;
 }
 
-bool Motor::setTorqueEnabled(
+Result Motor::setTorqueEnabled(
   bool enabled)
 {
   const std::array<uint8_t, 1> data{

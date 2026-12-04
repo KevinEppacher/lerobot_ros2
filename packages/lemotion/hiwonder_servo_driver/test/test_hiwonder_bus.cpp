@@ -27,6 +27,7 @@
 #include "hiwonder_servo_driver/hiwonder_bus.hpp"
 #include "hiwonder_servo_driver/motor.hpp"
 #include "hiwonder_servo_driver/serial_port.hpp"
+#include "hiwonder_servo_driver/servo.hpp"
 
 namespace
 {
@@ -69,6 +70,9 @@ public:
     const uint8_t * data,
     std::size_t size) override
   {
+    if (write_error) {
+      throw hiwonder::SerialError(*write_error, "Serial write failed: Input/output error");
+    }
     if (fail_write) {
       throw std::runtime_error("Serial write failed");
     }
@@ -123,6 +127,7 @@ public:
   }
 
   bool fail_write{false};
+  std::optional<ErrorCode> write_error{};
   bool fail_read{false};
   std::optional<ErrorCode> read_error{};
 
@@ -475,6 +480,64 @@ TEST(HiwonderBusTest, MotorStateDoesNotCommitWhenCurrentDoesNotRespond)
   EXPECT_EQ(serial.flushCount(), 2U);
   ASSERT_GE(serial.writtenData().size(), 7U);
   EXPECT_EQ(serial.writtenData()[5], 0x45);
+}
+
+TEST(HiwonderBusTest, WritePreservesStatusPacketFailures)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  const auto timeout = bus.writeWord(7, 0x2A, 100);
+  EXPECT_EQ(timeout.code, ErrorCode::RESPONSE_TIMEOUT);
+  EXPECT_EQ(timeout.servo_id, 7);
+
+  serial.setReadData({0xFF, 0xFF, 7, 2, 4, 0});
+  const auto checksum = bus.writeWord(7, 0x2A, 100);
+  EXPECT_EQ(checksum.code, ErrorCode::INVALID_CHECKSUM);
+  EXPECT_EQ(checksum.servo_id, 7);
+  EXPECT_EQ(checksum.detail, "Expected checksum 0xF2, received 0x00.");
+
+  serial.setReadData({0xFF, 0xFF, 7, 2, 4, 0xF2});
+  const auto status = bus.writeWord(7, 0x2A, 100);
+  EXPECT_EQ(status.code, ErrorCode::SERVO_ERROR);
+  EXPECT_EQ(status.servo_id, 7);
+  EXPECT_EQ(status.detail, "Servo reported status error 0x04.");
+}
+
+TEST(HiwonderBusTest, ServoTorquePreservesProtocolAndTransportFailures)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  hiwonder::Servo servo(bus, 7);
+  serial.setReadData({0xFF, 0xFF, 7, 2, 4, 0xF2});
+
+  const auto status = servo.setTorqueEnabled(true);
+  EXPECT_EQ(status.code, ErrorCode::SERVO_ERROR);
+  EXPECT_EQ(status.servo_id, 7);
+  EXPECT_EQ(status.detail, "Servo reported status error 0x04.");
+
+  serial.write_error = ErrorCode::SERIAL_IO_ERROR;
+  const auto transport = servo.setTorqueEnabled(false);
+  EXPECT_EQ(transport.code, ErrorCode::SERIAL_IO_ERROR);
+  EXPECT_EQ(transport.servo_id, 7);
+  EXPECT_EQ(transport.detail, "Serial write failed: Input/output error");
+}
+
+TEST(HiwonderBusTest, WriteTransportFailureAttributesOnlyIndividualWrites)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  serial.write_error = ErrorCode::SERIAL_IO_ERROR;
+  const auto individual = bus.writeWord(7, 0x2A, 100);
+  EXPECT_EQ(individual.code, ErrorCode::SERIAL_IO_ERROR);
+  EXPECT_EQ(individual.servo_id, 7);
+  EXPECT_EQ(individual.detail, "Serial write failed: Input/output error");
+
+  const std::array<uint8_t, 1> ids{7};
+  const std::array<uint8_t, 2> data{100, 0};
+  const auto broadcast = bus.syncWrite(0x2A, 2, ids, data);
+  EXPECT_EQ(broadcast.code, ErrorCode::SERIAL_IO_ERROR);
+  EXPECT_FALSE(broadcast.servo_id);
+  EXPECT_EQ(broadcast.detail, individual.detail);
 }
 
 TEST(HiwonderBusTest, WriteCreatesCorrectPacket)

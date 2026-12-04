@@ -69,9 +69,9 @@ public:
    * @brief Enables or disables servo torque.
    *
    * @param enabled True to enable torque, false to disable torque.
-   * @return True if the command succeeds, otherwise false.
+   * @return The write result, including the servo ID and available error detail on failure.
    */
-  bool setTorqueEnabled(bool enabled);
+  [[nodiscard]] Result setTorqueEnabled(bool enabled);
 
 private:
   HiwonderBus & bus_;

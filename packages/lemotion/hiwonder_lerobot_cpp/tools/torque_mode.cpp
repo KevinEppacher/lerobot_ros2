@@ -128,7 +128,7 @@ int main(int argc, char ** argv)
     return 1;
   }
 
-  if (!robot.setTorqueEnabled(enable_torque)) {
+  if (!robot.setTorqueEnabled(enable_torque).success()) {
     std::cerr << "Failed to set torque mode.\n";
     return 1;
   }
