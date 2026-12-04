@@ -21,6 +21,7 @@
 #include <string>
 
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
+#include "lifecycle_msgs/msg/state.hpp"
 #include "pluginlib/class_list_macros.hpp"
 #include "rclcpp/logging.hpp"
 
@@ -29,6 +30,8 @@ namespace lerobot_ros2_control
 
 namespace
 {
+
+using lifecycle_msgs::msg::State;
 
 void validateHardwareInterfaces(const hardware_interface::ComponentInfo & joint)
 {
@@ -77,7 +80,11 @@ LeRobotSystemHardware::on_init(
         return CallbackReturn::ERROR;
     }
 
-    return initializeGuidingModeService() ? CallbackReturn::SUCCESS : CallbackReturn::ERROR;
+    if (!initializeGuidingModeService()) {
+        return CallbackReturn::ERROR;
+    }
+    initializeDiagnostics();
+    return CallbackReturn::SUCCESS;
 }
 
 std::string LeRobotSystemHardware::loadHardwareParameters()
@@ -164,18 +171,48 @@ bool LeRobotSystemHardware::initializeGuidingModeService()
     return true;
 }
 
+void LeRobotSystemHardware::initializeDiagnostics()
+{
+    if (diagnostics_publisher_) {
+        return;
+    }
+    health_monitor_->setLifecycle(State::PRIMARY_STATE_UNCONFIGURED, false);
+    try {
+        diagnostics_publisher_ = std::make_unique<HardwareDiagnosticsPublisher>(
+            get_node(), health_monitor_, info_.name, robot_config_.port, joints_);
+    } catch (const std::exception & exception) {
+        RCLCPP_WARN(
+            get_logger(), "Could not initialize hardware diagnostics: %s", exception.what());
+    }
+}
+
+void LeRobotSystemHardware::reportHardwareFailure(
+    std::string_view operation, const lerobot::Result & result)
+{
+    health_monitor_->recordFailure(result);
+    error_reporter_.reportFailure(
+        get_logger(), operation, result, info_.name, robot_config_.port, joints_);
+}
+
 LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_configure(const rclcpp_lifecycle::State &)
 {
     try {
         const auto result = hardware_.configureAndConnect(robot_plugin_, robot_config_, joints_);
         if (!result) {
-            error_reporter_.reportFailure(
-                get_logger(), "connect", result, info_.name, robot_config_.port, joints_);
+            health_monitor_->recordDisconnection();
+            reportHardwareFailure("connect", result);
             return CallbackReturn::ERROR;
         }
+        health_monitor_->recordConnection();
+        health_monitor_->setLifecycle(State::PRIMARY_STATE_INACTIVE, false);
         return CallbackReturn::SUCCESS;
     } catch (const std::exception & exception) {
+        if (!hardware_.isConnected()) {
+            health_monitor_->recordDisconnection();
+        }
+        health_monitor_->recordFailure(
+            {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = exception.what()});
         RCLCPP_ERROR(
             get_logger(), "Failed to configure robot plugin '%s': %s",
             robot_plugin_.c_str(), exception.what());
@@ -187,7 +224,10 @@ LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_cleanup(const rclcpp_lifecycle::State &)
 {
     hardware_.cleanup();
+    health_monitor_->recordDisconnection();
     guiding_mode_requested_.store(false);
+    health_monitor_->setGuidingModeActive(false);
+    health_monitor_->setLifecycle(State::PRIMARY_STATE_UNCONFIGURED, false);
     return CallbackReturn::SUCCESS;
 }
 
@@ -195,6 +235,8 @@ LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_activate(const rclcpp_lifecycle::State &)
 {
     if (!hardware_.isConnected()) {
+        health_monitor_->recordFailure(
+            {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Robot is not configured."});
         RCLCPP_ERROR(get_logger(), "Cannot activate hardware: robot is not configured");
         return CallbackReturn::ERROR;
     }
@@ -205,12 +247,13 @@ LeRobotSystemHardware::on_activate(const rclcpp_lifecycle::State &)
 
     const auto result = hardware_.setTorqueEnabled(true);
     if (!result) {
-        error_reporter_.reportFailure(
-            get_logger(), "enable torque on", result, info_.name, robot_config_.port, joints_);
+        reportHardwareFailure("enable torque on", result);
         return CallbackReturn::ERROR;
     }
 
     guiding_mode_requested_.store(false);
+    health_monitor_->setGuidingModeActive(false);
+    health_monitor_->setLifecycle(State::PRIMARY_STATE_ACTIVE, true);
     return CallbackReturn::SUCCESS;
 }
 
@@ -218,19 +261,42 @@ LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_deactivate(const rclcpp_lifecycle::State &)
 {
     if (!hardware_.isConnected()) {
+        health_monitor_->recordFailure(
+            {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Robot is not configured."});
         RCLCPP_ERROR(get_logger(), "Cannot deactivate hardware: robot is not configured");
         return CallbackReturn::ERROR;
     }
 
     const auto result = hardware_.setTorqueEnabled(false);
     if (!result) {
-        error_reporter_.reportFailure(
-            get_logger(), "disable torque on", result, info_.name, robot_config_.port, joints_);
+        reportHardwareFailure("disable torque on", result);
         return CallbackReturn::ERROR;
     }
 
     guiding_mode_requested_.store(false);
+    health_monitor_->setGuidingModeActive(false);
+    health_monitor_->setLifecycle(State::PRIMARY_STATE_INACTIVE, false);
     return CallbackReturn::SUCCESS;
+}
+
+LeRobotSystemHardware::CallbackReturn
+LeRobotSystemHardware::on_error(const rclcpp_lifecycle::State & previous_state)
+{
+    const auto result = SystemInterface::on_error(previous_state);
+    const auto id = result == CallbackReturn::SUCCESS ?
+        State::PRIMARY_STATE_UNCONFIGURED : State::PRIMARY_STATE_FINALIZED;
+    health_monitor_->setLifecycle(id, false);
+    return result;
+}
+
+LeRobotSystemHardware::CallbackReturn
+LeRobotSystemHardware::on_shutdown(const rclcpp_lifecycle::State & previous_state)
+{
+    const auto result = SystemInterface::on_shutdown(previous_state);
+    if (result == CallbackReturn::SUCCESS) {
+        health_monitor_->setLifecycle(State::PRIMARY_STATE_FINALIZED, false);
+    }
+    return result;
 }
 
 hardware_interface::return_type
@@ -238,10 +304,10 @@ LeRobotSystemHardware::read(const rclcpp::Time &, const rclcpp::Duration &)
 {
     const auto result = hardware_.readStates(joint_states_);
     if (!result) {
-        error_reporter_.reportFailure(
-            get_logger(), "read states from", result, info_.name, robot_config_.port, joints_);
+        reportHardwareFailure("read states from", result);
         return hardware_interface::return_type::ERROR;
     }
+    health_monitor_->recordFeedback();
     updateStateInterfaces();
     return hardware_interface::return_type::OK;
 }
@@ -262,6 +328,8 @@ LeRobotSystemHardware::write(const rclcpp::Time &, const rclcpp::Duration &)
 {
     using hardware_interface::return_type;
     if (!hardware_.isConnected()) {
+        health_monitor_->recordFailure(
+            {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Robot is not configured."});
         RCLCPP_ERROR(get_logger(), "Cannot write hardware: robot is not configured");
         return return_type::ERROR;
     }
@@ -277,9 +345,7 @@ LeRobotSystemHardware::write(const rclcpp::Time &, const rclcpp::Duration &)
 
     const auto write_result = hardware_.writePositions(position_commands_);
     if (write_result.outcome == PositionWriteOutcome::FAILED) {
-        error_reporter_.reportFailure(
-            get_logger(), "write positions to", write_result.result,
-            info_.name, robot_config_.port, joints_);
+        reportHardwareFailure("write positions to", write_result.result);
         return return_type::ERROR;
     }
     if (write_result.outcome == PositionWriteOutcome::REJECTED) {
@@ -307,8 +373,7 @@ bool LeRobotSystemHardware::synchronizeCommandsWithCurrentPosition()
 {
     const auto result = hardware_.readPositions(joint_positions_);
     if (!result) {
-        error_reporter_.reportFailure(
-            get_logger(), "read positions from", result, info_.name, robot_config_.port, joints_);
+        reportHardwareFailure("read positions from", result);
         return false;
     }
 
@@ -332,12 +397,11 @@ bool LeRobotSystemHardware::updateGuidingMode()
     }
     const auto result = hardware_.setGuidingMode(requested);
     if (!result) {
-        error_reporter_.reportFailure(
-            get_logger(), requested ? "disable torque on" : "enable torque on",
-            result, info_.name, robot_config_.port, joints_);
+        reportHardwareFailure(requested ? "disable torque on" : "enable torque on", result);
         return false;
     }
 
+    health_monitor_->setGuidingModeActive(requested);
     RCLCPP_INFO(get_logger(), "Guiding mode %s", requested ? "enabled" : "disabled");
     return true;
 }

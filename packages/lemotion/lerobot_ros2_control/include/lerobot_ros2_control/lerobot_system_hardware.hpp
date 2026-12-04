@@ -17,12 +17,14 @@
 #include <atomic>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "hardware_interface/hardware_info.hpp"
 #include "hardware_interface/system_interface.hpp"
 #include "hardware_interface/types/hardware_interface_return_values.hpp"
 #include "lerobot_ros2_control/calibration.hpp"
+#include "lerobot_ros2_control/hardware_diagnostics_publisher.hpp"
 #include "lerobot_ros2_control/hardware_error_reporter.hpp"
 #include "lerobot_ros2_control/joint_conversion.hpp"
 #include "lerobot_ros2_control/robot_hardware.hpp"
@@ -92,6 +94,12 @@ public:
     CallbackReturn on_deactivate(
         const rclcpp_lifecycle::State & previous_state) override;
 
+    /// Delegates error handling to ros2_control and caches the resulting lifecycle state.
+    CallbackReturn on_error(const rclcpp_lifecycle::State & previous_state) override;
+
+    /// Delegates shutdown to ros2_control and caches the resulting lifecycle state.
+    CallbackReturn on_shutdown(const rclcpp_lifecycle::State & previous_state) override;
+
     /**
      * @brief Reads motor positions and updates the joint states.
      *
@@ -120,6 +128,12 @@ private:
     void initializeInterfaceBindings();
     bool initializeGuidingModeService();
 
+    /// Initializes diagnostics when the framework node and configuration are available.
+    void initializeDiagnostics();
+
+    /// Retains and logs a structured failure without changing the callback policy.
+    void reportHardwareFailure(std::string_view operation, const lerobot::Result & result);
+
     bool synchronizeCommandsWithCurrentPosition();
     void updateStateInterfaces();
     bool collectPositionCommands();
@@ -142,6 +156,9 @@ private:
 
     RobotHardware hardware_;
     HardwareErrorReporter error_reporter_;
+    std::shared_ptr<HardwareHealthMonitor> health_monitor_{
+        std::make_shared<HardwareHealthMonitor>()};
+    std::unique_ptr<HardwareDiagnosticsPublisher> diagnostics_publisher_;
     std::vector<JointInterfaces> joint_interfaces_;
     std::vector<CalibratedJointState> joint_states_;
     std::vector<double> joint_positions_;

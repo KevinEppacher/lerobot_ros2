@@ -41,6 +41,8 @@ RUN apt update && apt install -y \
 
 # Install ROS 2 Control packages for robot control and simulation
 RUN apt update && apt install -y \
+    ros-${ROS_DISTRO}-diagnostic-msgs \
+    ros-${ROS_DISTRO}-diagnostic-updater \
     ros-${ROS_DISTRO}-ros2-control \
     ros-${ROS_DISTRO}-ros2-controllers \
     ros-${ROS_DISTRO}-joint-trajectory-controller \
