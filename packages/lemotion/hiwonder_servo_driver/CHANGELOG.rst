@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Classify malformed and incomplete servo replies separately from response
+  timeouts. Report validation details and the raw servo status byte on failure.
 * Breaking C++ ABI: the native result carries optional transport error detail.
   Classify serial open, configuration, hangup, and I/O failures.
 * Breaking C++ API and ABI: bus and motor reads return structured results.

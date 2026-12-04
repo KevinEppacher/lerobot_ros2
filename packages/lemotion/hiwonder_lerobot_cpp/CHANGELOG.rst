@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Map servo packet validation failures to communication errors and nonzero
+  servo status bytes to device errors, preserving the native details.
 * Propagate typed serial transport errors and operating-system details during
   connection and runtime reads.
 * Breaking C++ API and ABI: state and position reads propagate native errors

@@ -45,6 +45,24 @@ static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::SERIAL_DISCONN
 static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::SERIAL_IO_ERROR) ==
   lerobot::ErrorCode::COMMUNICATION_ERROR);
 
+TEST(RobotErrorMappingTest, PreservesProtocolClassificationAndDetail)
+{
+  const auto checksum = hiwonder::detail::mapError(
+    {hiwonder::ErrorCode::INVALID_CHECKSUM, 7, "Expected checksum 0xA3, received 0xB4."});
+  EXPECT_EQ(checksum.code, lerobot::ErrorCode::COMMUNICATION_ERROR);
+  EXPECT_EQ(checksum.motor_id, 7U);
+  ASSERT_TRUE(checksum.native_error);
+  EXPECT_EQ(checksum.native_error->name, "INVALID_CHECKSUM");
+  EXPECT_EQ(checksum.detail, "Expected checksum 0xA3, received 0xB4.");
+
+  const auto status = hiwonder::detail::mapError(
+    {hiwonder::ErrorCode::SERVO_ERROR, 7, "Servo reported status error 0x01."});
+  EXPECT_EQ(status.code, lerobot::ErrorCode::DEVICE_ERROR);
+  ASSERT_TRUE(status.native_error);
+  EXPECT_EQ(status.native_error->name, "SERVO_ERROR");
+  EXPECT_EQ(status.detail, "Servo reported status error 0x01.");
+}
+
 TEST(RobotErrorMappingTest, PreservesTransportDetailsAndMotorId)
 {
   const auto result = hiwonder::detail::mapError(

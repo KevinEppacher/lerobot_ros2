@@ -31,7 +31,14 @@ enum class ErrorCode : uint8_t
   PORT_OPEN_FAILED,
   PORT_CONFIGURATION_FAILED,
   SERIAL_DISCONNECTED,
-  SERIAL_IO_ERROR
+  SERIAL_IO_ERROR,
+  INVALID_HEADER,
+  INCOMPLETE_RESPONSE,
+  UNEXPECTED_SERVO_ID,
+  INVALID_PACKET_LENGTH,
+  INVALID_PARAMETER_COUNT,
+  INVALID_CHECKSUM,
+  SERVO_ERROR
 };
 
 [[nodiscard]] constexpr std::string_view errorCodeToString(ErrorCode code) noexcept
@@ -51,6 +58,20 @@ enum class ErrorCode : uint8_t
       return "SERIAL_DISCONNECTED";
     case ErrorCode::SERIAL_IO_ERROR:
       return "SERIAL_IO_ERROR";
+    case ErrorCode::INVALID_HEADER:
+      return "INVALID_HEADER";
+    case ErrorCode::INCOMPLETE_RESPONSE:
+      return "INCOMPLETE_RESPONSE";
+    case ErrorCode::UNEXPECTED_SERVO_ID:
+      return "UNEXPECTED_SERVO_ID";
+    case ErrorCode::INVALID_PACKET_LENGTH:
+      return "INVALID_PACKET_LENGTH";
+    case ErrorCode::INVALID_PARAMETER_COUNT:
+      return "INVALID_PARAMETER_COUNT";
+    case ErrorCode::INVALID_CHECKSUM:
+      return "INVALID_CHECKSUM";
+    case ErrorCode::SERVO_ERROR:
+      return "SERVO_ERROR";
   }
 
   return "UNRECOGNIZED_ERROR";

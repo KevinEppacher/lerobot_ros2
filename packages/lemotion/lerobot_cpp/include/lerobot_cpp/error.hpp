@@ -32,6 +32,7 @@ enum class ErrorCode : uint8_t
     CONNECTION_FAILED,
     CONNECTION_LOST,
     COMMUNICATION_ERROR,
+    DEVICE_ERROR,
     COUNT  ///< Keep last. Counts operational error codes for registry validation.
 };
 
@@ -69,7 +70,11 @@ inline constexpr std::array kErrorRegistry{
     ErrorMetadata{
         ErrorCode::COMMUNICATION_ERROR, "COMMUNICATION_ERROR",
         "An error occurred during hardware communication.",
-        "Check the communication interface and hardware communication settings."}
+        "Check the communication interface and hardware communication settings."},
+    ErrorMetadata{
+        ErrorCode::DEVICE_ERROR, "DEVICE_ERROR",
+        "The hardware reported an internal device error.",
+        "Inspect the native device error information and hardware condition."}
 };
 
 inline constexpr ErrorMetadata kUnrecognizedErrorMetadata{

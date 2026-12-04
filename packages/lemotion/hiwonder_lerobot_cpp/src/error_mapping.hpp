@@ -38,7 +38,15 @@ namespace hiwonder::detail
     case ErrorCode::SERIAL_DISCONNECTED:
       return lerobot::ErrorCode::CONNECTION_LOST;
     case ErrorCode::SERIAL_IO_ERROR:
+    case ErrorCode::INVALID_HEADER:
+    case ErrorCode::INCOMPLETE_RESPONSE:
+    case ErrorCode::UNEXPECTED_SERVO_ID:
+    case ErrorCode::INVALID_PACKET_LENGTH:
+    case ErrorCode::INVALID_PARAMETER_COUNT:
+    case ErrorCode::INVALID_CHECKSUM:
       return lerobot::ErrorCode::COMMUNICATION_ERROR;
+    case ErrorCode::SERVO_ERROR:
+      return lerobot::ErrorCode::DEVICE_ERROR;
   }
 
   return lerobot::ErrorCode::UNKNOWN_ERROR;
