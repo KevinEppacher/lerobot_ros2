@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Propagate typed serial transport errors and operating-system details during
+  connection and runtime reads.
 * Breaking C++ API and ABI: state and position reads propagate native errors
   and motor IDs through the robot plugin.
 * Breaking: return structured connection results. Map HiWonder response

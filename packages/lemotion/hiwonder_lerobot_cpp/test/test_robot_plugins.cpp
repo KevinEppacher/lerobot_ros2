@@ -36,6 +36,27 @@
 #include "hiwonder_lerobot_cpp/robot.hpp"
 #include "lerobot_cpp/robot.hpp"
 
+static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::PORT_OPEN_FAILED) ==
+  lerobot::ErrorCode::CONNECTION_FAILED);
+static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::PORT_CONFIGURATION_FAILED) ==
+  lerobot::ErrorCode::CONNECTION_FAILED);
+static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::SERIAL_DISCONNECTED) ==
+  lerobot::ErrorCode::CONNECTION_LOST);
+static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::SERIAL_IO_ERROR) ==
+  lerobot::ErrorCode::COMMUNICATION_ERROR);
+
+TEST(RobotErrorMappingTest, PreservesTransportDetailsAndMotorId)
+{
+  const auto result = hiwonder::detail::mapError(
+    {hiwonder::ErrorCode::SERIAL_DISCONNECTED, 7, "Serial device disconnected."});
+  EXPECT_EQ(result.code, lerobot::ErrorCode::CONNECTION_LOST);
+  EXPECT_EQ(result.motor_id, 7U);
+  ASSERT_TRUE(result.native_error);
+  EXPECT_EQ(result.native_error->code, 5U);
+  EXPECT_EQ(result.native_error->name, "SERIAL_DISCONNECTED");
+  EXPECT_EQ(result.detail, "Serial device disconnected.");
+}
+
 TEST(RobotErrorMappingTest, MapsSuccessWithoutFailureContext)
 {
   const auto result = hiwonder::detail::mapError({});
@@ -360,8 +381,29 @@ TEST(RobotConfigurationTest, ConnectFailureKeepsConfiguration)
   hiwonder::LeRobot robot;
   ASSERT_TRUE(robot.configure(makeConfig({1, 2, 3})));
 
-  EXPECT_EQ(robot.connect().code, lerobot::ErrorCode::UNKNOWN_ERROR);
+  const auto result = robot.connect();
+  EXPECT_EQ(result.code, lerobot::ErrorCode::CONNECTION_FAILED);
+  EXPECT_FALSE(result.motor_id);
+  ASSERT_TRUE(result.native_error);
+  EXPECT_EQ(result.native_error->name, "PORT_OPEN_FAILED");
+  EXPECT_FALSE(result.detail.empty());
   EXPECT_FALSE(robot.isConnected());
   EXPECT_EQ(robot.motorCount(), 3U);
   EXPECT_TRUE(robot.configure(makeConfig({4, 5})));
+}
+
+TEST(RobotConfigurationTest, SerialConfigurationFailureHasNoMotorId)
+{
+  hiwonder::LeRobot robot;
+  auto config = makeConfig({17});
+  config.port = "/dev/null";
+  ASSERT_TRUE(robot.configure(config));
+
+  const auto result = robot.connect();
+  EXPECT_EQ(result.code, lerobot::ErrorCode::CONNECTION_FAILED);
+  EXPECT_FALSE(result.motor_id);
+  ASSERT_TRUE(result.native_error);
+  EXPECT_EQ(result.native_error->name, "PORT_CONFIGURATION_FAILED");
+  EXPECT_NE(result.detail.find("tcgetattr failed:"), std::string::npos);
+  EXPECT_FALSE(robot.isConnected());
 }

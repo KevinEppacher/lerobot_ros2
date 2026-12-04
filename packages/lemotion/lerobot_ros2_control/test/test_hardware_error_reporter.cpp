@@ -47,6 +47,13 @@ static_assert(errorCodeToString(ErrorCode::COUNT) == "UNRECOGNIZED_ERROR");
 static_assert(!lerobot::getErrorMetadata(ErrorCode::COUNT).code.has_value());
 static_assert(errorCodeToString(static_cast<ErrorCode>(255)) == "UNRECOGNIZED_ERROR");
 
+static_assert(static_cast<uint8_t>(ErrorCode::CONNECTION_FAILED) == 3);
+static_assert(static_cast<uint8_t>(ErrorCode::CONNECTION_LOST) == 4);
+static_assert(static_cast<uint8_t>(ErrorCode::COMMUNICATION_ERROR) == 5);
+static_assert(errorCodeToString(ErrorCode::CONNECTION_FAILED) == "CONNECTION_FAILED");
+static_assert(errorCodeToString(ErrorCode::CONNECTION_LOST) == "CONNECTION_LOST");
+static_assert(errorCodeToString(ErrorCode::COMMUNICATION_ERROR) == "COMMUNICATION_ERROR");
+
 std::string reportFailure(
     const Result & result, const std::vector<JointCalibration> & joints,
     std::string_view operation = "connect")
@@ -173,6 +180,21 @@ TEST_F(HardwareErrorReporterTest, PropagatesAdapterDetailThroughResult)
     EXPECT_NE(log.find(
         "An unclassified hardware error occurred. Robot is not connected. "
         "Check the hardware connection and communication settings."), std::string::npos);
+}
+
+TEST_F(HardwareErrorReporterTest, ReportsConnectionLossUsingRegistryAndNativeDetail)
+{
+    const Result result{
+        ErrorCode::CONNECTION_LOST, 4,
+        lerobot::NativeError{"hiwonder_servo_driver", 5, "SERIAL_DISCONNECTED"},
+        "Serial device disconnected."};
+    const std::vector<JointCalibration> joints{{"joint_4", 0, 100, -1.0, 1.0, 4}};
+
+    const auto log = reportFailure(result, joints, "read states from");
+    EXPECT_NE(log.find(
+        "[CONNECTION_LOST]. Motor ID 4 (joint 'joint_4'). The hardware connection was lost. "
+        "Serial device disconnected. Native error: hiwonder_servo_driver/SERIAL_DISCONNECTED (5). "
+        "Check the communication interface and physical connection."), std::string::npos);
 }
 
 }  // namespace

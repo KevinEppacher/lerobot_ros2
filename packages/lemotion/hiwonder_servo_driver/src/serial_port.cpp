@@ -21,14 +21,29 @@
 
 #include <cerrno>
 #include <cstring>
-#include <stdexcept>
+#include <string_view>
 #include <utility>
+
+#include "hiwonder_servo_driver/error.hpp"
 
 namespace hiwonder
 {
 
 namespace
 {
+
+/**
+ * @brief Throws a classified transport error using the saved OS error number.
+ *
+ * @param code Native error classification.
+ * @param operation Description of the failed operation.
+ * @param error Saved `errno` value from the failed system call.
+ * @throws SerialError Always, with the operation and OS error text.
+ */
+[[noreturn]] void throwSerialError(ErrorCode code, std::string_view operation, int error)
+{
+  throw SerialError(code, std::string(operation) + ": " + std::strerror(error));
+}
 
 speed_t toTermiosBaudRate(uint32_t baud_rate)
 {
@@ -46,8 +61,9 @@ speed_t toTermiosBaudRate(uint32_t baud_rate)
     case 1000000:
       return B1000000;
     default:
-      throw std::invalid_argument(
-                "Unsupported baud rate: " + std::to_string(baud_rate));
+      throw SerialError(
+        ErrorCode::PORT_CONFIGURATION_FAILED,
+        "Unsupported baud rate: " + std::to_string(baud_rate));
   }
 }
 }  // namespace
@@ -69,29 +85,32 @@ void SerialPort::open()
     return;
   }
 
-  fd_ = ::open(
-        device_.c_str(),
-        O_RDWR | O_NOCTTY | O_CLOEXEC);
-
+  fd_ = ::open(device_.c_str(), O_RDWR | O_NOCTTY | O_CLOEXEC);
   if (fd_ < 0) {
-    throw std::runtime_error(
-            "Failed to open " + device_ + ": " + std::strerror(errno));
+    const int error = errno;
+    throwSerialError(ErrorCode::PORT_OPEN_FAILED, "Failed to open " + device_, error);
   }
 
-  termios tty{};
-
-  if (tcgetattr(fd_, &tty) != 0) {
-    const std::string error = std::strerror(errno);
+  try {
+    configure();
+  } catch (...) {
     close();
-    throw std::runtime_error("tcgetattr failed: " + error);
+    throw;
+  }
+}
+
+void SerialPort::configure()
+{
+  termios tty{};
+  if (tcgetattr(fd_, &tty) != 0) {
+    throwSerialError(ErrorCode::PORT_CONFIGURATION_FAILED, "tcgetattr failed", errno);
   }
 
   cfmakeraw(&tty);
-
   const speed_t speed = toTermiosBaudRate(baud_rate_);
-
-  cfsetispeed(&tty, speed);
-  cfsetospeed(&tty, speed);
+  if (cfsetispeed(&tty, speed) != 0 || cfsetospeed(&tty, speed) != 0) {
+    throwSerialError(ErrorCode::PORT_CONFIGURATION_FAILED, "Failed to set serial baud rate", errno);
+  }
 
   tty.c_cflag |= CLOCAL | CREAD;
   tty.c_cflag &= ~CSTOPB;
@@ -99,17 +118,15 @@ void SerialPort::open()
   tty.c_cflag &= ~PARENB;
   tty.c_cflag &= ~CSIZE;
   tty.c_cflag |= CS8;
-
   tty.c_cc[VMIN] = 0;
   tty.c_cc[VTIME] = 0;
 
   if (tcsetattr(fd_, TCSANOW, &tty) != 0) {
-    const std::string error = std::strerror(errno);
-    close();
-    throw std::runtime_error("tcsetattr failed: " + error);
+    throwSerialError(ErrorCode::PORT_CONFIGURATION_FAILED, "tcsetattr failed", errno);
   }
-
-  tcflush(fd_, TCIOFLUSH);
+  if (tcflush(fd_, TCIOFLUSH) != 0) {
+    throwSerialError(ErrorCode::PORT_CONFIGURATION_FAILED, "Failed to flush serial buffers", errno);
+  }
 }
 
 void SerialPort::close()
@@ -130,20 +147,18 @@ bool SerialPort::isOpen() const noexcept
 void SerialPort::flushInput()
 {
   if (!isOpen()) {
-    throw std::runtime_error("Serial port is not open");
+    throw SerialError(ErrorCode::SERIAL_IO_ERROR, "Serial port is not open");
   }
 
   if (tcflush(fd_, TCIFLUSH) != 0) {
-    throw std::runtime_error(
-            "Failed to flush serial input: " +
-            std::string(std::strerror(errno)));
+    throwSerialError(ErrorCode::SERIAL_IO_ERROR, "Failed to flush serial input", errno);
   }
 }
 
 void SerialPort::write(const uint8_t * data, std::size_t size)
 {
   if (!isOpen()) {
-    throw std::runtime_error("Serial port is not open");
+    throw SerialError(ErrorCode::SERIAL_IO_ERROR, "Serial port is not open");
   }
 
   std::size_t written = 0;
@@ -159,18 +174,14 @@ void SerialPort::write(const uint8_t * data, std::size_t size)
         continue;
       }
 
-      throw std::runtime_error(
-                "Serial write failed: " +
-                std::string(std::strerror(errno)));
+      throwSerialError(ErrorCode::SERIAL_IO_ERROR, "Serial write failed", errno);
     }
 
     written += static_cast<std::size_t>(result);
   }
 
   if (tcdrain(fd_) != 0) {
-    throw std::runtime_error(
-            "tcdrain failed: " +
-            std::string(std::strerror(errno)));
+    throwSerialError(ErrorCode::SERIAL_IO_ERROR, "tcdrain failed", errno);
   }
 }
 
@@ -180,7 +191,7 @@ std::size_t SerialPort::read(
   uint32_t timeout_ms)
 {
   if (!isOpen()) {
-    throw std::runtime_error("Serial port is not open");
+    throw SerialError(ErrorCode::SERIAL_IO_ERROR, "Serial port is not open");
   }
 
   pollfd descriptor{};
@@ -197,17 +208,19 @@ std::size_t SerialPort::read(
       return 0;
     }
 
-    throw std::runtime_error(
-            "Serial poll failed: " +
-            std::string(std::strerror(errno)));
+    throwSerialError(ErrorCode::SERIAL_IO_ERROR, "Serial poll failed", errno);
   }
 
   if (result == 0) {
     return 0;
   }
 
-  if ((descriptor.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
-    throw std::runtime_error("Serial device reported an I/O error or disconnected");
+  if ((descriptor.revents & POLLHUP) != 0) {
+    throw SerialError(ErrorCode::SERIAL_DISCONNECTED, "Serial device disconnected.");
+  }
+  if ((descriptor.revents & (POLLERR | POLLNVAL)) != 0) {
+    throw SerialError(
+      ErrorCode::SERIAL_IO_ERROR, "Serial poll reported an error or invalid descriptor.");
   }
 
   const ssize_t bytes_read = ::read(fd_, data, size);
@@ -217,9 +230,7 @@ std::size_t SerialPort::read(
       return 0;
     }
 
-    throw std::runtime_error(
-            "Serial read failed: " +
-            std::string(std::strerror(errno)));
+    throwSerialError(ErrorCode::SERIAL_IO_ERROR, "Serial read failed", errno);
   }
 
   return static_cast<std::size_t>(bytes_read);

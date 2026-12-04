@@ -84,6 +84,9 @@ lerobot::Result LeRobot::connect()
       }
     }
     return {};
+  } catch (const SerialError & error) {
+    disconnect();
+    return detail::mapError({.code = error.code(), .detail = error.what()});
   } catch (...) {
     disconnect();
     return {lerobot::ErrorCode::UNKNOWN_ERROR};
