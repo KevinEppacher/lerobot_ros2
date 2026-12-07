@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Add the hiwonder-protection CLI for verified persistent servo protection
+  changes with torque checks.
 * Read the five motor protection thresholds in a single NVS register request.
 * Read complete motor feedback in one 15-byte transaction and decode load,
   voltage, and temperature. Rebuild consumers for the expanded ``MotorState`` ABI.

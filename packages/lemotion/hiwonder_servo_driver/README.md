@@ -116,3 +116,25 @@ source install/setup.bash
 colcon test --packages-select hiwonder_servo_driver --return-code-on-test-failure
 colcon test-result --verbose
 ```
+
+## Servo firmware protection
+
+`hiwonder-protection` inspects and changes the HiWonder firmware enable bits
+for voltage, sensor, temperature, current, angle, and overload protection.
+The configured limits and delays remain readable when a mechanism is disabled.
+These flags are separate from the host-side motor limit monitor.
+
+```bash
+hiwonder-protection /dev/ttyACM0 list
+hiwonder-protection /dev/ttyACM0 get --id 4
+hiwonder-protection /dev/ttyACM0 enable --id 4 temperature current overload
+hiwonder-protection /dev/ttyACM0 disable --id 4 overload
+hiwonder-protection /dev/ttyACM0 enable --all all
+hiwonder-protection /dev/ttyACM0 disable --all all
+```
+
+Before changing firmware protection settings, stop Controller Manager
+and all other applications accessing the serial bus. Mechanically secure
+the robot and ensure that motor torque is disabled.
+
+Changes are persistent and require explicit confirmation.

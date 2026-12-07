@@ -61,6 +61,8 @@ public:
   {
   }
 
+  std::vector<std::vector<uint8_t>> writes;
+
   void flushInput() override
   {
     ++flush_count_;
@@ -79,6 +81,7 @@ public:
     written_data_.assign(
             data,
             data + size);
+    writes.push_back(written_data_);
   }
 
   std::size_t read(
@@ -523,6 +526,138 @@ TEST(HiwonderBusTest, WritePreservesStatusPacketFailures)
   EXPECT_EQ(status.code, ErrorCode::SERVO_ERROR);
   EXPECT_EQ(status.servo_id, 7);
   EXPECT_EQ(status.detail, "Servo reported status error 0x04.");
+}
+
+void appendProtectionReply(
+  std::vector<uint8_t> & stream, uint8_t status, std::span<const uint8_t> data = {})
+{
+  const auto start = stream.size();
+  stream.insert(stream.end(), {0xFF, 0xFF, 7, static_cast<uint8_t>(data.size() + 2), status});
+  stream.insert(stream.end(), data.begin(), data.end());
+  stream.push_back(hiwonder::HiwonderBus::checksum(std::span(stream).subspan(start + 2)));
+}
+
+TEST(HiwonderBusTest, ReadsProtectionConfigurationWithDocumentedUnits)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  hiwonder::Servo servo(bus, 7);
+  std::array<uint8_t, 26> data{};
+  data[0] = 70;
+  data[1] = 140;
+  data[2] = 45;
+  data[6] = 0x3F;
+  data[15] = 0xB8;
+  data[16] = 0x0B;
+  data[21] = 20;
+  data[22] = 200;
+  data[23] = 80;
+  data[25] = 150;
+  std::vector<uint8_t> replies;
+  appendProtectionReply(replies, 0, data);
+  serial.setReadData(replies);
+
+  hiwonder::ProtectionConfiguration configuration;
+  ASSERT_TRUE(servo.readProtectionConfiguration(configuration));
+  EXPECT_EQ(configuration.mask, 0x3F);
+  EXPECT_EQ(configuration.max_temperature, 70);
+  EXPECT_DOUBLE_EQ(configuration.min_voltage, 4.5);
+  EXPECT_DOUBLE_EQ(configuration.max_voltage, 14.0);
+  EXPECT_DOUBLE_EQ(configuration.max_current, 3.0);
+  EXPECT_DOUBLE_EQ(configuration.current_delay, 1.5);
+  EXPECT_EQ(configuration.overload_threshold_percent, 80);
+  EXPECT_DOUBLE_EQ(configuration.overload_delay, 2.0);
+  EXPECT_EQ(configuration.overload_output_percent, 20);
+  EXPECT_EQ(servo.readProtectionConfiguration(configuration).code, ErrorCode::RESPONSE_TIMEOUT);
+  EXPECT_EQ(configuration.mask, 0x3F);
+}
+
+TEST(HiwonderBusTest, ProtectionChangesPreserveBitsAndRelockBeforeVerification)
+{
+  for (const bool enabled : {false, true}) {
+    FakeSerialPort serial;
+    hiwonder::HiwonderBus bus(serial);
+    hiwonder::Servo servo(bus, 7);
+    const std::array<uint8_t, 1> before{static_cast<uint8_t>(enabled ? 0x81 : 0xBD)};
+    const std::array<uint8_t, 1> after{static_cast<uint8_t>(enabled ? 0xAD : 0x91)};
+    const std::array<uint8_t, 1> torque_off{0};
+    std::vector<uint8_t> replies;
+    appendProtectionReply(replies, 0, before);
+    appendProtectionReply(replies, 0, torque_off);
+    for (int i = 0; i < 3; ++i) {
+      appendProtectionReply(replies, 0);
+    }
+    appendProtectionReply(replies, 0, after);
+    serial.setReadData(replies);
+
+    ASSERT_TRUE(servo.setProtection(0x2C, enabled));
+    ASSERT_EQ(serial.writes.size(), 6U);
+    EXPECT_EQ(serial.writes[2][5], 0x37);
+    EXPECT_EQ(serial.writes[2][6], 0);
+    EXPECT_EQ(serial.writes[3][5], 0x13);
+    EXPECT_EQ(serial.writes[3][6], after[0]);
+    EXPECT_EQ(serial.writes[4][5], 0x37);
+    EXPECT_EQ(serial.writes[4][6], 1);
+    EXPECT_EQ(serial.writes[5][4], 2);
+    EXPECT_EQ(serial.writes[5][5], 0x13);
+  }
+}
+
+TEST(HiwonderBusTest, ProtectionRejectsUnsafeTorqueAndSkipsUnchangedMasks)
+{
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  hiwonder::Servo servo(bus, 7);
+  const std::array<uint8_t, 1> mask{1};
+  std::vector<uint8_t> replies;
+  appendProtectionReply(replies, 0, mask);
+  serial.setReadData(replies);
+  EXPECT_TRUE(servo.setProtection(1, true));
+  EXPECT_EQ(serial.writes.size(), 1U);
+
+  serial.setReadData(replies);
+  EXPECT_EQ(servo.setProtection(1, false).code, ErrorCode::RESPONSE_TIMEOUT);
+  appendProtectionReply(replies, 0, mask);
+  serial.setReadData(replies);
+  EXPECT_EQ(servo.setProtection(1, false).code, ErrorCode::UNKNOWN_ERROR);
+  for (const auto & request : serial.writes) {
+    EXPECT_EQ(request[4], 2);
+  }
+}
+
+TEST(HiwonderBusTest, ProtectionPreservesWriteRelockAndVerificationFailures)
+{
+  for (const bool fail_write : {false, true}) {
+    FakeSerialPort serial;
+    hiwonder::HiwonderBus bus(serial);
+    hiwonder::Servo servo(bus, 7);
+    const std::array<uint8_t, 1> zero{0};
+    std::vector<uint8_t> replies;
+    appendProtectionReply(replies, 0, zero);
+    appendProtectionReply(replies, 0, zero);
+    appendProtectionReply(replies, 0);
+    appendProtectionReply(replies, fail_write ? 4 : 0);
+    appendProtectionReply(replies, fail_write ? 2 : 0);
+    if (!fail_write) {
+      appendProtectionReply(replies, 0, zero);
+    }
+    serial.setReadData(replies);
+
+    const auto result = servo.setProtection(1, true);
+    EXPECT_EQ(result.servo_id, 7);
+    ASSERT_GE(serial.writes.size(), 5U);
+    EXPECT_EQ(serial.writes[4][5], 0x37);
+    EXPECT_EQ(serial.writes[4][6], 1);
+    if (fail_write) {
+      EXPECT_EQ(result.code, ErrorCode::SERVO_ERROR);
+      EXPECT_NE(result.detail.find("0x04"), std::string::npos);
+      EXPECT_NE(result.detail.find("NVS relock failed"), std::string::npos);
+      EXPECT_NE(result.detail.find("0x02"), std::string::npos);
+    } else {
+      EXPECT_EQ(result.code, ErrorCode::UNKNOWN_ERROR);
+      EXPECT_NE(result.detail.find("verification mismatch"), std::string::npos);
+    }
+  }
 }
 
 TEST(HiwonderBusTest, ServoTorquePreservesProtocolAndTransportFailures)
