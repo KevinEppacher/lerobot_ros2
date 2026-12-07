@@ -1,3 +1,4 @@
+import asyncio
 import os
 from pathlib import Path
 
@@ -5,6 +6,7 @@ from textual import work
 from textual.app import App, ComposeResult
 from textual.widgets import (
     Button,
+    DataTable,
     Footer,
     OptionList,
     Static,
@@ -13,11 +15,12 @@ from textual.widgets import (
 )
 
 from lerobot_tui.backends.docker import DockerCompose
+from lerobot_tui.backends.robot_monitor import RobotMonitor
 from lerobot_tui.backends.ros2_cli import Ros2CliBackend
 from lerobot_tui.backends.system import SystemInfoBackend
 from lerobot_tui.models import SystemInfo
 from lerobot_tui.widgets.dashboard_view import DASHBOARD_LOGO, DashboardView
-from lerobot_tui.widgets.robot_table import ROBOT_LOGO
+from lerobot_tui.widgets.robot_table import RobotsView
 from lerobot_tui.widgets.ros2_tools_view import Ros2ToolsView
 from lerobot_tui.widgets.service_table import SERVICE_LOGO, ServiceTable
 from lerobot_tui.widgets.services_view import ServicesView
@@ -49,6 +52,7 @@ class LeRobotApp(App[None]):
     def __init__(self) -> None:
         super().__init__()
         self._ros = Ros2CliBackend()
+        self._robot_monitor = RobotMonitor()
         self._docker: DockerCompose | None = None
         self._startup_error: str | None = None
 
@@ -81,14 +85,7 @@ class LeRobotApp(App[None]):
                 yield ServicesView(self._docker, self._startup_error)
 
             with TabPane("3 Robots", id="robots"):
-                yield Static(
-                    ROBOT_LOGO,
-                    id="robots-logo",
-                    markup=False,
-                )
-                yield Static(
-                    "Robot information is unavailable until the robot interface is connected."
-                )
+                yield RobotsView(self._robot_monitor)
 
             with TabPane("4 ROS 2 Tools", id="ros-tools"):
                 yield Ros2ToolsView(self._ros)
@@ -113,6 +110,7 @@ class LeRobotApp(App[None]):
         yield Footer()
 
     def on_mount(self) -> None:
+        self._robot_monitor.start()
         self.update_system_info(self._backend.get_system_info())
         self.set_interval(2.0, lambda: self.update_system_info(self._backend.get_system_info()))
 
@@ -159,10 +157,13 @@ class LeRobotApp(App[None]):
         self.query_one(Ros2ToolsView).set_active(event.pane.id == "ros-tools")
         if event.pane.id == "services":
             self.query_one(ServiceTable).focus()
+        elif event.pane.id == "robots":
+            self.query_one("#discovered-robot-table", DataTable).focus()
         elif event.pane.id == "settings" and self._docker is not None:
             self.query_one("#settings-files", OptionList).focus()
 
     async def on_unmount(self) -> None:
+        await asyncio.to_thread(self._robot_monitor.close)
         await self._ros.wait_for_cleanup()
 
     def action_show_wifi(self) -> None:

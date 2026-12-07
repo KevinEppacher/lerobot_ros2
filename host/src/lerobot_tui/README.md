@@ -47,6 +47,33 @@ commands. Use **Run Interactive** for calibration, serial port discovery, and
 servo ID setup. One-shot and interactive runs use `--no-deps`, so start any
 required services separately. Settings opens files in the deployment directory.
 
+## Robot discovery
+
+With Pixi 0.85.0 or newer, run:
+
+```bash
+cd host
+pixi install
+pixi run tui
+```
+
+You can also run `pixi shell` followed by `lerobot`. Pixi builds
+`lerobot_interfaces` as a local ROS 2 source dependency with its preview
+build backend. The interfaces are available throughout the environment,
+including to `ros2 interface show lerobot_interfaces/msg/RobotInfo`.
+
+Open **Robots** with `3`. The table discovers LeRobot Hardware Health
+heartbeats on `/diagnostics` and matches each component with retained
+`robot_info` in its namespace. Use the arrow keys to select a robot.
+Discovery uses the active ROS domain and DDS settings. Older robots without
+`robot_info` still show diagnostics, with missing metadata marked unavailable.
+
+Health severity reflects the received diagnostics (OK, WARN, ERROR, or STALE).
+Lifecycle and communication status are shown separately. After three seconds
+without a heartbeat, the robot is marked OFFLINE and its last known details
+remain visible. Motor limit violations are host-side observations, and the
+view distinguishes active violations from historical ones.
+
 ## ROS 2 Tools
 
 Use `pixi run tui` from `host/` to use the installed ROS 2 Jazzy CLI.

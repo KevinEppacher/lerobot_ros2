@@ -294,3 +294,39 @@ Ros2CommandOutputScreen {
     border: round $primary;
     padding: 0 1;
 }
+
+RobotsView {
+    height: 1fr;
+}
+
+#discovered-robot-table {
+    height: auto;
+    max-height: 10;
+    border: round $primary;
+}
+
+#robot-discovery-status, #robot-details {
+    height: auto;
+}
+
+#selected-robot {
+    height: auto;
+    margin-top: 1;
+}
+
+#robot-panels {
+    height: auto;
+    grid-size: 2;
+    grid-rows: auto;
+    grid-gutter: 0 1;
+}
+
+RobotsView.narrow #robot-panels {
+    grid-size: 1;
+}
+
+.robot-panel {
+    height: auto;
+    border: round $primary;
+    padding: 0 1;
+}
