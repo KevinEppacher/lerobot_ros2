@@ -19,6 +19,7 @@ find_package(diagnostic_updater REQUIRED)
 find_package(hardware_interface REQUIRED)
 find_package(lifecycle_msgs REQUIRED)
 find_package(lerobot_cpp REQUIRED)
+find_package(lerobot_interfaces REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
@@ -52,6 +53,7 @@ ament_target_dependencies(${PROJECT_NAME}
     hardware_interface
     lifecycle_msgs
     lerobot_cpp
+    lerobot_interfaces
     pluginlib
     rclcpp
     rclcpp_lifecycle
@@ -139,6 +141,7 @@ ament_export_dependencies(
     hardware_interface
     lifecycle_msgs
     lerobot_cpp
+    lerobot_interfaces
     pluginlib
     rclcpp
     rclcpp_lifecycle

@@ -4,6 +4,7 @@
   <xacro:arg name="port" default="/dev/ttyACM0"/>
   <xacro:arg name="calibration_file" default="$(find so101_description)/config/5dof/follower_example_calibration.yaml"/>
   <xacro:arg name="prefix" default="follower_"/>
+  <xacro:arg name="robot_type" default=""/>
   <xacro:arg name="robot_plugin" default="hiwonder_lerobot_cpp/Robot"/>
   <!-- Robot -->
   <xacro:include filename="$(find so101_description)/urdf/robots/so101_5dof_macro.xacro"/>
@@ -28,7 +29,7 @@
   <xacro:so101_5dof limits="${arm_limits}" prefix="$(arg prefix)"/>
   <xacro:gripper limits="${gripper_limits}" prefix="$(arg prefix)" parent="tcp"/>
   <xacro:so101_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)"
-      arm_limits="${arm_limits}" gripper_limits="${gripper_limits}"/>
+      arm_limits="${arm_limits}" gripper_limits="${gripper_limits}" robot_type="$(arg robot_type)" gripper_type="follower"/>
   <!-- Table to robot -->
   <joint name="table_to_robot" type="fixed">
     <parent link="table_link"/>

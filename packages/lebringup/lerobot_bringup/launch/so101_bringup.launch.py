@@ -140,6 +140,7 @@ def generate_launch_description():
     calibration_path = LaunchConfiguration("calibration_path")
     gui = LaunchConfiguration("gui")
     namespace = LaunchConfiguration("namespace")
+    link_prefix = PythonExpression(["'", namespace, "'.strip('/').replace('/', '_') + '_'"])
 
     # ---------------------- Robot Description ------------------------------#
 
@@ -153,8 +154,9 @@ def generate_launch_description():
                 " calibration_file:=",
                 calibration_path,
                 " prefix:=",
-                namespace,
-                "_",
+                link_prefix,
+                " robot_type:=",
+                robot_type,
                 " gripper_type:=",
                 gripper_type,
                 " robot_plugin:=hiwonder_lerobot_cpp/Robot",

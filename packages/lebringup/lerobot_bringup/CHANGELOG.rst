@@ -4,6 +4,7 @@ Changelog for package lerobot_bringup
 Forthcoming
 -----------
 Changes since the first unofficial project version, ``v0.1.0``.
+* Pass the configured robot type to the robot description for discovery.
 * Keep Controller Manager available for inspection when initial SO-101 hardware
   configuration or activation fails on supported Jazzy versions.
 * Replace the follower-only launch with a shared SO-101 launch for 5-DOF and
