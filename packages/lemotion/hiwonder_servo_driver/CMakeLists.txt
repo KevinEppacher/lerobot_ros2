@@ -58,6 +58,16 @@ target_link_libraries(hiwonder-setup-motors
         ${PROJECT_NAME}
 )
 
+add_executable(hiwonder-protection
+    tools/protection.cpp
+)
+
+target_link_libraries(
+    hiwonder-protection
+    PRIVATE
+        ${PROJECT_NAME}
+)
+
 ############################################################
 # Installation
 ############################################################
@@ -75,6 +85,7 @@ install(
         hiwonder-find-port
         hiwonder-scan
         hiwonder-setup-motors
+        hiwonder-protection
     RUNTIME DESTINATION bin
 )
 
