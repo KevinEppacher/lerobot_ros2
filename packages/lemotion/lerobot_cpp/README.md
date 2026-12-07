@@ -54,6 +54,25 @@ The ROS 2 adapter applies joint calibration to position and velocity and
 converts milliamps to amps. Temperature, voltage, and load pass through in
 the units above. [Adapter conversion](../lerobot_ros2_control/src/robot_hardware.cpp)
 
+### Optional Motor Protection Configuration
+
+`Robot::protectionConfiguration()` returns a read-only view ordered by
+`RobotConfig::motor_ids`. The default empty view means the backend does not
+provide limits. Supporting backends return one entry per motor and keep the
+view valid until reconfiguration or disconnection. Read and cache the limits
+during connection. Use the entry's structured `read_result` for retrieval
+failures, and leave the affected limits unavailable.
+
+Return maximum temperature in °C, voltage bounds in V, maximum current in A,
+and maximum absolute load as a fraction of full-scale motor output. These
+are configured limits and do not describe firmware enable flags or confirm
+a device fault. Use `std::nullopt` for unavailable or invalid limits. Zero is
+a numeric limit unless the backend's documented encoding defines it otherwise.
+
+The default method lets existing backend sources build without an override.
+The new virtual method changes the ABI, so rebuild plugins and consumers
+against the same version of the header.
+
 ## Plugin Integration
 
 1. Declare dependencies on `lerobot_cpp` and `pluginlib`. Implement all pure

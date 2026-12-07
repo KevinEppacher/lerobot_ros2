@@ -307,11 +307,34 @@ bool runServoScript(int master, const std::vector<ServoExchange> & script)
   return poll(&descriptor, 1, 120) == 0;
 }
 
+ServoExchange protectionRead(uint8_t id, bool respond = true)
+{
+  std::vector<uint8_t> data(24);
+  data[0] = 70;
+  data[1] = 140;
+  data[2] = 45;
+  data[15] = 0xB8;
+  data[16] = 0x0B;
+  data[23] = 80;
+  return {{id, 4, 2, 0x0D, 24}, data, respond};
+}
+
 std::vector<ServoExchange> readScript(const std::vector<uint8_t> & ids)
 {
   std::vector<ServoExchange> script;
   for (const auto id : ids) {
     script.push_back({{id, 2, 1}, {}});
+  }
+  for (const auto id : ids) {
+    auto exchange = protectionRead(id, id != ids[1]);
+    if (id == ids[2]) {
+      exchange.reply_data[0] = 121;
+      exchange.reply_data[1] = 255;
+      exchange.reply_data[15] = 0x71;
+      exchange.reply_data[16] = 0x17;
+      exchange.reply_data[23] = 0;
+    }
+    script.push_back(std::move(exchange));
   }
   for (const auto id : ids) {
     script.push_back({{id, 4, 2, 0x38, 2}, {id, 0x80}});
@@ -355,6 +378,22 @@ TEST_P(RobotPluginTest, ReadsFeedbackAndStopsAtFirstFailedMotorOperation)
   std::jthread servo([&]() {script_ok = runServoScript(master, script);});
 
   ASSERT_TRUE(robot->connect());
+  const auto cached = robot->protectionConfiguration();
+  ASSERT_EQ(cached.size(), 3U);
+  EXPECT_EQ(cached[0].limits.max_temperature, 70.0);
+  EXPECT_EQ(cached[0].limits.min_voltage, 4.5);
+  EXPECT_EQ(cached[0].limits.max_voltage, 14.0);
+  EXPECT_EQ(cached[0].limits.max_current, 3.0);
+  EXPECT_EQ(cached[0].limits.max_load, 0.80);
+  EXPECT_FALSE(cached[1].limits.max_current);
+  EXPECT_EQ(cached[1].read_result.code, lerobot::ErrorCode::COMMUNICATION_TIMEOUT);
+  EXPECT_EQ(cached[1].read_result.motor_id, 4U);
+  EXPECT_TRUE(cached[2].read_result);
+  EXPECT_FALSE(cached[2].limits.max_temperature);
+  EXPECT_EQ(cached[2].limits.min_voltage, 4.5);
+  EXPECT_FALSE(cached[2].limits.max_voltage);
+  EXPECT_FALSE(cached[2].limits.max_current);
+  EXPECT_EQ(cached[2].limits.max_load, 0.0);
   std::vector<int16_t> positions;
   ASSERT_TRUE(robot->readPositions(positions));
   EXPECT_EQ(positions, (std::vector<int16_t>{-1, -4, -7}));
@@ -381,6 +420,8 @@ TEST_P(RobotPluginTest, ReadsFeedbackAndStopsAtFirstFailedMotorOperation)
   EXPECT_TRUE(states.empty());
   servo.join();
   EXPECT_TRUE(script_ok);
+  robot->disconnect();
+  EXPECT_TRUE(robot->protectionConfiguration().empty());
 }
 
 TEST(RobotWritesTest, PropagatesTorqueProtocolFailureAndBroadcastTransportFailure)
@@ -407,6 +448,7 @@ TEST(RobotWritesTest, PropagatesTorqueProtocolFailureAndBroadcastTransportFailur
   ASSERT_TRUE(robot.configure(config));
   const std::vector<ServoExchange> script{
     {{1, 2, 1}, {}}, {{4, 2, 1}, {}}, {{7, 2, 1}, {}},
+    protectionRead(1), protectionRead(4), protectionRead(7),
     {{1, 5, 3, 0x2A, 100, 0}, {}},
     {{0xFE, 25, 0x83, 0x2A, 6, 1, 100, 0, 0, 0, 0, 0,
       4, 200, 0, 0, 0, 0, 0, 7, 44, 1, 0, 0, 0, 0}, {}, false},

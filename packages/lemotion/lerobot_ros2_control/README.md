@@ -151,3 +151,56 @@ Compare cadence and Controller Manager read timing before and after the
 change at the same update rate and with the same motor IDs and baud rate.
 For direct serial timing, stop the Controller Manager first so only the
 read-only test process owns the adapter.
+
+## Motor Protection Monitoring
+
+The hardware component evaluates available temperature, current, voltage, and
+load against the limits cached for each motor at connection. HiWonder reads
+one configuration block per motor at startup. A failed limit read is logged
+with its structured context, and monitoring continues with the available
+limits. The regular feedback loop sends no extra requests.
+
+Temperature, current, and absolute load enter warning at 80% of the upper
+limit and recover at or below 75%. Voltage enters warning within the outer
+10% at either end of a valid range and recovers at the inner edge of the
+outer 15%. Violations are detected immediately outside the configured bounds.
+On returning within bounds, the warning recovery threshold determines whether
+the measurement is still near its limit. A single voltage
+bound can detect violations without supplying a warning region. Negative or non-finite limits, inverted voltage ranges, and load limits above
+full scale are unusable. Zero is treated as a configured limit. These host comparisons
+apply regardless of firmware protection enable bits. Load describes motor
+output and is evaluated only after a successful operation that enables torque.
+
+The optional URDF hardware parameters below are read at initialization.
+Missing parameters use the defaults shown. Ratios must satisfy
+`0 <= recovery < warning <= 1`. Voltage margins must satisfy
+`0 < warning < recovery < 0.5`. All values must be finite.
+
+```xml
+<hardware>
+    <plugin>lerobot_ros2_control/LeRobotSystemHardware</plugin>
+    <!-- Keep the existing robot plugin, port, baud rate, and calibration parameters. -->
+    <param name="motor_warning_ratio">0.80</param>
+    <param name="motor_recovery_ratio">0.75</param>
+    <param name="motor_voltage_warning_margin">0.10</param>
+    <param name="motor_voltage_recovery_margin">0.15</param>
+</hardware>
+```
+
+Logs are emitted on state transitions. The existing `/diagnostics` heartbeat
+reports an error for active violations and events observed since the previous
+heartbeat. Each motor and measurement retains the first pending violation and
+the most recent violation onset. If several violations of the same measurement
+occur between heartbeats, the first pending observation and latest onset are
+reported. Diagnostic keys use lowercase snake_case measurement names, for
+example `motor.4.absolute_load.active`. The heartbeat reports
+`motor_monitoring_available` and `monitored_motors`, counting motors with at
+least one usable limit in the current connected session. Unsupported or
+unavailable monitoring has no effect on diagnostic severity.
+
+History survives recovery and reconnect for the lifetime of the
+hardware component. The active flag clears when feedback becomes unavailable
+or stale and does not carry over to a new connection. Diagnostic age uses a
+steady clock. Events between feedback reads can be missed.
+
+The monitor does not decode firmware status or control torque or lifecycle.

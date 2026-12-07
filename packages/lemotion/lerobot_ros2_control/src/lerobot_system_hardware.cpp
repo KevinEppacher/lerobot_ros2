@@ -113,8 +113,53 @@ std::string LeRobotSystemHardware::loadHardwareParameters()
             std::string("Failed to read hardware parameters: ") + exception.what());
     }
 
+    motor_monitoring_config_ = loadMotorMonitoringConfig();
     const auto prefix = parameters.find("joint_prefix");
     return prefix == parameters.end() ? "" : prefix->second;
+}
+
+MotorMonitoringConfig LeRobotSystemHardware::loadMotorMonitoringConfig() const
+{
+    const auto & parameters = info_.hardware_parameters;
+    const auto read = [&parameters](const std::string & name, double fallback) {
+        const auto found = parameters.find(name);
+        if (found == parameters.end()) {
+            return fallback;
+        }
+        try {
+            std::size_t parsed{};
+            const double value = std::stod(found->second, &parsed);
+            if (parsed == found->second.size() && std::isfinite(value)) {
+                return value;
+            }
+        } catch (const std::logic_error &) {
+            // Report the parameter name and the invalid input below.
+        }
+        throw std::invalid_argument(name + " must be a finite number, got '" + found->second + "'");
+    };
+
+    MotorMonitoringConfig config;
+    config.warning_ratio = read("motor_warning_ratio", config.warning_ratio);
+    config.recovery_ratio = read("motor_recovery_ratio", config.recovery_ratio);
+    config.voltage_warning_margin = read(
+        "motor_voltage_warning_margin", config.voltage_warning_margin);
+    config.voltage_recovery_margin = read(
+        "motor_voltage_recovery_margin", config.voltage_recovery_margin);
+
+    if (config.recovery_ratio < 0.0 || config.recovery_ratio >= config.warning_ratio ||
+        config.warning_ratio > 1.0)
+    {
+        throw std::invalid_argument(
+            "Expected 0 <= motor_recovery_ratio < motor_warning_ratio <= 1");
+    }
+    if (config.voltage_warning_margin <= 0.0 ||
+        config.voltage_warning_margin >= config.voltage_recovery_margin ||
+        config.voltage_recovery_margin >= 0.5)
+    {
+        throw std::invalid_argument(
+            "Expected 0 < motor_voltage_warning_margin < motor_voltage_recovery_margin < 0.5");
+    }
+    return config;
 }
 
 void LeRobotSystemHardware::loadJointCalibrations(const std::string & joint_prefix)
@@ -201,16 +246,55 @@ void LeRobotSystemHardware::initializeDiagnostics()
     health_monitor_->setLifecycle(State::PRIMARY_STATE_UNCONFIGURED, false);
     try {
         diagnostics_publisher_ = std::make_unique<HardwareDiagnosticsPublisher>(
-            get_node(), health_monitor_, info_.name, robot_config_.port, joints_);
+            get_node(), health_monitor_, info_.name, robot_config_.port, joints_, motor_monitor_);
     } catch (const std::exception & exception) {
         RCLCPP_WARN(
             get_logger(), "Could not initialize hardware diagnostics: %s", exception.what());
     }
 }
 
+void LeRobotSystemHardware::initializeMotorMonitoring()
+{
+    const auto configuration = hardware_.protectionConfiguration();
+    motor_monitor_->configure(joints_.size(), configuration, motor_monitoring_config_);
+    for (const auto & motor : configuration) {
+        if (!motor.read_result) {
+            error_reporter_.reportFailure(
+                get_logger(), "read optional motor protection limits from", motor.read_result,
+                info_.name, robot_config_.port, joints_);
+        }
+    }
+}
+
+void LeRobotSystemHardware::logMotorLimitTransitions(
+    std::span<const MotorLimitTransition> transitions)
+{
+    for (const auto & transition : transitions) {
+        const auto & observation = transition.observation;
+        const auto & joint = joints_[observation.joint_index];
+        const auto name = measurementName(observation.measurement);
+        const auto unit = measurementUnit(observation.measurement);
+        const auto motor_id = static_cast<unsigned int>(joint.servo_id);
+        constexpr auto format = "Motor %u (%s): %s %s (%.3f / %.3f %s)";
+        if (transition.state == MotorLimitState::VIOLATION) {
+            RCLCPP_ERROR(get_logger(), format, motor_id, joint.name.c_str(), name.data(),
+                "limit exceeded", observation.value, observation.limit, unit.data());
+        } else if (transition.state == MotorLimitState::WARNING) {
+            RCLCPP_WARN(get_logger(), format, motor_id, joint.name.c_str(), name.data(),
+                "approaching limit", observation.value, observation.limit, unit.data());
+        } else {
+            RCLCPP_INFO(get_logger(), format, motor_id, joint.name.c_str(), name.data(),
+                "returned to normal", observation.value, observation.limit, unit.data());
+        }
+    }
+}
+
 void LeRobotSystemHardware::reportHardwareFailure(
     std::string_view operation, const lerobot::Result & result)
 {
+    if (result.code == lerobot::ErrorCode::CONNECTION_LOST || !hardware_.isConnected()) {
+        motor_monitor_->recordDisconnection();
+    }
     health_monitor_->recordFailure(result);
     error_reporter_.reportFailure(
         get_logger(), operation, result, info_.name, robot_config_.port, joints_);
@@ -219,6 +303,7 @@ void LeRobotSystemHardware::reportHardwareFailure(
 LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_configure(const rclcpp_lifecycle::State &)
 {
+    motor_monitor_->recordDisconnection();
     try {
         const auto result = hardware_.configureAndConnect(robot_plugin_, robot_config_, joints_);
         if (!result) {
@@ -226,6 +311,7 @@ LeRobotSystemHardware::on_configure(const rclcpp_lifecycle::State &)
             reportHardwareFailure("connect", result);
             return CallbackReturn::ERROR;
         }
+        initializeMotorMonitoring();
         health_monitor_->recordConnection();
         health_monitor_->setLifecycle(State::PRIMARY_STATE_INACTIVE, false);
         return CallbackReturn::SUCCESS;
@@ -246,6 +332,7 @@ LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_cleanup(const rclcpp_lifecycle::State &)
 {
     hardware_.cleanup();
+    motor_monitor_->recordDisconnection();
     health_monitor_->recordDisconnection();
     guiding_mode_requested_.store(false);
     health_monitor_->setGuidingModeActive(false);
@@ -268,6 +355,7 @@ LeRobotSystemHardware::on_activate(const rclcpp_lifecycle::State &)
     }
 
     const auto result = hardware_.setTorqueEnabled(true);
+    motor_monitor_->setTorqueEnabled(result.success());
     if (!result) {
         reportHardwareFailure("enable torque on", result);
         return CallbackReturn::ERROR;
@@ -283,6 +371,7 @@ LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_deactivate(const rclcpp_lifecycle::State &)
 {
     if (!hardware_.isConnected()) {
+        motor_monitor_->setTorqueEnabled(false);
         health_monitor_->recordFailure(
             {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .detail = "Robot is not configured."});
         RCLCPP_ERROR(get_logger(), "Cannot deactivate hardware: robot is not configured");
@@ -290,6 +379,7 @@ LeRobotSystemHardware::on_deactivate(const rclcpp_lifecycle::State &)
     }
 
     const auto result = hardware_.setTorqueEnabled(false);
+    motor_monitor_->setTorqueEnabled(false);
     if (!result) {
         reportHardwareFailure("disable torque on", result);
         return CallbackReturn::ERROR;
@@ -304,6 +394,8 @@ LeRobotSystemHardware::on_deactivate(const rclcpp_lifecycle::State &)
 LeRobotSystemHardware::CallbackReturn
 LeRobotSystemHardware::on_error(const rclcpp_lifecycle::State & previous_state)
 {
+    motor_monitor_->invalidateFeedback();
+    motor_monitor_->setTorqueEnabled(false);
     const auto result = SystemInterface::on_error(previous_state);
     const auto id = result == CallbackReturn::SUCCESS ?
         State::PRIMARY_STATE_UNCONFIGURED : State::PRIMARY_STATE_FINALIZED;
@@ -316,6 +408,7 @@ LeRobotSystemHardware::on_shutdown(const rclcpp_lifecycle::State & previous_stat
 {
     const auto result = SystemInterface::on_shutdown(previous_state);
     if (result == CallbackReturn::SUCCESS) {
+        motor_monitor_->recordDisconnection();
         health_monitor_->setLifecycle(State::PRIMARY_STATE_FINALIZED, false);
     }
     return result;
@@ -326,10 +419,13 @@ LeRobotSystemHardware::read(const rclcpp::Time &, const rclcpp::Duration &)
 {
     const auto result = hardware_.readStates(joint_states_);
     if (!result) {
+        motor_monitor_->invalidateFeedback();
         reportHardwareFailure("read states from", result);
         return hardware_interface::return_type::ERROR;
     }
     health_monitor_->recordFeedback();
+    const auto transitions = motor_monitor_->evaluate(joint_states_);
+    logMotorLimitTransitions(transitions);
     updateStateInterfaces();
     return hardware_interface::return_type::OK;
 }
@@ -426,6 +522,7 @@ bool LeRobotSystemHardware::updateGuidingMode()
         return false;
     }
     const auto result = hardware_.setGuidingMode(requested);
+    motor_monitor_->setTorqueEnabled(result.success() && !requested);
     if (!result) {
         reportHardwareFailure(requested ? "disable torque on" : "enable torque on", result);
         return false;

@@ -7,6 +7,8 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Add an optional cached motor protection configuration accessor. Rebuild
+  plugins and consumers together for the changed virtual interface ABI.
 * Add optional temperature, voltage, and load to ``JointState``. Rebuild plugins
   and consumers together for the expanded C++ ABI.
 * Breaking C++ API and ABI: robot plugins must return structured results from

@@ -154,11 +154,55 @@ void addHealth(
     status.add("error_code_value", static_cast<unsigned int>(code));
 }
 
+void addMotorObservation(
+    DiagnosticStatusWrapper & status, const std::string & key,
+    const MotorLimitObservation & observation, Clock::time_point now)
+{
+    status.add(key + ".value", observation.value);
+    status.add(key + ".limit", observation.limit);
+    status.add(key + ".age_ms", ageMs(observation.time, now));
+}
+
+void addMotorViolations(
+    DiagnosticStatusWrapper & status, const MotorDiagnosticSnapshot & snapshot,
+    const std::vector<JointCalibration> & joints, bool feedback_fresh, Clock::time_point now)
+{
+    bool report_violation = false;
+    for (const auto & entry : snapshot.violations) {
+        if (!entry.last) {
+            continue;
+        }
+        const auto & observation = *entry.last;
+        const auto & joint = joints[observation.joint_index];
+        const auto motor_id = static_cast<unsigned int>(joint.servo_id);
+        const auto key = "motor." + std::to_string(motor_id) + "." +
+            std::string(measurementName(observation.measurement));
+        const bool active = feedback_fresh && entry.active;
+        status.add(key + ".joint", joint.name);
+        status.add(key + ".unit", std::string(measurementUnit(observation.measurement)));
+        status.add(key + ".active", active ? "true" : "false");
+        addMotorObservation(status, key + ".last", observation, now);
+        if (entry.pending) {
+            addMotorObservation(status, key + ".pending", *entry.pending, now);
+        }
+        report_violation = report_violation || active || entry.pending.has_value();
+    }
+    if (report_violation) {
+        constexpr auto message = "Motor protection limit exceeded";
+        if (status.level == DiagnosticStatus::STALE) {
+            status.summary(DiagnosticStatus::ERROR, status.message + ". " + message);
+        } else {
+            status.mergeSummary(DiagnosticStatus::ERROR, message);
+        }
+    }
+}
+
 }  // namespace
 
 HardwareDiagnosticsPublisher::HardwareDiagnosticsPublisher(
     const rclcpp::Node::SharedPtr & node, std::shared_ptr<const HardwareHealthMonitor> monitor,
-    std::string hardware_name, std::string port, std::vector<JointCalibration> joints)
+    std::string hardware_name, std::string port, std::vector<JointCalibration> joints,
+    std::shared_ptr<MotorHealthMonitor> motor_monitor)
 {
     if (!node->has_parameter("diagnostic_updater.use_fqn")) {
         node->declare_parameter("diagnostic_updater.use_fqn", true);
@@ -171,7 +215,8 @@ HardwareDiagnosticsPublisher::HardwareDiagnosticsPublisher(
     updater_->setHardwareID(node->get_fully_qualified_name());
     updater_->add(kTaskName,
         [monitor = std::move(monitor), robot_namespace = std::string(node->get_namespace()),
-            name = std::move(hardware_name), port = std::move(port), joints = std::move(joints)](
+            name = std::move(hardware_name), port = std::move(port), joints = std::move(joints),
+            motor_monitor = std::move(motor_monitor)](
             DiagnosticStatusWrapper & status)
         {
             const auto now = Clock::now();
@@ -182,6 +227,13 @@ HardwareDiagnosticsPublisher::HardwareDiagnosticsPublisher(
             status.add("port", port);
             addHealth(status, snapshot, now);
             addLastError(status, snapshot, joints, now);
+            const auto motors = motor_monitor ?
+                motor_monitor->takeDiagnosticSnapshot() : MotorDiagnosticSnapshot{};
+            const auto monitored = snapshot.connection_established ? motors.monitored_motors : 0U;
+            status.add("motor_monitoring_available", monitored > 0 ? "true" : "false");
+            status.add("monitored_motors", monitored);
+            addMotorViolations(status, motors, joints, monitored > 0 &&
+                snapshot.communication_status == CommunicationStatus::HEALTHY, now);
         });
     timer_ = registration->registerTimer(*node, updater_);
 }

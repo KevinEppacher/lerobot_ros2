@@ -21,6 +21,7 @@
 #include "diagnostic_updater/diagnostic_updater.hpp"
 #include "lerobot_ros2_control/calibration.hpp"
 #include "lerobot_ros2_control/hardware_health_monitor.hpp"
+#include "lerobot_ros2_control/motor_health_monitor.hpp"
 #include "rclcpp/node.hpp"
 
 namespace lerobot_ros2_control
@@ -34,7 +35,8 @@ public:
     HardwareDiagnosticsPublisher(
         const rclcpp::Node::SharedPtr & node,
         std::shared_ptr<const HardwareHealthMonitor> monitor,
-        std::string hardware_name, std::string port, std::vector<JointCalibration> joints);
+        std::string hardware_name, std::string port, std::vector<JointCalibration> joints,
+        std::shared_ptr<MotorHealthMonitor> motor_monitor = {});
 
     /// Removes the task while allowing an in-flight updater callback to finish safely.
     ~HardwareDiagnosticsPublisher();

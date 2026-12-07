@@ -31,6 +31,16 @@ struct MotorState
   uint8_t temperature{};  ///< Internal motor temperature in degrees Celsius.
 };
 
+/// Raw protection thresholds from persistent servo configuration.
+struct MotorProtectionRegisters
+{
+  uint8_t temperature{};
+  uint8_t overvoltage{};
+  uint8_t undervoltage{};
+  uint16_t overcurrent{};
+  uint8_t overload{};
+};
+
 /**
  * @brief Provides access to a single HiWonder bus servo.
  */
@@ -131,6 +141,9 @@ public:
    */
   [[nodiscard]] Result readState(
     MotorState & state);
+
+  /// Reads the configured thresholds together. Updates registers only on success.
+  [[nodiscard]] Result readProtectionRegisters(MotorProtectionRegisters & registers);
 
 private:
   uint8_t id_;
