@@ -182,7 +182,22 @@ public:
   bool validatePositions(
     const std::vector<int16_t> & positions) const override;
 
+  /// Returns protection limits and retrieval outcomes cached during connection.
+  [[nodiscard]] std::span<const lerobot::JointProtectionConfiguration>
+  protectionConfiguration() const noexcept override;
+
 private:
+  /// Reads and converts the protection configuration for each connected motor.
+  void cacheProtectionConfiguration();
+
+  /**
+   * @brief Converts the raw protection registers into generic monitoring limits.
+   * @param raw Register values read from one motor.
+   * @return Limits in physical units. Invalid fields are unavailable. Zero remains a numeric limit.
+   */
+  [[nodiscard]] static lerobot::JointProtectionLimits convertProtectionLimits(
+    const MotorProtectionRegisters & raw);
+
   static constexpr uint8_t kMaxServoId = 253;
   static constexpr int16_t kMinCommandPosition = 0;
   static constexpr int16_t kMaxCommandPosition = 4095;
@@ -204,6 +219,7 @@ private:
   std::unique_ptr<SerialPort> serial_;
   std::unique_ptr<HiwonderBus> bus_;
   std::vector<std::unique_ptr<Motor>> motors_;
+  std::vector<lerobot::JointProtectionConfiguration> protection_configuration_;
 };
 
 }  // namespace hiwonder

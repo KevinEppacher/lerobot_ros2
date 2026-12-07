@@ -87,6 +87,10 @@ public:
     [[nodiscard]] PositionWriteResult writePositions(
         const std::vector<double> & positions);
 
+    /// Returns cached protection limits in joint order when the backend supports them.
+    [[nodiscard]] std::span<const lerobot::JointProtectionConfiguration>
+    protectionConfiguration() const noexcept;
+
 private:
     [[nodiscard]] lerobot::Result applyTorque(bool enabled);
     void initializeJointBuffers(const std::vector<JointCalibration> & calibration);

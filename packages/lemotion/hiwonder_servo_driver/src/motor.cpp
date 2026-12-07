@@ -124,6 +124,25 @@ int16_t Motor::decodeLoad(uint16_t raw_load)
   return (raw_load & kDirectionBit) != 0 ? -magnitude : magnitude;
 }
 
+Result Motor::readProtectionRegisters(MotorProtectionRegisters & registers)
+{
+  constexpr auto first = reg::kTemperatureLimit;
+  std::array<uint8_t, reg::kOverloadTorqueThreshold - first + 1> data{};
+  const auto result = bus_.read(id_, first, data);
+  if (!result) {
+    return result;
+  }
+
+  constexpr auto current = reg::kOvercurrentLimit - first;
+  registers = {
+    .temperature = data[reg::kTemperatureLimit - first],
+    .overvoltage = data[reg::kOvervoltageLimit - first],
+    .undervoltage = data[reg::kUndervoltageLimit - first],
+    .overcurrent = static_cast<uint16_t>(data[current] | (data[current + 1] << 8)),
+    .overload = data[reg::kOverloadTorqueThreshold - first]};
+  return {};
+}
+
 Result Motor::readState(MotorState & state)
 {
   constexpr auto kFeedbackSize = reg::kCurrentCurrent - reg::kCurrentPosition + 2;

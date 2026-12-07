@@ -23,6 +23,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "lerobot_ros2_control/calibration.hpp"
@@ -257,7 +258,8 @@ protected:
 
   lerobot_ros2_control::LeRobotSystemHardware::CallbackReturn initialize(
     const std::vector<std::string> & names, const std::string * prefix,
-    const std::vector<std::string> & state_names = {"position", "velocity", "current"})
+    const std::vector<std::string> & state_names = {"position", "velocity", "current"},
+    const std::unordered_map<std::string, std::string> & extra_parameters = {})
   {
     hardware_interface::HardwareComponentParams params{};
     params.hardware_info.name = "test_robot";
@@ -265,6 +267,8 @@ protected:
     params.hardware_info.hardware_parameters = {
       {"robot_plugin", "unused"}, {"port", "/dev/null"}, {"baud_rate", "1000000"},
       {"calibration_file", path_}};
+    auto & parameters = params.hardware_info.hardware_parameters;
+    parameters.insert(extra_parameters.begin(), extra_parameters.end());
     if (prefix) {
       params.hardware_info.hardware_parameters["joint_prefix"] = *prefix;
     }
@@ -333,6 +337,37 @@ TEST_F(HardwareCalibrationTest, RejectsInvalidStateInterfaces)
     EXPECT_EQ(initialize({"joint_1"}, nullptr, {"position", "position"}), Return::ERROR);
     EXPECT_EQ(
         initialize({"joint_1"}, nullptr, {"velocity", "position", "velocity"}), Return::ERROR);
+}
+
+TEST_F(HardwareCalibrationTest, ParsesOptionalMotorMonitoringParameters)
+{
+    using Return = lerobot_ros2_control::LeRobotSystemHardware::CallbackReturn;
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"position"}, {
+        {"motor_warning_ratio", "1.0"}, {"motor_recovery_ratio", "0"},
+        {"motor_voltage_warning_margin", "0.12"}, {"motor_voltage_recovery_margin", "0.25"}}),
+        Return::SUCCESS);
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"position"}, {{"motor_warning_ratio", "0.9"}}),
+        Return::SUCCESS);
+}
+
+TEST_F(HardwareCalibrationTest, RejectsInvalidMotorMonitoringParameters)
+{
+    using Return = lerobot_ros2_control::LeRobotSystemHardware::CallbackReturn;
+    for (const auto & value : {"NaN", "inf", "0.8oops", "", "1e999", "0.75", "1.01"}) {
+        EXPECT_EQ(initialize(
+            {"joint_1"}, nullptr, {"position"}, {{"motor_warning_ratio", value}}), Return::ERROR);
+    }
+    EXPECT_EQ(initialize({"joint_1"}, nullptr, {"position"}, {{"motor_recovery_ratio", "-0.1"}}),
+        Return::ERROR);
+    EXPECT_EQ(initialize(
+        {"joint_1"}, nullptr, {"position"}, {{"motor_voltage_warning_margin", "0"}}),
+        Return::ERROR);
+    EXPECT_EQ(initialize(
+        {"joint_1"}, nullptr, {"position"}, {{"motor_voltage_recovery_margin", "0.1"}}),
+        Return::ERROR);
+    EXPECT_EQ(initialize(
+        {"joint_1"}, nullptr, {"position"}, {{"motor_voltage_recovery_margin", "0.5"}}),
+        Return::ERROR);
 }
 
 TEST(CalibrationTest, MissingOptionalFeedbackReplacesPreviousValuesWithNan)

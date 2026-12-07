@@ -14,6 +14,8 @@
 
 #pragma once
 
+#include <span>
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -43,6 +45,23 @@ struct JointState
   /// Signed motor output as a dimensionless fraction of full scale (0.25 = 25%).
   /// This field describes reported motor output, not measured joint torque or current.
   std::optional<double> load{};
+};
+
+/// Optional configured host monitoring limits in physical units.
+struct JointProtectionLimits
+{
+  std::optional<double> max_temperature{};    ///< Internal motor temperature in degrees Celsius.
+  std::optional<double> min_voltage{};    ///< Minimum supply voltage in volts.
+  std::optional<double> max_voltage{};    ///< Maximum supply voltage in volts.
+  std::optional<double> max_current{};    ///< Maximum current in amps.
+  std::optional<double> max_load{};    ///< Maximum absolute fraction of full-scale motor output.
+};
+
+/// Cached configuration and its retrieval result for one motor.
+struct JointProtectionConfiguration
+{
+  JointProtectionLimits limits{};
+  Result read_result{};
 };
 
 /**
@@ -146,6 +165,18 @@ public:
    */
   [[nodiscard]] virtual Result readStates(
     std::vector<JointState> & states) = 0;
+
+  /**
+   * @brief Returns cached protection configuration in configured motor order.
+   * @return Empty for unsupported backends. The view is valid until reconfiguration or disconnect.
+   * Failed entries may omit limits and carry a structured error. Limits do not imply that
+   * internal firmware protection is enabled.
+   */
+  [[nodiscard]] virtual std::span<const JointProtectionConfiguration>
+  protectionConfiguration() const noexcept
+  {
+    return {};
+  }
 };
 
 }  // namespace lerobot

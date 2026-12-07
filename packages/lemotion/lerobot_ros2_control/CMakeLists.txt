@@ -36,6 +36,7 @@ add_library(${PROJECT_NAME} SHARED
     src/hardware_health_monitor.cpp
     src/joint_conversion.cpp
     src/lerobot_system_hardware.cpp
+    src/motor_health_monitor.cpp
     src/robot_hardware.cpp
 )
 
@@ -114,6 +115,8 @@ if(BUILD_TESTING)
     )
     ament_add_gtest(test_hardware_health_monitor test/test_hardware_health_monitor.cpp)
     target_link_libraries(test_hardware_health_monitor ${PROJECT_NAME})
+    ament_add_gtest(test_motor_health_monitor test/test_motor_health_monitor.cpp)
+    target_link_libraries(test_motor_health_monitor ${PROJECT_NAME})
 
     ament_add_gtest(test_hardware_diagnostics_publisher test/test_hardware_diagnostics_publisher.cpp)
     target_link_libraries(test_hardware_diagnostics_publisher ${PROJECT_NAME})

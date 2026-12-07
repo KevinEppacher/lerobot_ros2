@@ -131,6 +131,19 @@ private:
     /// Initializes diagnostics when the framework node and configuration are available.
     void initializeDiagnostics();
 
+    /// Installs the backend's cached limits and reports any optional retrieval failures.
+    void initializeMotorMonitoring();
+
+    /// Logs transitions already evaluated for the current feedback sample.
+    void logMotorLimitTransitions(std::span<const MotorLimitTransition> transitions);
+
+    /**
+     * @brief Parses optional monitoring parameters from the hardware description.
+     * @return Validated settings with defaults for omitted parameters.
+     * @throws std::invalid_argument If a parameter is malformed or the boundaries are invalid.
+     */
+    [[nodiscard]] MotorMonitoringConfig loadMotorMonitoringConfig() const;
+
     /// Retains and logs a structured failure without changing the callback policy.
     void reportHardwareFailure(std::string_view operation, const lerobot::Result & result);
 
@@ -161,6 +174,8 @@ private:
     HardwareErrorReporter error_reporter_;
     std::shared_ptr<HardwareHealthMonitor> health_monitor_{
         std::make_shared<HardwareHealthMonitor>()};
+    MotorMonitoringConfig motor_monitoring_config_;
+    std::shared_ptr<MotorHealthMonitor> motor_monitor_{std::make_shared<MotorHealthMonitor>()};
     std::unique_ptr<HardwareDiagnosticsPublisher> diagnostics_publisher_;
     std::vector<JointInterfaces> joint_interfaces_;
     std::vector<JointFeedback> joint_states_;

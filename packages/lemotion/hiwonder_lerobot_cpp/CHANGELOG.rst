@@ -7,6 +7,9 @@ Forthcoming
 
 Changes since the first unofficial project version, ``v0.1.0``.
 
+* Validate and convert protection register values before caching them.
+* Cache converted protection limits at connection. Preserve per-motor read
+  errors for reporting while allowing the robot to connect.
 * Forward temperature in degrees Celsius, voltage in volts, and normalized
   motor load from the HiWonder feedback block.
 * Breaking C++ API and ABI: position writes and torque changes propagate

@@ -83,6 +83,7 @@ lerobot::Result LeRobot::connect()
         return detail::mapError(result);
       }
     }
+    cacheProtectionConfiguration();
     return {};
   } catch (const SerialError & error) {
     disconnect();
@@ -93,8 +94,62 @@ lerobot::Result LeRobot::connect()
   }
 }
 
+void LeRobot::cacheProtectionConfiguration()
+{
+  protection_configuration_.resize(motors_.size());
+  for (std::size_t i = 0; i < motors_.size(); ++i) {
+    MotorProtectionRegisters raw{};
+    const auto result = motors_[i]->readProtectionRegisters(raw);
+    if (!result) {
+      protection_configuration_[i] = {.read_result = detail::mapError(result)};
+      continue;
+    }
+    protection_configuration_[i] = {.limits = convertProtectionLimits(raw)};
+  }
+}
+
+lerobot::JointProtectionLimits LeRobot::convertProtectionLimits(
+  const MotorProtectionRegisters & raw)
+{
+  constexpr auto kMaxTemperatureCelsius = 120;
+  constexpr auto kMaxVoltageRegister = 254;
+  constexpr auto kMaxCurrentMilliamps = 6000;
+  constexpr auto kMaxOverloadPercent = 100;
+  constexpr double kVoltageCountsPerVolt = 10.0;
+  constexpr double kMilliampsPerAmp = 1000.0;
+  constexpr double kPercentPerUnit = 100.0;
+
+  lerobot::JointProtectionLimits limits;
+  if (raw.temperature <= kMaxTemperatureCelsius) {
+    limits.max_temperature = raw.temperature;
+  }
+  const bool min_valid = raw.undervoltage <= kMaxVoltageRegister;
+  const bool max_valid = raw.overvoltage <= kMaxVoltageRegister;
+  const bool valid_range = !min_valid || !max_valid || raw.undervoltage < raw.overvoltage;
+  if (valid_range && min_valid) {
+    limits.min_voltage = raw.undervoltage / kVoltageCountsPerVolt;
+  }
+  if (valid_range && max_valid) {
+    limits.max_voltage = raw.overvoltage / kVoltageCountsPerVolt;
+  }
+  if (raw.overcurrent <= kMaxCurrentMilliamps) {
+    limits.max_current = raw.overcurrent / kMilliampsPerAmp;
+  }
+  if (raw.overload <= kMaxOverloadPercent) {
+    limits.max_load = raw.overload / kPercentPerUnit;
+  }
+  return limits;
+}
+
+std::span<const lerobot::JointProtectionConfiguration>
+LeRobot::protectionConfiguration() const noexcept
+{
+  return protection_configuration_;
+}
+
 void LeRobot::disconnect()
 {
+  protection_configuration_.clear();
   motors_.clear();
 
   bus_.reset();

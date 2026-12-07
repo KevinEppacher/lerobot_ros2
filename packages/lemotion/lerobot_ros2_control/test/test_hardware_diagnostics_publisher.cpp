@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <iostream>
@@ -22,6 +23,7 @@
 #include "diagnostic_msgs/msg/diagnostic_array.hpp"
 #include "gtest/gtest.h"
 #include "lerobot_ros2_control/hardware_diagnostics_publisher.hpp"
+#include "lerobot_ros2_control/robot_hardware.hpp"
 #include "lifecycle_msgs/msg/state.hpp"
 #include "rclcpp/rclcpp.hpp"
 
@@ -102,6 +104,8 @@ TEST_F(HardwareDiagnosticsPublisherTest, PublishesHealthAndRetainedError)
     ASSERT_TRUE(waitForStatus(id, DiagnosticStatus::WARN));
     EXPECT_EQ(statuses_.at(id).name, "/leader/arm: Hardware Health");
     EXPECT_EQ(value(statuses_.at(id), "robot_namespace"), "/leader");
+    EXPECT_EQ(value(statuses_.at(id), "motor_monitoring_available"), "false");
+    EXPECT_EQ(value(statuses_.at(id), "monitored_motors"), "0");
     EXPECT_EQ(value(statuses_.at(id), "last_successful_read_age_ms"), "unavailable");
     monitor->recordConnection();
     monitor->setLifecycle(
@@ -150,6 +154,55 @@ TEST_F(HardwareDiagnosticsPublisherTest, NamespacedRobotsShareTheStandardTopic)
     EXPECT_EQ(statuses_.at("/follower/arm").name, "/follower/arm: Hardware Health");
     EXPECT_EQ(value(statuses_.at("/follower/arm"), "last_error_motor_id"), "");
     EXPECT_EQ(value(statuses_.at("/follower/arm"), "last_error_joint_name"), "");
+}
+
+TEST_F(HardwareDiagnosticsPublisherTest, PublishesRecoveredViolationOnceThenRetainsHistory)
+{
+    auto node = std::make_shared<rclcpp::Node>("arm", "/protection", options_);
+    auto health = std::make_shared<HardwareHealthMonitor>();
+    auto protection = std::make_shared<MotorHealthMonitor>();
+    const std::array config{lerobot::JointProtectionConfiguration{.limits = {
+        .max_temperature = 70.0, .max_current = 3.0}}};
+    protection->configure(1, config);
+    health->recordConnection();
+    health->setLifecycle(State::PRIMARY_STATE_ACTIVE, true);
+    health->recordFeedback();
+
+    HardwareDiagnosticsPublisher publisher(
+        node, health, "arm", "/dev/virtual", {{"joint_4", 0, 0, 0, 0, 4}}, protection);
+    executor_.add_node(node);
+    executor_.add_node(listener_);
+    const std::string id = "/protection/arm";
+
+    const std::array near_limit{JointFeedback{.temperature = 58.0}};
+    ASSERT_EQ(protection->evaluate(near_limit).size(), 1U);
+    ASSERT_TRUE(waitForStatus(id, DiagnosticStatus::OK));
+    EXPECT_EQ(value(statuses_.at(id), "motor.4.temperature.active"), "");
+    EXPECT_EQ(value(statuses_.at(id), "motor_monitoring_available"), "true");
+    EXPECT_EQ(value(statuses_.at(id), "monitored_motors"), "1");
+    statuses_.erase(id);
+
+    const std::array high{JointFeedback{.current = 3.1, .temperature = 71.0}};
+    const std::array normal{JointFeedback{.current = 1.0, .temperature = 40.0}};
+    ASSERT_EQ(protection->evaluate(high).size(), 2U);
+    ASSERT_EQ(protection->evaluate(normal).size(), 2U);
+    ASSERT_TRUE(waitForStatus(id, DiagnosticStatus::ERROR));
+    EXPECT_EQ(value(statuses_.at(id), "communication_status"), "HEALTHY");
+    EXPECT_EQ(value(statuses_.at(id), "error_code"), "NONE");
+    EXPECT_EQ(value(statuses_.at(id), "motor.4.temperature.active"), "false");
+    EXPECT_EQ(value(statuses_.at(id), "motor.4.temperature.pending.value"), "71");
+    EXPECT_EQ(value(statuses_.at(id), "motor.4.current.pending.limit"), "3");
+
+    ASSERT_TRUE(waitForStatus(id, DiagnosticStatus::OK));
+    EXPECT_EQ(value(statuses_.at(id), "motor.4.temperature.last.value"), "71");
+    EXPECT_EQ(value(statuses_.at(id), "motor.4.temperature.pending.value"), "");
+    protection->recordDisconnection();
+    health->recordDisconnection();
+    health->setLifecycle(State::PRIMARY_STATE_UNCONFIGURED, false);
+    ASSERT_TRUE(waitForStatus(id, DiagnosticStatus::WARN));
+    EXPECT_EQ(value(statuses_.at(id), "motor_monitoring_available"), "false");
+    EXPECT_EQ(value(statuses_.at(id), "monitored_motors"), "0");
+    EXPECT_EQ(value(statuses_.at(id), "motor.4.temperature.last.value"), "71");
 }
 
 TEST_F(HardwareDiagnosticsPublisherTest, DestroyPublisherWhileExecutorRuns)

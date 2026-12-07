@@ -4,6 +4,10 @@ Changelog for package lerobot_ros2_control
 Forthcoming
 -----------
 Changes since the first unofficial project version, ``v0.1.0``.
+* Add configurable motor warning hysteresis and report monitoring availability
+  and the number of monitored motors in the hardware heartbeat.
+* Monitor configured motor protection thresholds with transition-only logs and
+  retain sampled violations in the existing diagnostics heartbeat.
 * Require only position feedback. Accept supported state interfaces in any order
   and publish NaN for declared optional measurements absent from the backend.
 * Publish a per-hardware ROS 2 diagnostics heartbeat with feedback freshness,

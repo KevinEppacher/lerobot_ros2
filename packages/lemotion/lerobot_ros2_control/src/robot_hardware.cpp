@@ -91,6 +91,13 @@ void RobotHardware::cleanup()
     raw_commands_.clear();
 }
 
+std::span<const lerobot::JointProtectionConfiguration>
+RobotHardware::protectionConfiguration() const noexcept
+{
+    return robot_ ? robot_->protectionConfiguration() :
+           std::span<const lerobot::JointProtectionConfiguration>{};
+}
+
 bool RobotHardware::isConnected() const noexcept
 {
     return robot_ && robot_->isConnected();
