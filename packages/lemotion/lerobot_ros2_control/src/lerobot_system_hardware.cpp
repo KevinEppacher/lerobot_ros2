@@ -16,9 +16,11 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -28,6 +30,7 @@
 #include "lifecycle_msgs/msg/state.hpp"
 #include "pluginlib/class_list_macros.hpp"
 #include "rclcpp/logging.hpp"
+#include "rclcpp/node.hpp"
 
 namespace lerobot_ros2_control
 {
@@ -97,6 +100,7 @@ LeRobotSystemHardware::on_init(
         return CallbackReturn::ERROR;
     }
     initializeDiagnostics();
+    initializeRobotInfoPublisher();
     return CallbackReturn::SUCCESS;
 }
 
@@ -250,6 +254,54 @@ void LeRobotSystemHardware::initializeDiagnostics()
     } catch (const std::exception & exception) {
         RCLCPP_WARN(
             get_logger(), "Could not initialize hardware diagnostics: %s", exception.what());
+    }
+}
+
+void LeRobotSystemHardware::initializeRobotInfoPublisher()
+{
+    const auto node = get_node();
+    const auto parameter = [this](const std::string & name) {
+        const auto entry = info_.hardware_parameters.find(name);
+        return entry == info_.hardware_parameters.end() ? std::string{} : entry->second;
+    };
+
+    lerobot_interfaces::msg::RobotInfo message;
+    message.hardware_id = node->get_fully_qualified_name();
+    message.robot_namespace = node->get_namespace();
+    message.model = parameter("robot_model");
+    message.robot_type = parameter("robot_type");
+    message.gripper_type = parameter("gripper_type");
+    message.hardware_plugin = robot_plugin_;
+    message.port = robot_config_.port;
+    message.baud_rate = robot_config_.baud_rate;
+
+    const auto dof = parameter("dof");
+    if (!dof.empty()) {
+        const auto end = dof.data() + dof.size();
+        unsigned value{};
+        const auto parsed = std::from_chars(dof.data(), end, value);
+        if (parsed.ec == std::errc{} && parsed.ptr == end &&
+            value <= std::numeric_limits<uint8_t>::max())
+        {
+            message.dof = static_cast<uint8_t>(value);
+        } else {
+            RCLCPP_WARN(get_logger(), "Ignoring invalid robot metadata dof '%s'", dof.c_str());
+        }
+    }
+
+    for (const auto & joint : joints_) {
+        message.joint_names.push_back(joint.name);
+        message.motor_ids.push_back(joint.servo_id);
+    }
+
+    try {
+        const auto qos = rclcpp::QoS(1).reliable().transient_local();
+        auto publisher = node->create_publisher<lerobot_interfaces::msg::RobotInfo>(
+            "robot_info", qos);
+        publisher->publish(message);
+        robot_info_publisher_ = std::move(publisher);
+    } catch (const std::exception & exception) {
+        RCLCPP_WARN(get_logger(), "Could not publish robot information: %s", exception.what());
     }
 }
 

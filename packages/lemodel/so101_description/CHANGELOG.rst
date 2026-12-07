@@ -4,6 +4,7 @@ Changelog for package so101_description
 Forthcoming
 -----------
 Changes since the first unofficial project version, ``v0.1.0``.
+* Describe the SO-101 model, arm DOF, robot type, and gripper in the hardware metadata.
 * Declare optional temperature, voltage, and load state interfaces by default
   on both arm variants. Set ``extended_feedback:=false`` to omit them.
 * Replace the follower-only description with modular 5-DOF and 6-DOF arm

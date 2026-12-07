@@ -4,6 +4,7 @@ Changelog for package lerobot_ros2_control
 Forthcoming
 -----------
 Changes since the first unofficial project version, ``v0.1.0``.
+* Publish retained static robot information on the hardware node.
 * Add configurable motor warning hysteresis and report monitoring availability
   and the number of monitored motors in the hardware heartbeat.
 * Monitor configured motor protection thresholds with transition-only logs and

@@ -75,6 +75,31 @@ servo ID ordering, and initialization.
 colcon test --packages-select lerobot_ros2_control --return-code-on-test-failure
 ```
 
+## Robot information
+
+Each hardware component publishes a `lerobot_interfaces/msg/RobotInfo` message
+once on `robot_info` in its robot namespace. The publisher retains the
+message for late subscribers as long as the hardware component exists.
+
+```bash
+ros2 topic echo /leader/robot_info \
+    --qos-durability transient_local \
+    --qos-reliability reliable \
+    --once
+```
+
+The message describes the configured robot, including its backend plugin,
+port, baud rate, and ordered joint names and motor IDs. Custom descriptions
+can set the optional hardware parameters `robot_model`, `robot_type`,
+`dof` (arm joints excluding the gripper), and `gripper_type`. Missing
+metadata is represented by empty strings or a zero DOF. For example,
+a robot in the `/lab/bench` namespace can report `robot_type: leader` and
+`gripper_type: compliant`.
+
+Use `hardware_id` to match this message to its dynamic health status on
+`/diagnostics`. Robot information is published before connecting to the
+hardware and can remain available after a connection or activation failure.
+
 ## Hardware diagnostics heartbeat
 
 Each hardware component publishes a `Hardware Health` status on the standard

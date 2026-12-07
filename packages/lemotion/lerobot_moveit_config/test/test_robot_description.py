@@ -77,13 +77,19 @@ def check_meshes(robot):
 @pytest.mark.parametrize("prefix", ["", "test_"])
 @pytest.mark.parametrize("extended_feedback", [True, False])
 def test_arm_and_gripper(dof, gripper_type, prefix, extended_feedback):
-    mappings = {"gripper_type": gripper_type, "prefix": prefix}
+    robot_type = "follower" if gripper_type == "leader" else "leader"
+    mappings = {"gripper_type": gripper_type, "prefix": prefix, "robot_type": robot_type}
     if not extended_feedback:
         mappings["extended_feedback"] = "false"
     description = package_share("so101_description")
     moveit = package_share("lerobot_moveit_config")
     robot = expand(description / f"urdf/robots/so101_{dof}dof.urdf.xacro", **mappings)
     semantics = expand(moveit / f"config/{dof}dof/so101.srdf", **mappings)
+    params = named_elements(robot.find("ros2_control/hardware"), "param")
+    assert params["robot_model"].text == "so101"
+    assert params["robot_type"].text == robot_type
+    assert params["dof"].text == str(dof)
+    assert params["gripper_type"].text == gripper_type
     assert semantics.attrib["name"] == robot.attrib["name"]
     links = named_elements(robot, "link")
     assert f"{prefix}base_link" in links

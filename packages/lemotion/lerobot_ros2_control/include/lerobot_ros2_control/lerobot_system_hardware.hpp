@@ -28,7 +28,9 @@
 #include "lerobot_ros2_control/hardware_error_reporter.hpp"
 #include "lerobot_ros2_control/joint_conversion.hpp"
 #include "lerobot_ros2_control/robot_hardware.hpp"
+#include "lerobot_interfaces/msg/robot_info.hpp"
 #include "rclcpp/duration.hpp"
+#include "rclcpp/publisher.hpp"
 #include "rclcpp/service.hpp"
 #include "rclcpp/time.hpp"
 #include "rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp"
@@ -131,6 +133,9 @@ private:
     /// Initializes diagnostics when the framework node and configuration are available.
     void initializeDiagnostics();
 
+    /// Publishes the configured robot description once on the hardware node.
+    void initializeRobotInfoPublisher();
+
     /// Installs the backend's cached limits and reports any optional retrieval failures.
     void initializeMotorMonitoring();
 
@@ -184,6 +189,7 @@ private:
 
     std::atomic_bool guiding_mode_requested_{false};
 
+    rclcpp::Publisher<lerobot_interfaces::msg::RobotInfo>::SharedPtr robot_info_publisher_;
     rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr set_guiding_mode_service_;
 };
 
