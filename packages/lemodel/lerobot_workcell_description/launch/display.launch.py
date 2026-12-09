@@ -1,4 +1,5 @@
 import os
+from shlex import quote
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -36,14 +37,12 @@ def generate_launch_description():
     )
 
     rviz_config_file = os.path.join(
-        get_package_share_directory("lerobot_workcell_description"),
-        "rviz",
-        "rviz.rviz"
+        get_package_share_directory("lerobot_workcell_description"), "rviz", "rviz.rviz"
     )
 
-    robot_description = ParameterValue(
-        Command(["xacro", " ", path_to_urdf]), value_type=str
-    )
+    # ---------------------- Robot Description ------------------#
+
+    robot_description = ParameterValue(Command(["xacro ", quote(path_to_urdf)]), value_type=str)
 
     # ---------------------- Nodes ------------------------------#
 
@@ -51,9 +50,7 @@ def generate_launch_description():
         package="joint_state_publisher_gui",
         executable="joint_state_publisher_gui",
         output="screen",
-        parameters=[
-            {"use_sim_time": use_sim_time, "robot_description": robot_description}
-        ],
+        parameters=[{"use_sim_time": use_sim_time, "robot_description": robot_description}],
         condition=IfCondition(gui),
     )
 
@@ -74,9 +71,7 @@ def generate_launch_description():
         package="robot_state_publisher",
         executable="robot_state_publisher",
         output="screen",
-        parameters=[
-            {"use_sim_time": use_sim_time, "robot_description": robot_description}
-        ],
+        parameters=[{"use_sim_time": use_sim_time, "robot_description": robot_description}],
     )
 
     rviz = Node(
