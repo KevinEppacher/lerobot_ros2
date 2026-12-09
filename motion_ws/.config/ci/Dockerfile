@@ -58,6 +58,12 @@ RUN apt update && apt install -y \
     ros-${ROS_DISTRO}-joint-trajectory-controller \
     ros-${ROS_DISTRO}-moveit-ros-control-interface
 
+# Install Gazebo packages for simulation
+RUN apt update && apt install -y \
+    ros-${ROS_DISTRO}-ros-gz-sim \
+    ros-${ROS_DISTRO}-ros-gz-bridge \
+    ros-${ROS_DISTRO}-gz-ros2-control
+
 ########################################################
 # End Custom installations
 ########################################################
