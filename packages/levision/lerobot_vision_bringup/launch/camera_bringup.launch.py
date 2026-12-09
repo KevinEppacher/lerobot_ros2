@@ -1,17 +1,34 @@
-import os
 from ament_index_python.packages import get_package_share_directory
-from launch.actions import DeclareLaunchArgument
-from launch.substitutions import LaunchConfiguration
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, SetLaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+from rclpy.validate_namespace import validate_namespace
+
+
+def _set_camera_namespace(context):
+    namespace_arg = LaunchConfiguration("namespace").perform(context)
+    namespace = "/" + namespace_arg.strip("/")
+    validate_namespace(namespace)
+    camera_name = LaunchConfiguration("camera_name").perform(context).strip("/")
+    camera_namespace = f"{namespace.rstrip('/')}/{camera_name}" if camera_name else namespace
+    validate_namespace(camera_namespace)
+    if namespace_arg and not namespace_arg.startswith("/"):
+        camera_namespace = camera_namespace[1:]
+    return [SetLaunchConfiguration("camera_namespace", camera_namespace)]
+
 
 def generate_launch_description():
 
     # ---------------------- Paths ------------------------------#
 
-    camera_config_dir = os.path.join(
-        get_package_share_directory("lerobot_vision_bringup"),
-        "config",
+    camera_config = PathJoinSubstitution(
+        [
+            get_package_share_directory("lerobot_vision_bringup"),
+            "config",
+            LaunchConfiguration("config_file"),
+        ]
     )
 
     # ---------------------- Arguments ------------------------------#
@@ -37,16 +54,8 @@ def generate_launch_description():
     video_device_arg = DeclareLaunchArgument(
         "video_device",
         default_value="/dev/video0",
-        description=(
-            "Video device for the camera. "
-            "List devices with 'v4l2-ctl --list-devices'."
-        ),
+        description=("Video device for the camera. List devices with 'v4l2-ctl --list-devices'."),
     )
-
-    namespace = LaunchConfiguration("namespace")
-    camera_name = LaunchConfiguration("camera_name")
-    config_file = LaunchConfiguration("config_file")
-    video_device = LaunchConfiguration("video_device")
 
     # ---------------------- Nodes ------------------------------#
 
@@ -54,11 +63,11 @@ def generate_launch_description():
         package="usb_cam",
         executable="usb_cam_node_exe",
         name="camera",
-        namespace=[namespace, "/", camera_name],
+        namespace=LaunchConfiguration("camera_namespace"),
         output="screen",
         parameters=[
-            [camera_config_dir, "/", config_file],
-            {"video_device": video_device}
+            camera_config,
+            {"video_device": ParameterValue(LaunchConfiguration("video_device"), value_type=str)},
         ],
     )
 
@@ -69,5 +78,6 @@ def generate_launch_description():
     ld.add_action(camera_name_arg)
     ld.add_action(config_file_arg)
     ld.add_action(video_device_arg)
+    ld.add_action(OpaqueFunction(function=_set_camera_namespace))
     ld.add_action(cam_node)
     return ld

@@ -25,11 +25,11 @@ from launch.substitutions import (
     IfElseSubstitution,
     LaunchConfiguration,
     PathJoinSubstitution,
-    PythonExpression,
 )
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
+from rclpy.validate_namespace import validate_namespace
 
 
 def _on_success(process, next_action=None):
@@ -43,6 +43,16 @@ def _on_success(process, next_action=None):
         return [EmitEvent(event=Shutdown(reason=reason))]
 
     return RegisterEventHandler(OnProcessExit(target_action=process, on_exit=on_exit))
+
+
+def _set_robot_namespace(context):
+    namespace = "/" + LaunchConfiguration("namespace").perform(context).strip("/")
+    validate_namespace(namespace)
+    prefix = namespace.strip("/").replace("/", "_")
+    return [
+        SetLaunchConfiguration("sim_robot_namespace", namespace[1:]),
+        SetLaunchConfiguration("sim_link_prefix", f"{prefix}_" if prefix else ""),
+    ]
 
 
 def _set_world_name(context, world_path):
@@ -154,12 +164,8 @@ def generate_launch_description():
         default_value="",
         description="Xacro path; defaults to the description matching dof",
     )
-    namespace = PythonExpression(["'", LaunchConfiguration("namespace"), "'.strip('/')"])
-    link_prefix = IfElseSubstitution(
-        EqualsSubstitution(namespace, ""),
-        "",
-        PythonExpression(["'", namespace, "'.replace('/', '_') + '_'"]),
-    )
+    namespace = LaunchConfiguration("sim_robot_namespace")
+    link_prefix = LaunchConfiguration("sim_link_prefix")
     controller_manager_path = PathJoinSubstitution(["/", namespace, "controller_manager"])
 
     # ---------------------- Robot Description ------------------#
@@ -302,6 +308,7 @@ def generate_launch_description():
     ld.add_action(run_on_start_arg)
     ld.add_action(description_package_arg)
     ld.add_action(description_file_arg)
+    ld.add_action(OpaqueFunction(function=_set_robot_namespace))
     ld.add_action(OpaqueFunction(function=_set_world_name, args=[world_path]))
     ld.add_action(OpaqueFunction(function=_quote_xacro_paths, args=[xacro_file, controllers_file]))
     ld.add_action(spawn_handler)

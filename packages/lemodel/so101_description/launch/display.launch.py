@@ -1,16 +1,20 @@
-import os
+from shlex import quote
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, SetLaunchConfiguration
 from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import (
     Command,
     LaunchConfiguration,
-    PythonExpression,
+    PathJoinSubstitution,
 )
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+
+
+def _quote_urdf_path(context, path_to_urdf):
+    return [SetLaunchConfiguration("quoted_urdf_path", quote(path_to_urdf.perform(context)))]
 
 
 def generate_launch_description():
@@ -42,7 +46,7 @@ def generate_launch_description():
         choices=["5", "6"],
         description="Robot degrees of freedom",
     )
-    
+
     gripper_type_arg = DeclareLaunchArgument(
         "gripper_type",
         default_value=LaunchConfiguration("robot_type"),
@@ -60,34 +64,25 @@ def generate_launch_description():
 
     package_share = get_package_share_directory("so101_description")
 
-    path_to_urdf = PythonExpression([
-        "'",
-        os.path.join(package_share, "urdf", "robots", "so101_"),
-        "' + '",
-        dof,
-        "' + 'dof.urdf.xacro'",
-    ])
-
-    rviz_config_file = PythonExpression([
-        "'",
-        os.path.join(package_share, "rviz", ""),
-        "' + '",
-        robot_type,
-        "' + '.rviz'",
-    ])
+    path_to_urdf = PathJoinSubstitution(
+        [package_share, "urdf", "robots", ["so101_", dof, "dof.urdf.xacro"]]
+    )
+    rviz_config_file = PathJoinSubstitution([package_share, "rviz", [robot_type, ".rviz"]])
 
     # ---------------------- Robot Description ------------------------------#
 
     robot_description = ParameterValue(
-        Command([
-            "xacro ",
-            path_to_urdf,
-            " prefix:=",
-            robot_type,
-            "_",
-            " gripper_type:=",
-            gripper_type,
-        ]),
+        Command(
+            [
+                "xacro ",
+                LaunchConfiguration("quoted_urdf_path"),
+                " prefix:=",
+                robot_type,
+                "_",
+                " gripper_type:=",
+                gripper_type,
+            ]
+        ),
         value_type=str,
     )
 
@@ -150,6 +145,7 @@ def generate_launch_description():
     ld.add_action(robot_type_arg)
     ld.add_action(dof_arg)
     ld.add_action(gripper_type_arg)
+    ld.add_action(OpaqueFunction(function=_quote_urdf_path, args=[path_to_urdf]))
     ld.add_action(joint_state_publisher_gui)
     ld.add_action(joint_state_publisher_node)
     ld.add_action(robot_state_publisher_node)
