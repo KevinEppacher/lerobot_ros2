@@ -1,10 +1,17 @@
 """Read-only ROS discovery and thread-safe snapshots for the Robots tab."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Event, Lock, Thread
 from time import monotonic
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from rclpy.client import Client
+    from rclpy.task import Future
 
 HEARTBEAT_TIMEOUT = 3.0
+CONTROLLER_POLL_PERIOD = 1.0
+LIST_CONTROLLERS_TYPE = "controller_manager_msgs/srv/ListControllers"
 SEVERITIES = {0: "OK", 1: "WARN", 2: "ERROR", 3: "STALE"}
 
 
@@ -21,6 +28,44 @@ class Heartbeat:
         return now - self.received >= HEARTBEAT_TIMEOUT
 
 
+@dataclass(frozen=True)
+class ControllerState:
+    name: str
+    plugin_type: str
+    state: str
+    claimed_interfaces: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ControllerReadout:
+    manager: str = ""
+    message: str = "Waiting for ListControllers service…"
+    controllers: tuple[ControllerState, ...] | None = None
+
+
+@dataclass(frozen=True)
+class _ControllerRequest:
+    selection_revision: int
+    service: str
+    client: "Client"
+    future: "Future"
+
+    def cancel(self) -> None:
+        self.client.remove_pending_request(self.future)
+        self.future.cancel()
+
+
+def _controller_services(graph, namespace: str) -> set[str]:
+    return {
+        service
+        for service, types in graph
+        if LIST_CONTROLLERS_TYPE in types
+        and service.endswith("/list_controllers")
+        and service.count("/") >= 2
+        and (service.rsplit("/", 2)[0] or "/") == namespace
+    }
+
+
 class RobotMonitor:
     def __init__(self) -> None:
         self._stop = Event()
@@ -29,6 +74,9 @@ class RobotMonitor:
         self._heartbeats: dict[str, Heartbeat] = {}
         self._info = {}
         self._error = ""
+        self._selected_robot: str | None = None
+        self._selection_revision = 0
+        self._controller_readout = ControllerReadout()
 
     def start(self) -> None:
         self._thread.start()
@@ -45,6 +93,102 @@ class RobotMonitor:
                 for beat in self._heartbeats.values()
             )
             return robots, self._error
+
+    def select_robot(self, hardware_id: str | None) -> None:
+        with self._lock:
+            if hardware_id != self._selected_robot:
+                self._selected_robot = hardware_id
+                self._selection_revision += 1
+                self._controller_readout = ControllerReadout()
+
+    def controller_readout(self) -> ControllerReadout:
+        with self._lock:
+            return self._controller_readout
+
+    def _publish_controller_readout(self, revision: int, readout: ControllerReadout) -> None:
+        with self._lock:
+            if revision != self._selection_revision:
+                return
+            previous = self._controller_readout
+            if readout.message and (not readout.manager or readout.manager == previous.manager):
+                readout = replace(readout, controllers=previous.controllers)
+            self._controller_readout = readout
+
+    def _poll_controllers(self, node, clients, pending, now):
+        from controller_manager_msgs.srv import ListControllers
+
+        with self._lock:
+            beat = self._heartbeats.get(self._selected_robot)
+            revision = self._selection_revision
+        if beat is None or beat.offline(now):
+            if pending is not None:
+                pending.cancel()
+            self._publish_controller_readout(revision, ControllerReadout())
+            return None
+
+        services = _controller_services(node.get_service_names_and_types(), beat.namespace)
+        if len(services) != 1:
+            if pending is not None:
+                pending.cancel()
+            message = (
+                "Multiple Controller Managers in this namespace."
+                if services
+                else "Controller Manager unavailable. Waiting for ListControllers service…"
+            )
+            self._publish_controller_readout(revision, ControllerReadout(message=message))
+            return None
+
+        service = next(iter(services))
+        manager = service.rsplit("/", 1)[0]
+        if service not in clients:
+            clients[service] = node.create_client(ListControllers, service)
+        client = clients[service]
+        if not client.service_is_ready():
+            if pending is not None:
+                pending.cancel()
+            self._publish_controller_readout(
+                revision, ControllerReadout(manager, "ListControllers service unavailable.")
+            )
+            return None
+
+        if pending is not None:
+            self._finish_controller_request(pending, revision, service)
+        try:
+            return _ControllerRequest(
+                revision, service, client, client.call_async(ListControllers.Request())
+            )
+        except Exception:
+            self._publish_controller_readout(
+                revision, ControllerReadout(manager, "ListControllers request failed.")
+            )
+            return None
+
+    def _finish_controller_request(self, request, revision, service) -> None:
+        if request.selection_revision != revision or request.service != service:
+            request.cancel()
+            self._publish_controller_readout(revision, ControllerReadout(service.rsplit("/", 1)[0]))
+            return
+
+        manager = service.rsplit("/", 1)[0]
+        if not request.future.done():
+            request.cancel()
+            self._publish_controller_readout(
+                revision, ControllerReadout(manager, "ListControllers request timed out.")
+            )
+            return
+        try:
+            controllers = tuple(
+                ControllerState(
+                    entry.name, entry.type, entry.state, tuple(entry.claimed_interfaces)
+                )
+                for entry in request.future.result().controller
+            )
+        except Exception:
+            self._publish_controller_readout(
+                revision, ControllerReadout(manager, "ListControllers response failed.")
+            )
+        else:
+            self._publish_controller_readout(revision, ControllerReadout(manager, "", controllers))
 
     def _listen(self) -> None:
         try:
@@ -72,12 +216,22 @@ class RobotMonitor:
                 start_parameter_services=False,
             )
             executor = SingleThreadedExecutor(context=context)
+            pending = None
+            clients = {}
+            next_poll = monotonic()
             try:
                 self._subscribe(node)
                 executor.add_node(node)
                 while not self._stop.is_set() and context.ok():
                     executor.spin_once(timeout_sec=0.1)
+                    now = monotonic()
+                    # Each poll retires the previous request before sending a new one.
+                    if not self._stop.is_set() and now >= next_poll:
+                        pending = self._poll_controllers(node, clients, pending, now)
+                        next_poll = now + CONTROLLER_POLL_PERIOD
             finally:
+                if pending is not None:
+                    pending.cancel()
                 executor.shutdown()
                 node.destroy_node()
         finally:

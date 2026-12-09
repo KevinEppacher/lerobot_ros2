@@ -155,6 +155,7 @@ class LeRobotApp(App[None]):
         if event.tabbed_content.id != "main-tabs" or event.pane.id != event.tabbed_content.active:
             return
         self.query_one(Ros2ToolsView).set_active(event.pane.id == "ros-tools")
+        self.query_one(RobotsView).set_active(event.pane.id == "robots")
         if event.pane.id == "services":
             self.query_one(ServiceTable).focus()
         elif event.pane.id == "robots":

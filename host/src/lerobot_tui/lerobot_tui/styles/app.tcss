@@ -330,3 +330,7 @@ RobotsView.narrow #robot-panels {
     border: round $primary;
     padding: 0 1;
 }
+
+#controller-status, #controller-table {
+    height: auto;
+}
