@@ -42,7 +42,7 @@
         <geometry>
           <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
         </geometry>
-        <material name="so101_white"/>
+        <material name="so101_metal"/>
       </visual>
       <collision>
         <origin xyz="-0.0072 0.0132 0.0454003" rpy="-0 0 3.14159"/>
@@ -56,7 +56,7 @@
         <geometry>
           <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
         </geometry>
-        <material name="so101_white"/>
+        <material name="so101_metal"/>
       </visual>
       <collision>
         <origin xyz="-0.0072 -0.0038 0.0454003" rpy="-0 0 3.14159"/>
@@ -92,7 +92,7 @@
         <geometry>
           <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
         </geometry>
-        <material name="so101_white"/>
+        <material name="so101_metal"/>
       </visual>
       <collision>
         <origin xyz="-0.018 -0.027 0.021" rpy="1.5708 -0 0"/>
@@ -106,7 +106,7 @@
         <geometry>
           <mesh filename="package://so101_description/meshes/visual/gripper/compliant/flex_blades.stl"/>
         </geometry>
-        <material name="so101_white"/>
+        <material name="so101_metal"/>
       </visual>
       <collision>
         <origin xyz="-0.018 -0.027 0.004" rpy="1.5708 0 0"/>
