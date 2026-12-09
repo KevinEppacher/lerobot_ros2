@@ -25,7 +25,8 @@ def named_elements(robot, tag):
 
 
 def check_joint_limits(
-    robot, dof, gripper_type, prefix="", joint_name_prefix="", *, extended_feedback=True
+    robot, dof, gripper_type, prefix="", joint_name_prefix="", *, extended_feedback=True,
+    use_gazebo=False
 ):
     config = package_share("so101_description") / "config"
     expected = yaml.safe_load((config / f"{dof}dof/joint_limits.yaml").read_text())
@@ -39,9 +40,11 @@ def check_joint_limits(
     assert expected.keys() == set(expected_names)
     assert list(controlled) == [joint_name_prefix + name for name in expected_names]
 
-    state_interfaces = ["position", "velocity", "current"]
-    if extended_feedback:
-        state_interfaces.extend(["temperature", "voltage", "load"])
+    state_interfaces = ["position", "velocity"]
+    if not use_gazebo:
+        state_interfaces.append("current")
+        if extended_feedback:
+            state_interfaces.extend(["temperature", "voltage", "load"])
 
     for name in expected_names:
         joint_name = joint_name_prefix + name
@@ -102,6 +105,34 @@ def test_arm_and_gripper(dof, gripper_type, prefix, extended_feedback):
     for exclusion in exclusions:
         assert exclusion.attrib["link1"] in links
         assert exclusion.attrib["link2"] in links
+
+
+
+@pytest.mark.parametrize("dof", [5, 6])
+@pytest.mark.parametrize("gripper_type", ["follower", "leader", "compliant"])
+def test_simulated_arm_and_gripper(dof, gripper_type):
+    description = package_share("so101_description")
+    robot = expand(
+        description / f"urdf/robots/so101_{dof}dof.urdf.xacro",
+        use_gazebo="true",
+        namespace="/lab/sim",
+        prefix="lab_sim_",
+        controllers_file="/config/controllers.yaml",
+        gripper_type=gripper_type,
+    )
+    hardware = robot.find("ros2_control/hardware")
+    assert [element.tag for element in hardware] == ["plugin"]
+    assert hardware.findtext("plugin") == "gz_ros2_control/GazeboSimSystem"
+    plugin, = robot.findall("gazebo/plugin")
+    assert plugin.get("filename") == "libgz_ros2_control-system.so"
+    assert plugin.findtext("parameters") == "/config/controllers.yaml"
+    assert plugin.findtext("ros/namespace") == "/lab/sim"
+    mount = robot.find("joint[@name='lab_sim_world_to_base']")
+    assert mount.attrib["type"] == "fixed"
+    assert mount.find("parent").get("link") == "world"
+    assert mount.find("child").get("link") == "lab_sim_base_link"
+    check_joint_limits(robot, dof, gripper_type, "lab_sim_", use_gazebo=True)
+    check_meshes(robot)
 
 
 def test_workcell():
