@@ -19,6 +19,7 @@ ROBOT_LOGO = r"""
 
 UNAVAILABLE = "Unavailable"
 COLUMNS = ("Namespace", "Model", "Type", "DOF", "Lifecycle", "Health")
+CONTROLLER_COLUMNS = ("Name", "Type", "State")
 STYLES = {0: "green", 1: "yellow", 2: "red", 3: "yellow"}
 HISTORICAL_STYLE = "dim grey70"
 
@@ -163,6 +164,8 @@ class RobotsView(VerticalScroll):
         self._robots = {}
         self._cells = {}
         self._content = {}
+        self._active = False
+        self._controller_rows = ()
 
     def compose(self) -> ComposeResult:
         yield Static(ROBOT_LOGO, id="robots-logo", markup=False)
@@ -184,10 +187,21 @@ class RobotsView(VerticalScroll):
                         yield Static(label, classes="section-title")
                         yield Static("", id=key, markup=False)
 
+            with Vertical(classes="robot-panel"):
+                yield Static("Controllers", classes="section-title")
+                yield Static("", id="controller-status", markup=False)
+                controller_table = DataTable(
+                    id="controller-table", show_cursor=False, cursor_type="none"
+                )
+                controller_table.display = False
+                yield controller_table
+
     def on_mount(self) -> None:
-        table = self.query_one(DataTable)
+        table = self.query_one("#discovered-robot-table", DataTable)
         for column in COLUMNS:
             table.add_column(column, key=column)
+        controller_table = self.query_one("#controller-table", DataTable)
+        controller_table.add_columns(*CONTROLLER_COLUMNS)
         self.refresh_robots()
         self.set_interval(0.25, self.refresh_robots)
 
@@ -204,7 +218,7 @@ class RobotsView(VerticalScroll):
         self._show(
             "robot-discovery-status", error or "No robots discovered. Listening for /diagnostics…"
         )
-        self.query_one(DataTable).display = bool(robots)
+        self.query_one("#discovered-robot-table", DataTable).display = bool(robots)
         for beat, info in robots:
             self._update_row(beat, info, now)
         self._show_selected(now)
@@ -228,7 +242,7 @@ class RobotsView(VerticalScroll):
         )
         style = "dim" if beat.offline(now) else STYLES.get(beat.level, "dim")
         values = (*identity(beat, info), data.get("lifecycle_state"), (health, style))
-        table = self.query_one(DataTable)
+        table = self.query_one("#discovered-robot-table", DataTable)
         previous = self._cells.get(beat.hardware_id)
         if previous == values:
             return
@@ -245,17 +259,28 @@ class RobotsView(VerticalScroll):
                     table.update_cell(beat.hardware_id, column, cell, update_width=True)
         self._cells[beat.hardware_id] = values
 
-    def on_data_table_row_highlighted(self) -> None:
-        self._show_selected(monotonic())
+    def set_active(self, active: bool) -> None:
+        self._active = active
+        if active:
+            self._show_selected(monotonic())
+        else:
+            self.monitor.select_robot(None)
+
+    def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
+        if event.data_table.id == "discovered-robot-table":
+            self._show_selected(monotonic())
 
     def _show_selected(self, now):
         details = self.query_one("#robot-details")
-        table = self.query_one(DataTable)
+        table = self.query_one("#discovered-robot-table", DataTable)
         details.display = bool(table.row_count)
         if not table.row_count:
             return
         key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
         beat, info = self._robots[key]
+        if self._active:
+            self.monitor.select_robot(beat.hardware_id)
+        self._show_controllers(beat.offline(now))
         self._show("selected-robot", f"Selected Robot: {beat.hardware_id}")
         self._show("robot-configuration", configuration(beat, info))
         status = hardware_status(beat, now)
@@ -263,3 +288,46 @@ class RobotsView(VerticalScroll):
         motors = zip_longest(info.joint_names, info.motor_ids) if info else ()
         self._show("robot-motors", fields(motors) or UNAVAILABLE)
         self._show("robot-diagnostics", diagnostic_details(beat, now))
+
+    def _show_controllers(self, offline: bool) -> None:
+        readout = self.monitor.controller_readout()
+        status = []
+        if readout.manager and not offline:
+            status.append(f"Controller Manager: {readout.manager}")
+        if offline:
+            status.append("Robot offline. Controller information unavailable.")
+        elif readout.message:
+            status.append(readout.message)
+        elif readout.controllers == ():
+            status.append("No controllers loaded.")
+
+        unavailable = offline or bool(readout.message)
+        if unavailable and readout.controllers is not None:
+            status.append("Previously received controller information is no longer live.")
+        self._show("controller-status", "\n".join(status))
+        self._show_controller_rows(() if unavailable else readout.controllers or ())
+
+    def _show_controller_rows(self, controllers) -> None:
+        if controllers == self._controller_rows:
+            return
+        table = self.query_one("#controller-table", DataTable)
+        scroll_x = table.scroll_x
+        table.clear()
+        for controller in controllers:
+            state = controller.state.upper() or "UNAVAILABLE"
+            if state == "ACTIVE":
+                style = "green"
+            elif state in ("INACTIVE", "FINALIZED", "UNAVAILABLE"):
+                style = HISTORICAL_STYLE
+            else:
+                style = "yellow"
+                if state != "UNCONFIGURED":
+                    state = "UNKNOWN"
+            table.add_row(
+                Text(controller.name),
+                Text(controller.plugin_type.rsplit("/", 1)[-1]),
+                Text(state, style=style),
+            )
+        table.display = bool(controllers)
+        table.scroll_to(x=scroll_x, animate=False)
+        self._controller_rows = controllers

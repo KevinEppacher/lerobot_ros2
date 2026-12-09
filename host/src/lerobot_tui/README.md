@@ -74,6 +74,12 @@ without a heartbeat, the robot is marked OFFLINE and its last known details
 remain visible. Motor limit violations are host-side observations, and the
 view distinguishes active violations from historical ones.
 
+The Controllers panel lists all loaded controllers for the selected online
+robot. It reads `ListControllers` about once a second and times out at the
+next poll. The panel marks the list unavailable if the service fails, the
+robot goes offline, or its namespace has no unique Controller Manager.
+Controller states do not affect robot health.
+
 ## ROS 2 Tools
 
 Use `pixi run tui` from `host/` to use the installed ROS 2 Jazzy CLI.
