@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:macro name="position_joint_interface" params="name limits extended_feedback:=false">
+  <xacro:macro name="position_joint_interface" params="name limits extended_feedback:=false use_gazebo:=false">
     <joint name="${name}">
       <command_interface name="position">
         <param name="min">${limits['lower']}</param>
@@ -8,12 +8,14 @@
       </command_interface>
       <state_interface name="position"/>
       <state_interface name="velocity"/>
-      <state_interface name="current"/>
-      <xacro:if value="${extended_feedback}">
-        <state_interface name="temperature"/>
-        <state_interface name="voltage"/>
-        <state_interface name="load"/>
-      </xacro:if>
+      <xacro:unless value="${use_gazebo}">
+        <state_interface name="current"/>
+        <xacro:if value="${extended_feedback}">
+          <state_interface name="temperature"/>
+          <state_interface name="voltage"/>
+          <state_interface name="load"/>
+        </xacro:if>
+      </xacro:unless>
     </joint>
   </xacro:macro>
 </robot>

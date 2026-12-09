@@ -8,6 +8,9 @@
   <xacro:arg name="robot_type" default=""/>
   <xacro:arg name="gripper_type" default="follower"/>
   <xacro:arg name="extended_feedback" default="true"/>
+  <xacro:arg name="use_gazebo" default="false"/>
+  <xacro:arg name="namespace" default=""/>
+  <xacro:arg name="controllers_file" default=""/>
   <!-- Includes -->
   <xacro:include filename="$(find so101_description)/urdf/control/so101_6dof_ros2_control.xacro"/>
   <xacro:include filename="$(find so101_description)/urdf/utils/materials.xacro"/>
@@ -26,5 +29,10 @@
   <!-- Control macros -->
   <xacro:so101_6dof_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)"
       arm_limits="${arm_limits}" gripper_limits="${gripper_limits}" extended_feedback="$(arg extended_feedback)"
-      robot_type="$(arg robot_type)" gripper_type="$(arg gripper_type)"/>
+      robot_type="$(arg robot_type)" gripper_type="$(arg gripper_type)" use_gazebo="$(arg use_gazebo)"/>
+  <xacro:if value="$(arg use_gazebo)">
+    <xacro:include filename="$(find so101_description)/urdf/gazebo/so101_gazebo.xacro"/>
+    <xacro:so101_gazebo prefix="$(arg prefix)" namespace="$(arg namespace)"
+        controllers_file="$(arg controllers_file)"/>
+  </xacro:if>
 </robot>
