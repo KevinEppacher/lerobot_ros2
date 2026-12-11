@@ -6,9 +6,7 @@
   <description>Generic ros2_control hardware interface for LeRobot implementations.</description>
   <maintainer email="kevin-eppacher@hotmail.de">Kevin Eppacher</maintainer>
   <license>Apache-2.0</license>
-
   <buildtool_depend>ament_cmake</buildtool_depend>
-
   <depend>diagnostic_msgs</depend>
   <depend>diagnostic_updater</depend>
   <depend>hardware_interface</depend>
@@ -20,7 +18,6 @@
   <depend>rclcpp_lifecycle</depend>
   <depend>yaml-cpp</depend>
   <depend>std_srvs</depend>
-
   <export>
     <build_type>ament_cmake</build_type>
   </export>

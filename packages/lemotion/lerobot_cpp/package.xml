@@ -6,9 +6,7 @@
   <description>Generic manufacturer-independent LeRobot robot interface.</description>
   <maintainer email="kevin-eppacher@hotmail.de">Kevin Eppacher</maintainer>
   <license>Apache-2.0</license>
-
   <buildtool_depend>ament_cmake</buildtool_depend>
-
   <export>
     <build_type>ament_cmake</build_type>
   </export>

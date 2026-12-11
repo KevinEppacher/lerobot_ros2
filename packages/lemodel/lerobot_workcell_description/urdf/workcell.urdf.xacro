@@ -28,8 +28,7 @@
   <xacro:property name="gripper_limits" value="${xacro.load_yaml('$(find so101_description)/config/gripper/joint_limits.yaml')['follower']}"/>
   <xacro:so101_5dof limits="${arm_limits}" prefix="$(arg prefix)"/>
   <xacro:gripper limits="${gripper_limits}" prefix="$(arg prefix)" parent="tcp"/>
-  <xacro:so101_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)"
-      arm_limits="${arm_limits}" gripper_limits="${gripper_limits}" robot_type="$(arg robot_type)" gripper_type="follower"/>
+  <xacro:so101_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)" arm_limits="${arm_limits}" gripper_limits="${gripper_limits}" robot_type="$(arg robot_type)" gripper_type="follower"/>
   <!-- Table to robot -->
   <joint name="table_to_robot" type="fixed">
     <parent link="table_link"/>
