@@ -67,7 +67,7 @@ run_xmllint() {
     package_path="$(return_path "$package")" || return
 
     run_linter xmllint "$package" \
-        ament_xmllint "$package_path"
+        ament_xmllint "$package_path" --extensions xml urdf xacro
 }
 
 run_cpplint() {

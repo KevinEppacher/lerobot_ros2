@@ -1,9 +1,6 @@
 <?xml version="1.0"?>
 <library path="hiwonder_lerobot_cpp">
-  <class
-    name="hiwonder_lerobot_cpp/Robot"
-    type="hiwonder::LeRobot"
-    base_class_type="lerobot::Robot">
+  <class name="hiwonder_lerobot_cpp/Robot" type="hiwonder::LeRobot" base_class_type="lerobot::Robot">
     <description>
       HiWonder LeRobot implementation using the generic LeRobot robot interface.
     </description>
