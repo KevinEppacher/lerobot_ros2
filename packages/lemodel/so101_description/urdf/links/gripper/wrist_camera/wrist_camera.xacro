@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="wrist_camera" params="prefix:='' parent:='tcp' xyz:='0 0 0' rpy:='0 0 0' joint_name_prefix:=''">
+    <!-- Camera mount -->
+    <link name="${prefix}wrist_camera_mount_link">
+      <inertial>
+        <origin xyz="-0.0122246 -0.0107771 0.0255423" rpy="0 0 0"/>
+        <mass value="0.0135601"/>
+        <inertia ixx="6.24367e-06" ixy="-1.07571e-07" ixz="1.49518e-06" iyy="6.01139e-06" iyz="1.36021e-07" izz="2.55059e-06"/>
+      </inertial>
+      <visual>
+        <origin xyz="0.0184 0.0063 0" rpy="${pi / 2} ${pi / 2} 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/wrist_camera/so101_wrist_cam_mount.stl"/>
+        </geometry>
+        <material name="wrist_camera_mount_material">
+          <color rgba="0.917647 0.917647 0.917647 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0.0184 0.0063 0" rpy="${pi / 2} ${pi / 2} 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/wrist_camera/so101_wrist_cam_mount.stl"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${joint_name_prefix}wrist_camera_mount_joint" type="fixed">
+      <parent link="${prefix}${parent}"/>
+      <child link="${prefix}wrist_camera_mount_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <!-- Camera body -->
+    <link name="${prefix}wrist_camera_body_link">
+      <inertial>
+        <origin xyz="0.000361115 0.000666675 0.0038432" rpy="0 0 0"/>
+        <mass value="0.0080999"/>
+        <inertia ixx="9.67951e-07" ixy="-3.315e-08" ixz="2.3234e-08" iyy="9.46344e-07" iyz="4.2893e-08" izz="8.75955e-07"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/wrist_camera/uvc_innomaker_camera.stl"/>
+        </geometry>
+        <material name="wrist_camera_body_material">
+          <color rgba="0.168627 0.168627 0.168627 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://so101_description/meshes/visual/gripper/wrist_camera/uvc_innomaker_camera.stl"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${joint_name_prefix}wrist_camera_joint" type="fixed">
+      <parent link="${prefix}wrist_camera_mount_link"/>
+      <child link="${prefix}wrist_camera_body_link"/>
+      <origin xyz="-0.0197154 -0.0112 0.0493488" rpy="-2.00713 0 ${-pi / 2}"/>
+    </joint>
+    <!-- Camera reference frame (REP-103) -->
+    <link name="${prefix}wrist_camera_link"/>
+    <joint name="${joint_name_prefix}wrist_camera_frame_joint" type="fixed">
+      <parent link="${prefix}wrist_camera_body_link"/>
+      <child link="${prefix}wrist_camera_link"/>
+      <origin xyz="0 0 0.02555" rpy="${pi / 2} ${-pi / 2} 0"/>
+    </joint>
+    <!-- Camera optical frame (REP-103) -->
+    <link name="${prefix}wrist_camera_optical_frame"/>
+    <joint name="${joint_name_prefix}wrist_camera_optical_joint" type="fixed">
+      <parent link="${prefix}wrist_camera_link"/>
+      <child link="${prefix}wrist_camera_optical_frame"/>
+      <origin xyz="0 0 0" rpy="${-pi / 2} 0 ${-pi / 2}"/>
+    </joint>
+  </xacro:macro>
+</robot>

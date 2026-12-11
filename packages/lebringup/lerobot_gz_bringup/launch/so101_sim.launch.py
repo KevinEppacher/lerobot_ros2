@@ -120,6 +120,13 @@ def generate_launch_description():
         choices=["leader", "follower"],
         description="Robot role used for metadata, the default gripper, and RViz",
     )
+    use_wrist_camera_arg = DeclareLaunchArgument(
+        "use_wrist_camera",
+        default_value="true",
+        choices=["true", "false"],
+        description="Enable the wrist camera description for follower robots",
+    )
+
     gripper_type_arg = DeclareLaunchArgument(
         "gripper_type",
         default_value=robot_type,
@@ -183,6 +190,8 @@ def generate_launch_description():
                 link_prefix,
                 " robot_type:=",
                 robot_type,
+                " use_wrist_camera:=",
+                LaunchConfiguration("use_wrist_camera"),
                 " gripper_type:=",
                 gripper_type,
                 " ",
@@ -301,6 +310,7 @@ def generate_launch_description():
     ld.add_action(dof_arg)
     ld.add_action(robot_type_arg)
     ld.add_action(gripper_type_arg)
+    ld.add_action(use_wrist_camera_arg)
     ld.add_action(namespace_arg)
     ld.add_action(gui_arg)
     ld.add_action(rviz_arg)

@@ -14,7 +14,7 @@
         <geometry>
           <mesh filename="package://so101_description/meshes/visual/sts3215_03a_v1.stl"/>
         </geometry>
-      <material name="so101_metal"/>
+        <material name="so101_metal"/>
       </visual>
       <collision>
         <origin xyz="0.0327 1e-11 0.0461" rpy="-0 -4.012e-09 4.43e-10"/>

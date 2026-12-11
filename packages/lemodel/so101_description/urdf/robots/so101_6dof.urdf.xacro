@@ -11,28 +11,25 @@
   <xacro:arg name="use_gazebo" default="false"/>
   <xacro:arg name="namespace" default=""/>
   <xacro:arg name="controllers_file" default=""/>
+  <xacro:arg name="use_wrist_camera" default="true"/>
   <!-- Includes -->
   <xacro:include filename="$(find so101_description)/urdf/control/so101_6dof_ros2_control.xacro"/>
   <xacro:include filename="$(find so101_description)/urdf/utils/materials.xacro"/>
   <xacro:include filename="$(find so101_description)/urdf/links/gripper/$(arg gripper_type)/gripper_link.xacro"/>
   <xacro:include filename="so101_6dof_macro.xacro"/>
+  <xacro:include filename="$(find so101_description)/urdf/links/gripper/wrist_camera/wrist_camera.xacro"/>
   <xacro:property name="arm_limits" value="${xacro.load_yaml('$(find so101_description)/config/6dof/joint_limits.yaml')}"/>
   <xacro:property name="gripper_limits" value="${xacro.load_yaml('$(find so101_description)/config/gripper/joint_limits.yaml')['$(arg gripper_type)']}"/>
   <!-- Instantiate macros -->
   <xacro:so101_6dof limits="${arm_limits}" prefix="$(arg prefix)"/>
-  <xacro:gripper
-      limits="${gripper_limits}"
-      prefix="$(arg prefix)"
-      parent="tcp"
-      xyz="0 0 0"
-      rpy="0 0 0"/>
+  <xacro:gripper limits="${gripper_limits}" prefix="$(arg prefix)" parent="tcp" xyz="0 0 0" rpy="0 0 0"/>
+  <xacro:if value="${xacro.arg('robot_type') == 'follower' and xacro.arg('use_wrist_camera') == 'true'}">
+    <xacro:wrist_camera prefix="$(arg prefix)" xyz="-0.0088 -0.024 0.01315" rpy="${pi / 2} ${-pi / 2} 0"/>
+  </xacro:if>
   <!-- Control macros -->
-  <xacro:so101_6dof_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)"
-      arm_limits="${arm_limits}" gripper_limits="${gripper_limits}" extended_feedback="$(arg extended_feedback)"
-      robot_type="$(arg robot_type)" gripper_type="$(arg gripper_type)" use_gazebo="$(arg use_gazebo)"/>
+  <xacro:so101_6dof_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)" arm_limits="${arm_limits}" gripper_limits="${gripper_limits}" extended_feedback="$(arg extended_feedback)" robot_type="$(arg robot_type)" gripper_type="$(arg gripper_type)" use_gazebo="$(arg use_gazebo)"/>
   <xacro:if value="$(arg use_gazebo)">
     <xacro:include filename="$(find so101_description)/urdf/gazebo/so101_gazebo.xacro"/>
-    <xacro:so101_gazebo prefix="$(arg prefix)" namespace="$(arg namespace)"
-        controllers_file="$(arg controllers_file)"/>
+    <xacro:so101_gazebo prefix="$(arg prefix)" namespace="$(arg namespace)" controllers_file="$(arg controllers_file)"/>
   </xacro:if>
 </robot>

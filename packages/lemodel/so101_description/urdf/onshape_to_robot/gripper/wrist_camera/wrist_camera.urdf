@@ -1,0 +1,123 @@
+<?xml version="1.0"?>
+<!-- Generated using onshape-to-robot -->
+<!-- Onshape https://cad.onshape.com/documents/df54c2d0d5118dfe6b247a42/w/10fff0edb753715a22c52ae0/e/2413e2a76b2122014984371b -->
+<robot name="wrist_camera">
+  <!-- Link wrist_roll_follower_so101 -->
+  <link name="wrist_roll_follower_so101">
+    <inertial>
+      <origin xyz="-0.0141559 -0.000281352 0.0287606" rpy="0 0 0"/>
+      <mass value="0.0707836"/>
+      <inertia ixx="4.6014e-05" ixy="5.96058e-07" ixz="8.54429e-06" iyy="5.19281e-05" iyz="-1.40131e-07" izz="2.57033e-05"/>
+    </inertial>
+    <!-- Part wrist_roll_follower_so101 -->
+    <visual>
+      <origin xyz="0 0.000218214 -0.000949706" rpy="-0 0 0"/>
+      <geometry>
+        <mesh filename="package://assets/wrist_roll_follower_so101.stl"/>
+      </geometry>
+      <material name="wrist_roll_follower_so101_material">
+        <color rgba="0.964706 0.964706 0.952941 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0.000218214 -0.000949706" rpy="-0 0 0"/>
+      <geometry>
+        <mesh filename="package://assets/wrist_roll_follower_so101.stl"/>
+      </geometry>
+    </collision>
+  </link>
+  <!-- Link so101_wrist_cam_mount -->
+  <link name="so101_wrist_cam_mount">
+    <inertial>
+      <origin xyz="-0.0122246 -0.0107771 0.0255423" rpy="0 0 0"/>
+      <mass value="0.0135601"/>
+      <inertia ixx="6.24367e-06" ixy="-1.07571e-07" ixz="1.49518e-06" iyy="6.01139e-06" iyz="1.36021e-07" izz="2.55059e-06"/>
+    </inertial>
+    <!-- Part so101_wrist_cam_mount -->
+    <visual>
+      <origin xyz="0.0184 0.0063 0" rpy="1.5708 1.5708 0"/>
+      <geometry>
+        <mesh filename="package://assets/so101_wrist_cam_mount.stl"/>
+      </geometry>
+      <material name="so101_wrist_cam_mount_material">
+        <color rgba="0.917647 0.917647 0.917647 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0184 0.0063 0" rpy="1.5708 1.5708 0"/>
+      <geometry>
+        <mesh filename="package://assets/so101_wrist_cam_mount.stl"/>
+      </geometry>
+    </collision>
+  </link>
+  <!-- Link uvc_innomaker_camera -->
+  <link name="uvc_innomaker_camera">
+    <inertial>
+      <origin xyz="0.000361115 0.000666675 0.0038432" rpy="0 0 0"/>
+      <mass value="0.0080999"/>
+      <inertia ixx="9.67951e-07" ixy="-3.315e-08" ixz="2.3234e-08" iyy="9.46344e-07" iyz="4.2893e-08" izz="8.75955e-07"/>
+    </inertial>
+    <!-- Part uvc_innomaker_camera -->
+    <visual>
+      <origin xyz="0 -0 0" rpy="-0 -0 0"/>
+      <geometry>
+        <mesh filename="package://assets/uvc_innomaker_camera.stl"/>
+      </geometry>
+      <material name="uvc_innomaker_camera_material">
+        <color rgba="0.168627 0.168627 0.168627 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 -0 0" rpy="-0 -0 0"/>
+      <geometry>
+        <mesh filename="package://assets/uvc_innomaker_camera.stl"/>
+      </geometry>
+    </collision>
+  </link>
+  <!-- Frame camera_link (dummy link + fixed joint) -->
+  <link name="camera_link">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1e-9"/>
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
+    </inertial>
+  </link>
+  <joint name="camera_link_frame" type="fixed">
+    <origin xyz="0 0 0.02555" rpy="1.5708 -1.5708 0"/>
+    <parent link="uvc_innomaker_camera"/>
+    <child link="camera_link"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <!-- Frame camera_link_optical (dummy link + fixed joint) -->
+  <link name="camera_link_optical">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1e-9"/>
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
+    </inertial>
+  </link>
+  <joint name="camera_link_optical_frame" type="fixed">
+    <origin xyz="0 0 0.02555" rpy="-0 -0 0"/>
+    <parent link="uvc_innomaker_camera"/>
+    <child link="camera_link_optical"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <!-- Joint from so101_wrist_cam_mount to uvc_innomaker_camera -->
+  <joint name="camera_joint" type="fixed">
+    <origin xyz="-0.0197154 -0.0112 0.0493488" rpy="-2.00713 0 -1.5708"/>
+    <parent link="so101_wrist_cam_mount"/>
+    <child link="uvc_innomaker_camera"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="10" velocity="10"/>
+  </joint>
+  <!-- Joint from wrist_roll_follower_so101 to so101_wrist_cam_mount -->
+  <joint name="camera_mount_joint" type="fixed">
+    <origin xyz="-0.0088 -0.024 0.01315" rpy="1.5708 -1.5708 0"/>
+    <parent link="wrist_roll_follower_so101"/>
+    <child link="so101_wrist_cam_mount"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="10" velocity="10"/>
+  </joint>
+</robot>
