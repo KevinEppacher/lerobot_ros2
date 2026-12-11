@@ -20,7 +20,6 @@
     <xacro:so101_6dof_link_5 prefix="${prefix}"/>
     <xacro:so101_6dof_link_6 prefix="${prefix}"/>
     <!-- Joints -->
-    <xacro:so101_6dof_joints limits="${limits}" prefix="${prefix}"
-        joint_name_prefix="${joint_name_prefix}"/>
+    <xacro:so101_6dof_joints limits="${limits}" prefix="${prefix}" joint_name_prefix="${joint_name_prefix}"/>
   </xacro:macro>
 </robot>

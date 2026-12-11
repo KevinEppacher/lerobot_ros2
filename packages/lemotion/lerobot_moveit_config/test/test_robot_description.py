@@ -1,5 +1,6 @@
 """Check the installed SO-101 robot descriptions and MoveIt semantics."""
 
+import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -75,6 +76,58 @@ def check_meshes(robot):
         assert (package_share(package) / relative_path).is_file(), filename
 
 
+def _check_wrist_camera(robot, prefix, joint_prefix, present):
+    connections = {
+        "wrist_camera_mount_joint": ("tcp", "wrist_camera_mount_link"),
+        "wrist_camera_joint": ("wrist_camera_mount_link", "wrist_camera_body_link"),
+        "wrist_camera_frame_joint": ("wrist_camera_body_link", "wrist_camera_link"),
+        "wrist_camera_optical_joint": ("wrist_camera_link", "wrist_camera_optical_frame"),
+    }
+    links = named_elements(robot, "link")
+    joints = named_elements(robot, "joint")
+    assert {name for name in links if "wrist_camera" in name} == (
+        {prefix + child for _, child in connections.values()} if present else set()
+    )
+    assert {name for name in joints if "wrist_camera" in name} == (
+        {joint_prefix + name for name in connections} if present else set()
+    )
+    if not present:
+        return
+
+    for name, (parent, child) in connections.items():
+        joint = joints[joint_prefix + name]
+        assert joint.get("type") == "fixed"
+        assert joint.find("parent").get("link") == prefix + parent
+        assert joint.find("child").get("link") == prefix + child
+
+    optical = joints[joint_prefix + "wrist_camera_optical_joint"].find("origin")
+    assert list(map(float, optical.get("xyz").split())) == [0, 0, 0]
+    # Optical x points right, y down, and z forward relative to the camera link.
+    assert list(map(float, optical.get("rpy").split())) == pytest.approx(
+        [-math.pi / 2, 0, -math.pi / 2]
+    )
+
+
+@pytest.mark.parametrize("dof", [5, 6])
+@pytest.mark.parametrize("robot_type", ["follower", "leader"])
+@pytest.mark.parametrize("use_wrist_camera", ["true", "false"])
+@pytest.mark.parametrize("use_gazebo", ["true", "false"])
+def test_wrist_camera(dof, robot_type, use_wrist_camera, use_gazebo):
+    """Check optional camera frames without adding control interfaces."""
+    description = package_share("so101_description")
+    robot = expand(
+        description / f"urdf/robots/so101_{dof}dof.urdf.xacro",
+        prefix="test_",
+        robot_type=robot_type,
+        use_wrist_camera=use_wrist_camera,
+        use_gazebo=use_gazebo,
+        controllers_file="/config/controllers.yaml",
+    )
+    _check_wrist_camera(robot, "test_", "", robot_type == "follower" and use_wrist_camera == "true")
+    check_joint_limits(robot, dof, "follower", "test_", use_gazebo=use_gazebo == "true")
+    check_meshes(robot)
+
+
 @pytest.mark.parametrize("dof", [5, 6])
 @pytest.mark.parametrize("gripper_type", ["follower", "leader", "compliant"])
 @pytest.mark.parametrize("prefix", ["", "test_"])
@@ -105,7 +158,6 @@ def test_arm_and_gripper(dof, gripper_type, prefix, extended_feedback):
     for exclusion in exclusions:
         assert exclusion.attrib["link1"] in links
         assert exclusion.attrib["link2"] in links
-
 
 
 @pytest.mark.parametrize("dof", [5, 6])
@@ -149,17 +201,20 @@ def test_combined_arms(tmp_path):
     urdf = description / "urdf"
     config = description / "config"
     composition = tmp_path / "combined.urdf.xacro"
-    composition.write_text(f'''<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="combined">
+    composition.write_text(f"""<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="combined">
   <xacro:include filename="{urdf}/robots/so101_5dof_macro.xacro"/>
   <xacro:include filename="{urdf}/robots/so101_6dof_macro.xacro"/>
   <xacro:include filename="{urdf}/control/so101_5dof_ros2_control.xacro"/>
   <xacro:include filename="{urdf}/control/so101_6dof_ros2_control.xacro"/>
   <xacro:include filename="{urdf}/utils/materials.xacro"/>
+  <xacro:include filename="{urdf}/links/gripper/wrist_camera/wrist_camera.xacro"/>
   <xacro:include filename="{urdf}/links/gripper/leader/gripper_link.xacro" ns="leader"/>
-  <xacro:include filename="{urdf}/links/gripper/compliant/gripper_link.xacro" ns="compliant"/>
+  <xacro:include filename="{urdf}/links/gripper/compliant/gripper_link.xacro"
+      ns="compliant"/>
   <xacro:property name="limits_5" value="${{xacro.load_yaml('{config}/5dof/joint_limits.yaml')}}"/>
   <xacro:property name="limits_6" value="${{xacro.load_yaml('{config}/6dof/joint_limits.yaml')}}"/>
-  <xacro:property name="grippers" value="${{xacro.load_yaml('{config}/gripper/joint_limits.yaml')}}"/>
+  <xacro:property name="grippers"
+      value="${{xacro.load_yaml('{config}/gripper/joint_limits.yaml')}}"/>
   <link name="world"/>
   <xacro:macro name="mount" params="prefix">
     <joint name="${{prefix}}mount" type="fixed">
@@ -168,6 +223,7 @@ def test_combined_arms(tmp_path):
     </joint>
   </xacro:macro>
   <xacro:mount prefix="five_"/>
+  <xacro:wrist_camera prefix="five_" joint_name_prefix="camera_"/>
   <xacro:mount prefix="six_"/>
   <xacro:so101_5dof prefix="five_" joint_name_prefix="five_" limits="${{limits_5}}"/>
   <xacro:so101_6dof prefix="six_" joint_name_prefix="six_" limits="${{limits_6}}"/>
@@ -183,10 +239,11 @@ def test_combined_arms(tmp_path):
       arm_limits="${{limits_6}}" gripper_limits="${{grippers.compliant}}"
       robot_plugin="hiwonder_lerobot_cpp/Robot"
       calibration_file="{config}/6dof/follower_example_calibration.yaml"/>
-</robot>''')
+</robot>""")
     robot = expand(composition)
     links = named_elements(robot, "link")
     joints = named_elements(robot, "joint")
+    _check_wrist_camera(robot, "five_", "camera_", True)
     assert "five_link_6" not in links
     for dof, prefix, gripper in [(5, "five_", "leader"), (6, "six_", "compliant")]:
         assert (

@@ -47,6 +47,13 @@ def generate_launch_description():
         description="Robot degrees of freedom",
     )
 
+    use_wrist_camera_arg = DeclareLaunchArgument(
+        "use_wrist_camera",
+        default_value="true",
+        choices=["true", "false"],
+        description="Enable the wrist camera description for follower robots",
+    )
+
     gripper_type_arg = DeclareLaunchArgument(
         "gripper_type",
         default_value=LaunchConfiguration("robot_type"),
@@ -79,8 +86,12 @@ def generate_launch_description():
                 " prefix:=",
                 robot_type,
                 "_",
+                " use_wrist_camera:=",
+                LaunchConfiguration("use_wrist_camera"),
                 " gripper_type:=",
                 gripper_type,
+                " robot_type:=",
+                robot_type,
             ]
         ),
         value_type=str,
@@ -145,6 +156,7 @@ def generate_launch_description():
     ld.add_action(robot_type_arg)
     ld.add_action(dof_arg)
     ld.add_action(gripper_type_arg)
+    ld.add_action(use_wrist_camera_arg)
     ld.add_action(OpaqueFunction(function=_quote_urdf_path, args=[path_to_urdf]))
     ld.add_action(joint_state_publisher_gui)
     ld.add_action(joint_state_publisher_node)

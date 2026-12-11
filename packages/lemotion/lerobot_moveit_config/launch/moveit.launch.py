@@ -17,6 +17,8 @@ def launch_setup(context):
     dof = LaunchConfiguration("dof").perform(context)
     namespace = LaunchConfiguration("namespace").perform(context)
     gripper_type = LaunchConfiguration("gripper_type").perform(context)
+    robot_type = LaunchConfiguration("robot_type").perform(context)
+    use_wrist_camera = LaunchConfiguration("use_wrist_camera").perform(context)
 
     if not namespace or "/" in namespace:
         raise ValueError("namespace must be a non-empty ROS namespace segment")
@@ -29,6 +31,8 @@ def launch_setup(context):
     mappings = {
         "prefix": prefix,
         "gripper_type": gripper_type,
+        "robot_type": robot_type,
+        "use_wrist_camera": use_wrist_camera,
     }
 
     config = (
@@ -168,6 +172,14 @@ def generate_launch_description():
             default_value=LaunchConfiguration("robot_type"),
             choices=["leader", "follower", "compliant"],
             description="Gripper type; defaults to the robot type",
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            "use_wrist_camera",
+            default_value="true",
+            choices=["true", "false"],
+            description="Enable the wrist camera description for follower robots",
         )
     )
     ld.add_action(

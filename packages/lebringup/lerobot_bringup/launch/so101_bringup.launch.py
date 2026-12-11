@@ -27,6 +27,8 @@ def _prepare_robot_description(context, xacro_file):
     calibration_path = LaunchConfiguration("calibration_path").perform(context)
     robot_type = LaunchConfiguration("robot_type").perform(context)
     gripper_type = LaunchConfiguration("gripper_type").perform(context)
+    use_wrist_camera = LaunchConfiguration("use_wrist_camera").perform(context)
+
     arguments = [
         "xacro",
         xacro_file.perform(context),
@@ -35,6 +37,7 @@ def _prepare_robot_description(context, xacro_file):
         f"prefix:={link_prefix}",
         f"robot_type:={robot_type}",
         f"gripper_type:={gripper_type}",
+        f"use_wrist_camera:={use_wrist_camera}",
         "robot_plugin:=hiwonder_lerobot_cpp/Robot",
     ]
     return [
@@ -151,6 +154,13 @@ def generate_launch_description():
         ),
     )
 
+    use_wrist_camera_arg = DeclareLaunchArgument(
+        "use_wrist_camera",
+        default_value="true",
+        choices=["true", "false"],
+        description="Enable the wrist camera description for follower robots",
+    )
+
     gui = LaunchConfiguration("gui")
     namespace = LaunchConfiguration("so101_namespace")
 
@@ -259,6 +269,7 @@ def generate_launch_description():
     ld.add_action(robot_type_arg)
     ld.add_action(gripper_type_arg)
     ld.add_action(dof_arg)
+    ld.add_action(use_wrist_camera_arg)
     ld.add_action(port_arg)
     ld.add_action(calibration_path_argument)
     ld.add_action(gui_arg)
