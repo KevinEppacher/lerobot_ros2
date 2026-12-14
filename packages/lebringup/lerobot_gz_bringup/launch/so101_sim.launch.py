@@ -20,6 +20,7 @@ from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.logging import get_logger
 from launch.substitutions import (
+    AndSubstitution,
     Command,
     EqualsSubstitution,
     IfElseSubstitution,
@@ -235,6 +236,25 @@ def generate_launch_description():
         output="screen",
     )
 
+    camera_topic = PathJoinSubstitution(["/", namespace, "wrist_camera"])
+    wrist_camera_bridge = Node(
+        package="ros_gz_bridge",
+        executable="parameter_bridge",
+        name="wrist_camera_bridge",
+        namespace=namespace,
+        condition=IfCondition(
+            AndSubstitution(
+                EqualsSubstitution(robot_type, "follower"),
+                LaunchConfiguration("use_wrist_camera"),
+            )
+        ),
+        arguments=[
+            [camera_topic, "/image_raw@sensor_msgs/msg/Image[gz.msgs.Image"],
+            [camera_topic, "/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo"],
+        ],
+        output="screen",
+    )
+
     joint_state_broadcaster = Node(
         package="controller_manager",
         executable="spawner",
@@ -326,6 +346,7 @@ def generate_launch_description():
     ld.add_action(position_handler)
     ld.add_action(gazebo)
     ld.add_action(gazebo_bridge)
+    ld.add_action(wrist_camera_bridge)
     ld.add_action(robot_state_publisher)
     ld.add_action(spawn_robot)
     ld.add_action(rviz)

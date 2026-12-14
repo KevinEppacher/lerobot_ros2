@@ -118,12 +118,24 @@ def test_wrist_camera(dof, robot_type, use_wrist_camera, use_gazebo):
     robot = expand(
         description / f"urdf/robots/so101_{dof}dof.urdf.xacro",
         prefix="test_",
+        namespace="/lab/sim",
         robot_type=robot_type,
         use_wrist_camera=use_wrist_camera,
         use_gazebo=use_gazebo,
         controllers_file="/config/controllers.yaml",
     )
-    _check_wrist_camera(robot, "test_", "", robot_type == "follower" and use_wrist_camera == "true")
+    camera_present = robot_type == "follower" and use_wrist_camera == "true"
+    _check_wrist_camera(robot, "test_", "", camera_present)
+    sensors = robot.findall("gazebo/sensor")
+    if camera_present and use_gazebo == "true":
+        sensor, = sensors
+        assert sensor.attrib == {"name": "wrist_camera", "type": "camera"}
+        assert robot.find("gazebo[sensor]").get("reference") == "test_wrist_camera_link"
+        assert sensor.findtext("gz_frame_id") == "test_wrist_camera_optical_frame"
+        assert sensor.findtext("topic") == "/lab/sim/wrist_camera/image_raw"
+        assert sensor.findtext("camera/camera_info_topic") == "/lab/sim/wrist_camera/camera_info"
+    else:
+        assert not sensors
     check_joint_limits(robot, dof, "follower", "test_", use_gazebo=use_gazebo == "true")
     check_meshes(robot)
 
