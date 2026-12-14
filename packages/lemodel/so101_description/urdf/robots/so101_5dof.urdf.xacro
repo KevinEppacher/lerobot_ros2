@@ -25,6 +25,11 @@
   <xacro:gripper limits="${gripper_limits}" prefix="$(arg prefix)" parent="tcp" xyz="0 0 0" rpy="0 0 0"/>
   <xacro:if value="${xacro.arg('robot_type') == 'follower' and xacro.arg('use_wrist_camera') == 'true'}">
     <xacro:wrist_camera prefix="$(arg prefix)" xyz="-0.0088 -0.024 0.01315" rpy="${pi / 2} ${-pi / 2} 0"/>
+    <xacro:if value="$(arg use_gazebo)">
+      <xacro:include filename="$(find so101_description)/urdf/gazebo/camera_sensor.xacro"/>
+      <xacro:property name="ns" value="${xacro.arg('namespace').strip('/')}"/>
+      <xacro:camera_sensor name="wrist_camera" parent="$(arg prefix)wrist_camera_link" optical_frame="$(arg prefix)wrist_camera_optical_frame" topic="${'/' + ns + '/wrist_camera' if ns else '/wrist_camera'}" width="1280" height="720" horizontal_fov="${pi / 2}" update_rate="30" near_clip="0.01" far_clip="10.0"/>
+    </xacro:if>
   </xacro:if>
   <!-- Control macros -->
   <xacro:so101_ros2_control port="$(arg port)" calibration_file="$(arg calibration_file)" prefix="$(arg prefix)" robot_plugin="$(arg robot_plugin)" arm_limits="${arm_limits}" gripper_limits="${gripper_limits}" extended_feedback="$(arg extended_feedback)" robot_type="$(arg robot_type)" gripper_type="$(arg gripper_type)" use_gazebo="$(arg use_gazebo)"/>

@@ -67,3 +67,18 @@ gz service -s /world/empty/control --reqtype gz.msgs.WorldControl \
 ```
 
 This bringup is for one simulated arm and uses the global `/clock` topic.
+
+## Wrist camera
+
+Simulated follower robots include an RGB wrist camera by default.
+
+| Topic | Message type |
+| --- | --- |
+| `/<namespace>/wrist_camera/image_raw` | `sensor_msgs/msg/Image` |
+| `/<namespace>/wrist_camera/camera_info` | `sensor_msgs/msg/CameraInfo` |
+
+Disable the camera with `use_wrist_camera:=false`.
+
+The camera is configured with a resolution of 1280 × 720,
+a horizontal field of view of 90 degrees, and an update
+rate of 30 Hz in simulation time.
