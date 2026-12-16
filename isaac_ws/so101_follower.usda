@@ -7,8 +7,8 @@
                 double radius = 5
             }
             dictionary Perspective = {
-                double3 position = (0.6879032597911964, -0.16728603516799717, 0.2384357161727612)
-                double3 target = (-0.0977659524849902, -0.03392232297178341, 0.045626048979265504)
+                double3 position = (0.6667499533970213, 0.21617534134952404, 0.2384357161727612)
+                double3 target = (-0.02686582269616944, -0.1962149915725666, 0.09328432251857297)
             }
             dictionary Right = {
                 double3 position = (0, -5, 0)
@@ -21,6 +21,7 @@
             string boundCamera = "/OmniverseKit_Persp"
         }
         dictionary omni_layer = {
+            string authoring_layer = "./so101_follower.usda"
             dictionary locked = {
             }
             dictionary muteness = {
@@ -295,9 +296,9 @@ over "OmniverseKit_Persp" (
     float focalLength = 18.147562
     float focusDistance = 400
     custom uniform vector3d omni:kit:centerOfInterest = (0, 0, -0.8199009443906651)
-    float3 xformOp:rotateXYZ = (76.39882, 1.9083329e-14, 80.366135)
+    float3 xformOp:rotateXYZ = (79.80288, 1.5902774e-14, 120.733665)
     float3 xformOp:scale = (1, 1, 1)
-    double3 xformOp:translate = (0.6879032597911964, -0.16728603516799717, 0.2384357161727612)
+    double3 xformOp:translate = (0.6667499533970213, 0.21617534134952404, 0.2384357161727612)
     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
 }
 
@@ -309,7 +310,70 @@ def PhysicsScene "PhysicsScene" (
 
 def "Graph"
 {
-    def OmniGraph "ROS_JointStates"
+    def OmniGraph "clock"
+    {
+        token evaluationMode = "Automatic"
+        token evaluator:type = "execution"
+        token fabricCacheBacking = "Shared"
+        int2 fileFormatVersion = (1, 9)
+        token pipelineStage = "pipelineStageSimulation"
+
+        def OmniGraphNode "ros2_publish_clock" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            custom uint64 inputs:context
+            custom uint inputs:execIn (
+                customData = {
+                    bool isExecution = 1
+                }
+            )
+            prepend uint inputs:execIn.connect = </Graph/clock/OnPlaybackTick.outputs:tick>
+            custom string inputs:nodeNamespace
+            custom string inputs:qosProfile
+            custom uint64 inputs:queueSize
+            custom double inputs:timeStamp
+            prepend double inputs:timeStamp.connect = </Graph/clock/isaac_read_simulation_time.outputs:simulationTime>
+            custom string inputs:topicName
+            token node:type = "isaacsim.ros2.bridge.ROS2PublishClock"
+            int node:typeVersion = 1
+            uniform token ui:nodegraph:node:expansionState = "open"
+            uniform float2 ui:nodegraph:node:pos = (-250.28, 5.854612)
+        }
+
+        def OmniGraphNode "isaac_read_simulation_time" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            custom uint64 inputs:referenceTimeDenominator
+            custom int64 inputs:referenceTimeNumerator
+            custom bool inputs:resetOnStop
+            token node:type = "isaacsim.core.nodes.IsaacReadSimulationTime"
+            int node:typeVersion = 1
+            custom double outputs:simulationTime
+            uniform token ui:nodegraph:node:expansionState = "open"
+            uniform float2 ui:nodegraph:node:pos = (-647.8384, 113.334)
+        }
+
+        def OmniGraphNode "OnPlaybackTick" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            token node:type = "omni.graph.action.OnPlaybackTick"
+            int node:typeVersion = 2
+            custom double outputs:deltaSeconds
+            custom double outputs:frame
+            custom uint outputs:tick (
+                customData = {
+                    bool isExecution = 1
+                }
+            )
+            custom double outputs:time
+            uniform float2 ui:nodegraph:node:pos = (-624.66943, -77.07609)
+        }
+    }
+
+    def OmniGraph "joint_states"
     {
         token evaluationMode = "Automatic"
         token evaluator:type = "execution"
@@ -357,7 +421,7 @@ def "Graph"
                     bool isExecution = 1
                 }
             )
-            prepend uint inputs:execIn.connect = </Graph/ROS_JointStates/OnPlaybackTick.outputs:tick>
+            prepend uint inputs:execIn.connect = </Graph/joint_states/OnPlaybackTick.outputs:tick>
             custom rel inputs:prim = </World/so101_6dof/Geometry/base_link> (
                 customData = {
                     dictionary omni = {
@@ -386,30 +450,30 @@ def "Graph"
         def OmniGraphNode "PublisherJointState"
         {
             custom uint64 inputs:context
-            prepend uint64 inputs:context.connect = </Graph/ROS_JointStates/Context.outputs:context>
+            prepend uint64 inputs:context.connect = </Graph/joint_states/Context.outputs:context>
             custom uint inputs:execIn (
                 customData = {
                     bool isExecution = 1
                 }
             )
-            prepend uint inputs:execIn.connect = </Graph/ROS_JointStates/ReadJointState.outputs:execOut>
+            prepend uint inputs:execIn.connect = </Graph/joint_states/ReadJointState.outputs:execOut>
             custom uchar[] inputs:jointDofTypes
-            prepend uchar[] inputs:jointDofTypes.connect = </Graph/ROS_JointStates/ReadJointState.outputs:jointDofTypes>
+            prepend uchar[] inputs:jointDofTypes.connect = </Graph/joint_states/ReadJointState.outputs:jointDofTypes>
             custom double[] inputs:jointEfforts
-            prepend double[] inputs:jointEfforts.connect = </Graph/ROS_JointStates/ReadJointState.outputs:jointEfforts>
+            prepend double[] inputs:jointEfforts.connect = </Graph/joint_states/ReadJointState.outputs:jointEfforts>
             custom token[] inputs:jointNames
-            prepend token[] inputs:jointNames.connect = </Graph/ROS_JointStates/ReadJointState.outputs:jointNames>
+            prepend token[] inputs:jointNames.connect = </Graph/joint_states/ReadJointState.outputs:jointNames>
             custom double[] inputs:jointPositions
-            prepend double[] inputs:jointPositions.connect = </Graph/ROS_JointStates/ReadJointState.outputs:jointPositions>
+            prepend double[] inputs:jointPositions.connect = </Graph/joint_states/ReadJointState.outputs:jointPositions>
             custom double[] inputs:jointVelocities
-            prepend double[] inputs:jointVelocities.connect = </Graph/ROS_JointStates/ReadJointState.outputs:jointVelocities>
+            prepend double[] inputs:jointVelocities.connect = </Graph/joint_states/ReadJointState.outputs:jointVelocities>
             custom string inputs:nodeNamespace = "follower"
             custom string inputs:qosProfile
             custom uint64 inputs:queueSize
             custom float inputs:sensorTime
-            prepend float inputs:sensorTime.connect = </Graph/ROS_JointStates/ReadJointState.outputs:sensorTime>
+            prepend float inputs:sensorTime.connect = </Graph/joint_states/ReadJointState.outputs:sensorTime>
             custom float inputs:stageMetersPerUnit
-            prepend float inputs:stageMetersPerUnit.connect = </Graph/ROS_JointStates/ReadJointState.outputs:stageMetersPerUnit>
+            prepend float inputs:stageMetersPerUnit.connect = </Graph/joint_states/ReadJointState.outputs:stageMetersPerUnit>
             custom rel inputs:targetPrim (
                 customData = {
                     dictionary omni = {
@@ -420,8 +484,8 @@ def "Graph"
                 }
             )
             custom double inputs:timeStamp
-            prepend double inputs:timeStamp.connect = </Graph/ROS_JointStates/ReadSimTime.outputs:simulationTime>
-            custom string inputs:topicName = "/joint_states"
+            prepend double inputs:timeStamp.connect = </Graph/joint_states/ReadSimTime.outputs:simulationTime>
+            custom string inputs:topicName = "/sim/joint_states"
             token node:type = "isaacsim.ros2.bridge.ROS2PublishJointState"
             int node:typeVersion = 1
         }
@@ -429,17 +493,17 @@ def "Graph"
         def OmniGraphNode "SubscriberJointState"
         {
             custom uint64 inputs:context
-            prepend uint64 inputs:context.connect = </Graph/ROS_JointStates/Context.outputs:context>
+            prepend uint64 inputs:context.connect = </Graph/joint_states/Context.outputs:context>
             custom uint inputs:execIn (
                 customData = {
                     bool isExecution = 1
                 }
             )
-            prepend uint inputs:execIn.connect = </Graph/ROS_JointStates/OnPlaybackTick.outputs:tick>
+            prepend uint inputs:execIn.connect = </Graph/joint_states/OnPlaybackTick.outputs:tick>
             custom string inputs:nodeNamespace = "follower"
             custom string inputs:qosProfile
             custom uint64 inputs:queueSize
-            custom string inputs:topicName = "/joint_command"
+            custom string inputs:topicName = "/sim/joint_command"
             token node:type = "isaacsim.ros2.bridge.ROS2SubscribeJointState"
             int node:typeVersion = 2
             custom double[] outputs:effortCommand
@@ -457,18 +521,18 @@ def "Graph"
         def OmniGraphNode "ArticulationController"
         {
             custom double[] inputs:effortCommand
-            prepend double[] inputs:effortCommand.connect = </Graph/ROS_JointStates/SubscriberJointState.outputs:effortCommand>
+            prepend double[] inputs:effortCommand.connect = </Graph/joint_states/SubscriberJointState.outputs:effortCommand>
             custom uint inputs:execIn (
                 customData = {
                     bool isExecution = 1
                 }
             )
-            prepend uint inputs:execIn.connect = </Graph/ROS_JointStates/OnPlaybackTick.outputs:tick>
+            prepend uint inputs:execIn.connect = </Graph/joint_states/OnPlaybackTick.outputs:tick>
             custom int[] inputs:jointIndices
             custom token[] inputs:jointNames
-            prepend token[] inputs:jointNames.connect = </Graph/ROS_JointStates/SubscriberJointState.outputs:jointNames>
+            prepend token[] inputs:jointNames.connect = </Graph/joint_states/SubscriberJointState.outputs:jointNames>
             custom double[] inputs:positionCommand
-            prepend double[] inputs:positionCommand.connect = </Graph/ROS_JointStates/SubscriberJointState.outputs:positionCommand>
+            prepend double[] inputs:positionCommand.connect = </Graph/joint_states/SubscriberJointState.outputs:positionCommand>
             custom string inputs:robotPath
             custom rel inputs:targetPrim = </World/so101_6dof/Geometry/base_link> (
                 customData = {
@@ -480,72 +544,9 @@ def "Graph"
                 }
             )
             custom double[] inputs:velocityCommand
-            prepend double[] inputs:velocityCommand.connect = </Graph/ROS_JointStates/SubscriberJointState.outputs:velocityCommand>
+            prepend double[] inputs:velocityCommand.connect = </Graph/joint_states/SubscriberJointState.outputs:velocityCommand>
             token node:type = "isaacsim.core.nodes.IsaacArticulationController"
             int node:typeVersion = 1
-        }
-    }
-
-    def OmniGraph "ActionGraph"
-    {
-        token evaluationMode = "Automatic"
-        token evaluator:type = "execution"
-        token fabricCacheBacking = "Shared"
-        int2 fileFormatVersion = (1, 9)
-        token pipelineStage = "pipelineStageSimulation"
-
-        def OmniGraphNode "ros2_publish_clock" (
-            prepend apiSchemas = ["NodeGraphNodeAPI"]
-        )
-        {
-            custom uint64 inputs:context
-            custom uint inputs:execIn (
-                customData = {
-                    bool isExecution = 1
-                }
-            )
-            prepend uint inputs:execIn.connect = </Graph/ActionGraph/OnPlaybackTick.outputs:tick>
-            custom string inputs:nodeNamespace
-            custom string inputs:qosProfile
-            custom uint64 inputs:queueSize
-            custom double inputs:timeStamp
-            prepend double inputs:timeStamp.connect = </Graph/ActionGraph/isaac_read_simulation_time.outputs:simulationTime>
-            custom string inputs:topicName
-            token node:type = "isaacsim.ros2.bridge.ROS2PublishClock"
-            int node:typeVersion = 1
-            uniform token ui:nodegraph:node:expansionState = "open"
-            uniform float2 ui:nodegraph:node:pos = (-250.28, 5.854612)
-        }
-
-        def OmniGraphNode "isaac_read_simulation_time" (
-            prepend apiSchemas = ["NodeGraphNodeAPI"]
-        )
-        {
-            custom uint64 inputs:referenceTimeDenominator
-            custom int64 inputs:referenceTimeNumerator
-            custom bool inputs:resetOnStop
-            token node:type = "isaacsim.core.nodes.IsaacReadSimulationTime"
-            int node:typeVersion = 1
-            custom double outputs:simulationTime
-            uniform token ui:nodegraph:node:expansionState = "open"
-            uniform float2 ui:nodegraph:node:pos = (-647.8384, 113.334)
-        }
-
-        def OmniGraphNode "OnPlaybackTick" (
-            prepend apiSchemas = ["NodeGraphNodeAPI"]
-        )
-        {
-            token node:type = "omni.graph.action.OnPlaybackTick"
-            int node:typeVersion = 2
-            custom double outputs:deltaSeconds
-            custom double outputs:frame
-            custom uint outputs:tick (
-                customData = {
-                    bool isExecution = 1
-                }
-            )
-            custom double outputs:time
-            uniform float2 ui:nodegraph:node:pos = (-624.66943, -77.07609)
         }
     }
 }
