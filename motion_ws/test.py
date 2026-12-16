@@ -22,7 +22,7 @@ robot_description = xacro.process_file(
     mappings={
         "robot_type": "follower",
         "gripper_type": "follower",
-        "use_gazebo": "false",
+        "backend": "isaac",
         "use_wrist_camera": "true",
     },
 )

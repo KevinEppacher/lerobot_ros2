@@ -1,13 +1,16 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:include filename="position_joint_interface.xacro"/>
-  <xacro:macro name="so101_ros2_control" params="port calibration_file prefix robot_plugin arm_limits gripper_limits joint_prefix:='' joint_name_prefix:='' extended_feedback:=true robot_type:='' gripper_type:='' use_gazebo:=false">
+  <xacro:macro name="so101_ros2_control" params="port calibration_file prefix robot_plugin arm_limits gripper_limits joint_prefix:='' joint_name_prefix:='' extended_feedback:=true robot_type:='' gripper_type:='' backend:=hardware namespace:=''">
     <ros2_control name="${prefix}so101" type="system">
       <hardware>
-        <xacro:if value="${use_gazebo}">
+        <xacro:if value="${backend == 'gazebo'}">
           <plugin>gz_ros2_control/GazeboSimSystem</plugin>
         </xacro:if>
-        <xacro:unless value="${use_gazebo}">
+        <xacro:if value="${backend == 'isaac'}">
+          <xacro:isaac_hardware namespace="${namespace}"/>
+        </xacro:if>
+        <xacro:if value="${backend == 'hardware'}">
           <plugin>lerobot_ros2_control/LeRobotSystemHardware</plugin>
           <param name="robot_plugin">${robot_plugin}</param>
           <param name="robot_model">so101</param>
@@ -24,14 +27,14 @@
           <xacro:if value="${joint_prefix != '' or joint_name_prefix != ''}">
             <param name="joint_prefix">${joint_prefix or joint_name_prefix}</param>
           </xacro:if>
-        </xacro:unless>
+        </xacro:if>
       </hardware>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_1" limits="${arm_limits['joint_1']}" extended_feedback="${extended_feedback}" use_gazebo="${use_gazebo}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_2" limits="${arm_limits['joint_2']}" extended_feedback="${extended_feedback}" use_gazebo="${use_gazebo}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_3" limits="${arm_limits['joint_3']}" extended_feedback="${extended_feedback}" use_gazebo="${use_gazebo}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_4" limits="${arm_limits['joint_4']}" extended_feedback="${extended_feedback}" use_gazebo="${use_gazebo}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}joint_5" limits="${arm_limits['joint_5']}" extended_feedback="${extended_feedback}" use_gazebo="${use_gazebo}"/>
-      <xacro:position_joint_interface name="${joint_name_prefix}gripper" limits="${gripper_limits}" extended_feedback="${extended_feedback}" use_gazebo="${use_gazebo}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_1" limits="${arm_limits['joint_1']}" extended_feedback="${extended_feedback}" backend="${backend}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_2" limits="${arm_limits['joint_2']}" extended_feedback="${extended_feedback}" backend="${backend}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_3" limits="${arm_limits['joint_3']}" extended_feedback="${extended_feedback}" backend="${backend}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_4" limits="${arm_limits['joint_4']}" extended_feedback="${extended_feedback}" backend="${backend}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}joint_5" limits="${arm_limits['joint_5']}" extended_feedback="${extended_feedback}" backend="${backend}"/>
+      <xacro:position_joint_interface name="${joint_name_prefix}gripper" limits="${gripper_limits}" extended_feedback="${extended_feedback}" backend="${backend}"/>
     </ros2_control>
   </xacro:macro>
 </robot>
