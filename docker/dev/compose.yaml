@@ -1,5 +1,6 @@
 x-ros-environment: &ros-environment
   RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+  ROS_DOMAIN_ID: "0"
 
 services:
   motion_container:
@@ -67,3 +68,30 @@ services:
       - ../../packages/lemodel:/workspace/src/lemodel
       - ./entrypoints:/workspace/entrypoints
     command: ["/bin/bash", "/workspace/entrypoints/foxglove.bash"]
+
+  isaac-sim:
+    image: nvcr.io/nvidia/isaac-sim:6.2.0
+    container_name: isaac-sim
+    entrypoint: /bin/bash
+    stdin_open: true
+    tty: true
+    network_mode: host
+    gpus: all
+    group_add:
+    - "${HOST_GID:-1000}"  # Allow access to shared host resources
+    environment:
+      <<: *ros-environment
+      ACCEPT_EULA: "Y"
+      PRIVACY_CONSENT: "Y"
+    volumes:
+      - ${HOME}/docker/isaac-sim/cache/main:/isaac-sim/.cache:rw
+      - ${HOME}/docker/isaac-sim/cache/computecache:/isaac-sim/.nv/ComputeCache:rw
+      - ${HOME}/docker/isaac-sim/cache/kit:/isaac-sim/kit/cache:rw
+      - ${HOME}/docker/isaac-sim/logs:/isaac-sim/.nvidia-omniverse/logs:rw
+      - ${HOME}/docker/isaac-sim/config:/isaac-sim/.nvidia-omniverse/config:rw
+      - ${HOME}/docker/isaac-sim/data:/isaac-sim/.local/share/ov/data:rw
+      - ${HOME}/docker/isaac-sim/pkg:/isaac-sim/.local/share/ov/pkg:rw
+      - ${HOME}/.cache/ov/hub:/var/cache/hub:rw
+      # Custom ROS 2 packages
+      - ../../packages/lemodel:/app/src/lemodel:rw
+      - ../../isaac_ws/:/app:rw
