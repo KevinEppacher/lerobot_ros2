@@ -77,6 +77,8 @@ services:
     tty: true
     network_mode: host
     gpus: all
+    restart: unless-stopped
+    command: ["./runheadless.sh"]
     group_add:
     - "${HOST_GID:-1000}"  # Allow access to shared host resources
     environment:
