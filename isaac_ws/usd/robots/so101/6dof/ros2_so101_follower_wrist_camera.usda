@@ -35,11 +35,10 @@
     metersPerUnit = 1
     startTimeCode = 0
     subLayers = [
-        @../so101/joint_control.usda@,
-        @../so101/wrist_camera.usda@,
-        @../environments/environment.usda@,
-        @../common/physics.usda@,
-        @../common/clock.usda@
+        @../../../physics/physics.usda@,
+        @../../../ros2_action_graphs/wrist_camera.usda@,
+        @../../../ros2_action_graphs/joint_control.usda@,
+        @../../../ros2_action_graphs/clock.usda@
     ]
     timeCodesPerSecond = 60
     upAxis = "Z"
@@ -48,7 +47,7 @@
 def Xform "World"
 {
     def "so101_6dof" (
-        prepend payload = @../../src/lemodel/so101_description/usd/6dof/follower/so101_6dof_5/so101_6dof.usda@
+        prepend payload = @../../../../src/lemodel/so101_description/usd/6dof/follower/so101_6dof_5/so101_6dof.usda@
     )
     {
         over "Geometry"
