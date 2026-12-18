@@ -3,8 +3,11 @@
   <!-- Arguments -->
   <xacro:arg name="prefix" default=""/>
   <xacro:arg name="gripper_type" default="follower"/>
+  <xacro:arg name="robot_type" default=""/>
+  <xacro:arg name="use_wrist_camera" default="true"/>
   <!-- Includes -->
   <xacro:include filename="../gripper/$(arg gripper_type).srdf.xacro"/>
+  <xacro:include filename="../common/wrist_camera.srdf.xacro"/>
   <!-- Planning groups -->
   <group name="manipulator">
     <chain base_link="$(arg prefix)base_link" tip_link="$(arg prefix)tcp"/>
@@ -52,4 +55,8 @@
   <disable_collisions link1="$(arg prefix)link_5" link2="$(arg prefix)link_6" reason="Adjacent"/>
   <!-- Gripper collision matrix -->
   <xacro:gripper_collisions prefix="$(arg prefix)" dof="6"/>
+  <!-- Wrist camera collision matrix -->
+  <xacro:if value="${xacro.arg('robot_type') == 'follower' and xacro.arg('use_wrist_camera') == 'true'}">
+    <xacro:wrist_camera_collisions prefix="$(arg prefix)" gripper_type="$(arg gripper_type)"/>
+  </xacro:if>
 </robot>

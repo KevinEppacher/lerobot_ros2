@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="wrist_camera_collisions" params="prefix gripper_type">
+    <!-- Camera assembly -->
+    <disable_collisions link1="${prefix}wrist_camera_mount_link" link2="${prefix}wrist_camera_body_link" reason="Adjacent"/>
+
+    <!-- Follower gripper -->
+    <xacro:if value="${gripper_type == 'follower'}">
+      <disable_collisions link1="${prefix}wrist_camera_mount_link" link2="${prefix}wrist_roll_follower_so101" reason="Adjacent"/>
+    </xacro:if>
+
+    <!-- Compliant gripper -->
+    <xacro:if value="${gripper_type == 'compliant'}">
+      <disable_collisions link1="${prefix}wrist_camera_mount_link" link2="${prefix}flex_gripper_base_link" reason="Adjacent"/>
+    </xacro:if>
+
+    <!-- Leader gripper -->
+    <xacro:if value="${gripper_type == 'leader'}">
+      <disable_collisions link1="${prefix}wrist_camera_mount_link" link2="${prefix}wrist_roll_so101" reason="Adjacent"/>
+    </xacro:if>
+  </xacro:macro>
+</robot>
