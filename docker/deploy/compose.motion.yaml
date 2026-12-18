@@ -1,12 +1,27 @@
 x-ros-environment: &ros-environment
   RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
 
+x-gui-enable: &gui-enable
+  # Enable local X11 access on the host:
+  #   xhost +local:docker
+  # To persist this configuration across terminal sessions:
+  #   echo 'xhost +local:docker' >> ~/.bashrc
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  environment:
+    <<: *ros-environment
+    DISPLAY: ${DISPLAY}
+    QT_X11_NO_MITSHM: 1
+    HOME: /tmp
+  volumes:
+    - /tmp/.X11-unix:/tmp/.X11-unix:ro
+
+x-motion-service: &motion-service
+  image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
+  network_mode: host
+
 services:
   so101-moveit-bringup:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
-    environment:
-      <<: *ros-environment
+    <<: [*motion-service, *gui-enable]
     command:
       [
         "ros2",
@@ -16,12 +31,12 @@ services:
         "robot_type:=follower",
         "dof:=${FOLLOWER_DOF:-5}",
         "gripper_type:=${FOLLOWER_GRIPPER_TYPE:-follower}",
-        "gui:=true"
+        "use_wrist_camera:=false",  # TODO: Enable the wrist camera once its SRDF collision exclusions are implemented.
+        "gui:=${MOVEIT_GUI:-true}"
       ]
 
   lerobot-teleop:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
+    <<: *motion-service
     volumes:
       - ./config:/config:ro
     environment:
@@ -35,15 +50,13 @@ services:
       ]
 
   lerobot-test-move-leader:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
+    <<: *motion-service
     devices:
       - ${LEADER_PORT}:/dev/hiwonder
     command: ["lerobot-test-move", "/dev/hiwonder", "--dof", "${LEADER_DOF:-5}"]
 
   lerobot-test-move-follower:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
+    <<: *motion-service
     devices:
       - ${FOLLOWER_PORT}:/dev/hiwonder
     command: ["lerobot-test-move", "/dev/hiwonder", "--dof", "${FOLLOWER_DOF:-5}"]

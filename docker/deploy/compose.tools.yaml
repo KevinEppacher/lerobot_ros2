@@ -1,71 +1,51 @@
-x-ros-environment: &ros-environment
-  RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
+x-motion-service: &motion-service
+  image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
+  network_mode: host
+
+x-device-discovery: &device-discovery
+  network_mode: host
+  privileged: true
+  volumes:
+    - /dev:/dev
+
+x-leader-device: &leader-device
+  devices:
+    - ${LEADER_PORT}:/dev/hiwonder
+
+x-follower-device: &follower-device
+  devices:
+    - ${FOLLOWER_PORT}:/dev/hiwonder
 
 services:
   lerobot-list-cameras:
+    <<: *device-discovery
     image: ghcr.io/kevineppacher/lerobot-ros2-vision:jazzy
-    network_mode: host
-    privileged: true
-    volumes:
-      - /dev:/dev
     command: ["lerobot-list-cameras", "rgb"]
 
   hiwonder-find-port:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
-    privileged: true
-    volumes:
-      - /dev:/dev
+    <<: [*motion-service, *device-discovery]
     command: ["hiwonder-find-port"]
 
   hiwonder-scan-leader:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
-    devices:
-      - ${LEADER_PORT}:/dev/hiwonder
+    <<: [*motion-service, *leader-device]
     command: ["hiwonder-scan", "/dev/hiwonder"]
 
   hiwonder-scan-follower:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
-    devices:
-      - ${FOLLOWER_PORT}:/dev/hiwonder
+    <<: [*motion-service, *follower-device]
     command: ["hiwonder-scan", "/dev/hiwonder"]
 
   hiwonder-setup-motors-leader:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
-    devices:
-      - ${LEADER_PORT}:/dev/hiwonder
+    <<: [*motion-service, *leader-device]
     command: ["hiwonder-setup-motors", "/dev/hiwonder", "--dof", "${LEADER_DOF:-5}"]
 
   hiwonder-setup-motors-follower:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
-    devices:
-      - ${FOLLOWER_PORT}:/dev/hiwonder
+    <<: [*motion-service, *follower-device]
     command: ["hiwonder-setup-motors", "/dev/hiwonder", "--dof", "${FOLLOWER_DOF:-5}"]
 
   lerobot-torque-mode-leader:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
-    devices:
-      - ${LEADER_PORT}:/dev/hiwonder
-    command:
-      [
-        "lerobot-torque-mode",
-        "/dev/hiwonder",
-        "${TORQUE_MODE:-off}"
-      ]
+    <<: [*motion-service, *leader-device]
+    command: ["lerobot-torque-mode", "/dev/hiwonder", "${TORQUE_MODE:-off}"]
 
   lerobot-torque-mode-follower:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
-    devices:
-      - ${FOLLOWER_PORT}:/dev/hiwonder
-    command:
-      [
-        "lerobot-torque-mode",
-        "/dev/hiwonder",
-        "${TORQUE_MODE:-off}"
-      ]
+    <<: [*motion-service, *follower-device]
+    command: ["lerobot-torque-mode", "/dev/hiwonder", "${TORQUE_MODE:-off}"]

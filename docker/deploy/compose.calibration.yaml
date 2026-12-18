@@ -1,14 +1,14 @@
-x-ros-environment: &ros-environment
-  RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
+x-calibration-service: &calibration-service
+  image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
+  network_mode: host
+  volumes:
+    - ./config:/config
 
 services:
   lerobot-calibrate-leader:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
+    <<: *calibration-service
     devices:
       - ${LEADER_PORT}:/dev/hiwonder
-    volumes:
-      - ./config:/config
     command:
       [
         "lerobot-calibrate",
@@ -19,12 +19,9 @@ services:
       ]
 
   lerobot-calibrate-follower:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
+    <<: *calibration-service
     devices:
       - ${FOLLOWER_PORT}:/dev/hiwonder
-    volumes:
-      - ./config:/config
     command:
       [
         "lerobot-calibrate",
