@@ -165,11 +165,55 @@ def test_arm_and_gripper(dof, gripper_type, prefix, extended_feedback):
     check_joint_limits(robot, dof, gripper_type, prefix, extended_feedback=extended_feedback)
     check_meshes(robot)
 
-    exclusions = semantics.findall("disable_collisions")
+    collision_exclusions(semantics, links)
+
+
+def collision_exclusions(semantics, links):
+    exclusions = {}
+    for exclusion in semantics.findall("disable_collisions"):
+        pair = frozenset((exclusion.attrib["link1"], exclusion.attrib["link2"]))
+        assert pair <= links.keys(), f"Unknown links: {pair - links.keys()}"
+        assert pair not in exclusions, f"Duplicate collision exclusion: {pair}"
+        exclusions[pair] = exclusion.get("reason")
     assert exclusions
-    for exclusion in exclusions:
-        assert exclusion.attrib["link1"] in links
-        assert exclusion.attrib["link2"] in links
+    return exclusions
+
+
+@pytest.mark.parametrize("dof", [5, 6])
+@pytest.mark.parametrize("robot_type", ["follower", "leader"])
+@pytest.mark.parametrize("gripper_type", ["follower", "leader", "compliant"])
+@pytest.mark.parametrize("use_wrist_camera", ["true", "false"])
+@pytest.mark.parametrize("prefix", ["", "test_"])
+def test_wrist_camera_collisions(dof, robot_type, gripper_type, use_wrist_camera, prefix):
+    mappings = {
+        "robot_type": robot_type,
+        "gripper_type": gripper_type,
+        "use_wrist_camera": use_wrist_camera,
+        "prefix": prefix,
+    }
+    description = package_share("so101_description")
+    moveit = package_share("lerobot_moveit_config")
+    robot = expand(description / f"urdf/robots/so101_{dof}dof.urdf.xacro", **mappings)
+    semantics = expand(moveit / f"config/{dof}dof/so101.srdf", **mappings)
+    exclusions = collision_exclusions(semantics, named_elements(robot, "link"))
+    camera_exclusions = {
+        pair: reason for pair, reason in exclusions.items()
+        if any("wrist_camera" in link for link in pair)
+    }
+
+    expected = {}
+    if robot_type == "follower" and use_wrist_camera == "true":
+        gripper_base = {
+            "follower": "wrist_roll_follower_so101",
+            "leader": "wrist_roll_so101",
+            "compliant": "flex_gripper_base_link",
+        }[gripper_type]
+        mount = prefix + "wrist_camera_mount_link"
+        expected = {
+            frozenset((mount, prefix + "wrist_camera_body_link")): "Adjacent",
+            frozenset((mount, prefix + gripper_base)): "Adjacent",
+        }
+    assert camera_exclusions == expected
 
 
 @pytest.mark.parametrize("dof", [5, 6])
