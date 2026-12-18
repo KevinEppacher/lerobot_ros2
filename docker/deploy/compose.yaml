@@ -1,17 +1,46 @@
 x-ros-environment: &ros-environment
   RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
 
+x-gui-environment: &gui-environment
+  DISPLAY: ${DISPLAY}
+  QT_X11_NO_MITSHM: 1
+  HOME: /tmp
+
+x-gui-enable: &gui-enable
+  # Enable local X11 access on the host:
+  #   xhost +local:docker
+  # To persist this configuration across terminal sessions:
+  #   echo 'xhost +local:docker' >> ~/.bashrc
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  volumes:
+    - /tmp/.X11-unix:/tmp/.X11-unix:ro
+
+x-robot-bringup: &robot-bringup
+  <<: *gui-enable
+  image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
+  network_mode: host
+  group_add:
+    - "${DIALOUT_GID:-20}"
+  volumes:
+    - ./config:/config:ro
+    - /tmp/.X11-unix:/tmp/.X11-unix:ro
+  environment:
+    <<: [*ros-environment, *gui-environment]
+
+x-camera-bringup: &camera-bringup
+  image: ghcr.io/kevineppacher/lerobot-ros2-vision:jazzy
+  network_mode: host
+  volumes:
+    - ./config:/config:ro
+  environment:
+    <<: *ros-environment
+
 services:
   so101-leader-follower-bringup:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
+    <<: *robot-bringup
     devices:
       - ${LEADER_PORT}:/dev/so101_leader
       - ${FOLLOWER_PORT}:/dev/so101_follower
-    volumes:
-      - ./config:/config:ro
-    environment:
-      <<: *ros-environment
     command:
       [
         "ros2",
@@ -26,18 +55,13 @@ services:
         "follower_gripper_type:=${FOLLOWER_GRIPPER_TYPE:-follower}",
         "leader_calibration_path:=${LEADER_CALIBRATION_FILE:-/config/calibration/${LEADER_DOF:-5}dof/leader_example_calibration.yaml}",
         "follower_calibration_path:=${FOLLOWER_CALIBRATION_FILE:-/config/calibration/${FOLLOWER_DOF:-5}dof/follower_example_calibration.yaml}",
-        "gui:=false"
+        "gui:=${ROBOT_GUI:-false}"
       ]
 
   so101-leader-bringup:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
+    <<: *robot-bringup
     devices:
       - ${LEADER_PORT}:/dev/so101_leader
-    volumes:
-      - ./config:/config:ro
-    environment:
-      <<: *ros-environment
     command:
       [
         "ros2",
@@ -49,19 +73,14 @@ services:
         "gripper_type:=${LEADER_GRIPPER_TYPE:-leader}",
         "port:=/dev/so101_leader",
         "calibration_path:=${LEADER_CALIBRATION_FILE:-/config/calibration/${LEADER_DOF:-5}dof/leader_example_calibration.yaml}",
-        "gui:=false"
+        "gui:=${ROBOT_GUI:-false}"
       ]
 
   so101-follower-bringup:
-    image: ghcr.io/kevineppacher/lerobot-ros2-motion:jazzy
-    network_mode: host
+    <<: *robot-bringup
     restart: unless-stopped
     devices:
       - ${FOLLOWER_PORT}:/dev/so101_follower
-    volumes:
-      - ./config:/config:ro
-    environment:
-      <<: *ros-environment
     command:
       [
         "ros2",
@@ -73,20 +92,15 @@ services:
         "gripper_type:=${FOLLOWER_GRIPPER_TYPE:-follower}",
         "port:=/dev/so101_follower",
         "calibration_path:=${FOLLOWER_CALIBRATION_FILE:-/config/calibration/${FOLLOWER_DOF:-5}dof/follower_example_calibration.yaml}",
-        "gui:=false"
+        "gui:=${ROBOT_GUI:-false}"
       ]
 
   so101-follower-wrist-camera-bringup:
-    image: ghcr.io/kevineppacher/lerobot-ros2-vision:jazzy
-    network_mode: host
+    <<: *camera-bringup
     devices:
       - source: ${FOLLOWER_WRIST_VIDEO_DEVICE}
         target: /dev/video0
         permissions: rwm
-    volumes:
-      - ./config:/config:ro
-    environment:
-      <<: *ros-environment
     command:
       [
         "ros2",
@@ -100,16 +114,11 @@ services:
       ]
 
   so101-follower-front-camera-bringup:
-    image: ghcr.io/kevineppacher/lerobot-ros2-vision:jazzy
-    network_mode: host
+    <<: *camera-bringup
     devices:
       - source: ${FOLLOWER_FRONT_VIDEO_DEVICE}
         target: /dev/video0
         permissions: rwm
-    volumes:
-      - ./config:/config:ro
-    environment:
-      <<: *ros-environment
     command:
       [
         "ros2",
