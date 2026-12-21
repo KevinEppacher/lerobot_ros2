@@ -91,6 +91,10 @@ RUN sudo apt update && sudo apt install -y \
     ros-${ROS_DISTRO}-ros-gz-bridge \
     ros-${ROS_DISTRO}-gz-ros2-control
 
+# Isaac Sim hardware interface
+RUN sudo apt update && sudo apt install -y \
+    ros-${ROS_DISTRO}-joint-state-topic-hardware-interface
+
 ########################################################
 # End Custom installations
 ########################################################

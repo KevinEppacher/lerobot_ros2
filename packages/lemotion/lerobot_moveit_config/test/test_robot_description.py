@@ -27,7 +27,7 @@ def named_elements(robot, tag):
 
 def check_joint_limits(
     robot, dof, gripper_type, prefix="", joint_name_prefix="", *, extended_feedback=True,
-    use_gazebo=False
+    backend="hardware"
 ):
     config = package_share("so101_description") / "config"
     expected = yaml.safe_load((config / f"{dof}dof/joint_limits.yaml").read_text())
@@ -42,7 +42,7 @@ def check_joint_limits(
     assert list(controlled) == [joint_name_prefix + name for name in expected_names]
 
     state_interfaces = ["position", "velocity"]
-    if not use_gazebo:
+    if backend == "hardware":
         state_interfaces.append("current")
         if extended_feedback:
             state_interfaces.extend(["temperature", "voltage", "load"])
@@ -111,8 +111,8 @@ def _check_wrist_camera(robot, prefix, joint_prefix, present):
 @pytest.mark.parametrize("dof", [5, 6])
 @pytest.mark.parametrize("robot_type", ["follower", "leader"])
 @pytest.mark.parametrize("use_wrist_camera", ["true", "false"])
-@pytest.mark.parametrize("use_gazebo", ["true", "false"])
-def test_wrist_camera(dof, robot_type, use_wrist_camera, use_gazebo):
+@pytest.mark.parametrize("backend", ["gazebo", "hardware"])
+def test_wrist_camera(dof, robot_type, use_wrist_camera, backend):
     """Check optional camera frames without adding control interfaces."""
     description = package_share("so101_description")
     robot = expand(
@@ -121,13 +121,13 @@ def test_wrist_camera(dof, robot_type, use_wrist_camera, use_gazebo):
         namespace="/lab/sim",
         robot_type=robot_type,
         use_wrist_camera=use_wrist_camera,
-        use_gazebo=use_gazebo,
+        backend=backend,
         controllers_file="/config/controllers.yaml",
     )
     camera_present = robot_type == "follower" and use_wrist_camera == "true"
     _check_wrist_camera(robot, "test_", "", camera_present)
     sensors = robot.findall("gazebo/sensor")
-    if camera_present and use_gazebo == "true":
+    if camera_present and backend == "gazebo":
         sensor, = sensors
         assert sensor.attrib == {"name": "wrist_camera", "type": "camera"}
         assert robot.find("gazebo[sensor]").get("reference") == "test_wrist_camera_link"
@@ -136,7 +136,7 @@ def test_wrist_camera(dof, robot_type, use_wrist_camera, use_gazebo):
         assert sensor.findtext("camera/camera_info_topic") == "/lab/sim/wrist_camera/camera_info"
     else:
         assert not sensors
-    check_joint_limits(robot, dof, "follower", "test_", use_gazebo=use_gazebo == "true")
+    check_joint_limits(robot, dof, "follower", "test_", backend=backend)
     check_meshes(robot)
 
 
@@ -222,7 +222,7 @@ def test_simulated_arm_and_gripper(dof, gripper_type):
     description = package_share("so101_description")
     robot = expand(
         description / f"urdf/robots/so101_{dof}dof.urdf.xacro",
-        use_gazebo="true",
+        backend="gazebo",
         namespace="/lab/sim",
         prefix="lab_sim_",
         controllers_file="/config/controllers.yaml",
@@ -239,7 +239,7 @@ def test_simulated_arm_and_gripper(dof, gripper_type):
     assert mount.attrib["type"] == "fixed"
     assert mount.find("parent").get("link") == "world"
     assert mount.find("child").get("link") == "lab_sim_base_link"
-    check_joint_limits(robot, dof, gripper_type, "lab_sim_", use_gazebo=True)
+    check_joint_limits(robot, dof, gripper_type, "lab_sim_", backend="gazebo")
     check_meshes(robot)
 
 
