@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:macro name="position_joint_interface" params="name limits extended_feedback:=false use_gazebo:=false">
+  <xacro:macro name="position_joint_interface" params="name limits extended_feedback:=false backend:=hardware">
     <joint name="${name}">
       <command_interface name="position">
         <param name="min">${limits['lower']}</param>
@@ -8,14 +8,25 @@
       </command_interface>
       <state_interface name="position"/>
       <state_interface name="velocity"/>
-      <xacro:unless value="${use_gazebo}">
+      <xacro:if value="${backend == 'isaac'}">
+        <state_interface name="effort"/>
+      </xacro:if>
+      <xacro:if value="${backend == 'hardware'}">
         <state_interface name="current"/>
         <xacro:if value="${extended_feedback}">
           <state_interface name="temperature"/>
           <state_interface name="voltage"/>
           <state_interface name="load"/>
         </xacro:if>
-      </xacro:unless>
+      </xacro:if>
     </joint>
+  </xacro:macro>
+
+  <xacro:macro name="isaac_hardware" params="namespace">
+    <xacro:property name="sim_ns" value="${('/' + namespace.strip('/') + '/sim').replace('//', '/')}"/>
+    <plugin>joint_state_topic_hardware_interface/JointStateTopicSystem</plugin>
+    <param name="joint_commands_topic">${sim_ns}/joint_commands</param>
+    <param name="joint_states_topic">${sim_ns}/joint_states</param>
+    <param name="trigger_joint_command_threshold">-1</param>
   </xacro:macro>
 </robot>
