@@ -28,10 +28,13 @@ def _prepare_robot_description(context, xacro_file):
     robot_type = LaunchConfiguration("robot_type").perform(context)
     gripper_type = LaunchConfiguration("gripper_type").perform(context)
     use_wrist_camera = LaunchConfiguration("use_wrist_camera").perform(context)
+    backend = LaunchConfiguration("backend").perform(context)
 
     arguments = [
         "xacro",
         xacro_file.perform(context),
+        f"backend:={backend}",
+        f"namespace:={namespace}",
         f"port:={port}",
         f"calibration_file:={calibration_path}",
         f"prefix:={link_prefix}",
@@ -82,6 +85,14 @@ def generate_launch_description():
     )
 
     # ---------------------- Arguments ------------------------------#
+
+    backend_arg = DeclareLaunchArgument(
+        "backend",
+        default_value="hardware",
+        choices=["hardware", "isaac"],
+        description="External Controller Manager backend. Use lerobot_gz_bringup for Gazebo.",
+    )
+    use_sim_time = EqualsSubstitution(LaunchConfiguration("backend"), "isaac")
 
     dof_arg = DeclareLaunchArgument(
         "dof",
@@ -179,6 +190,7 @@ def generate_launch_description():
         namespace=namespace,
         parameters=[
             {
+                "use_sim_time": use_sim_time,
                 "robot_description": robot_description,
             }
         ],
@@ -194,6 +206,7 @@ def generate_launch_description():
         emulate_tty=True,
         parameters=[
             {
+                "use_sim_time": use_sim_time,
                 "robot_description": robot_description,
             },
             controllers_file,
@@ -246,6 +259,7 @@ def generate_launch_description():
             "-d",
             rviz_config_file,
         ],
+        parameters=[{"use_sim_time": use_sim_time}],
         condition=IfCondition(gui),
     )
 
@@ -258,6 +272,7 @@ def generate_launch_description():
         parameters=[
             {
                 "controller_manager": "controller_manager",
+                "use_sim_time": use_sim_time,
                 "service_timeout": 5.0,
             }
         ],
@@ -268,6 +283,7 @@ def generate_launch_description():
     ld = LaunchDescription()
     ld.add_action(robot_type_arg)
     ld.add_action(gripper_type_arg)
+    ld.add_action(backend_arg)
     ld.add_action(dof_arg)
     ld.add_action(use_wrist_camera_arg)
     ld.add_action(port_arg)

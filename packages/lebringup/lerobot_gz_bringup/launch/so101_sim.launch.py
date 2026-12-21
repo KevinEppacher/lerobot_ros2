@@ -183,7 +183,7 @@ def generate_launch_description():
             [
                 "xacro ",
                 LaunchConfiguration("quoted_xacro_file"),
-                " use_gazebo:=true",
+                " backend:=gazebo",
                 " extended_feedback:=false",
                 " namespace:=/",
                 namespace,
