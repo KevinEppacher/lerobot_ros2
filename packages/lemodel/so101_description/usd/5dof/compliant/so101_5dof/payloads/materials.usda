@@ -1,0 +1,171 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "URDF USD Converter v0.3.4"
+    }
+    endTimeCode = 1000000
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    startTimeCode = 0
+    upAxis = "Z"
+)
+
+def Scope "Materials"
+{
+    def Material "so101_metal"
+    {
+        color3f inputs:diffuseColor = (0.010022826, 0.010022826, 0.010022826)
+        float inputs:metallic = 0
+        float inputs:opacity = 1
+        float inputs:roughness = 0.5
+        token inputs:wrapMode = "repeat"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "displacement" output terminal of a 
+        material.'''
+        )
+        prepend token outputs:displacement.connect = </Materials/so101_metal/PreviewSurface.outputs:displacement>
+        token outputs:surface (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "surface" output terminal of a
+        material.'''
+        )
+        prepend token outputs:surface.connect = </Materials/so101_metal/PreviewSurface.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "volume" output terminal of a
+        material.'''
+        )
+
+        def Shader "PreviewSurface" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            prepend color3f inputs:diffuseColor.connect = </Materials/so101_metal.inputs:diffuseColor>
+            prepend float inputs:metallic.connect = </Materials/so101_metal.inputs:metallic>
+            prepend float inputs:opacity.connect = </Materials/so101_metal.inputs:opacity>
+            prepend float inputs:roughness.connect = </Materials/so101_metal.inputs:roughness>
+            token outputs:displacement
+            token outputs:surface
+        }
+    }
+
+    def Material "so101_white"
+    {
+        color3f inputs:diffuseColor = (0.9215823, 0.9215823, 0.89626914)
+        float inputs:metallic = 0
+        float inputs:opacity = 1
+        float inputs:roughness = 0.5
+        token inputs:wrapMode = "repeat"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "displacement" output terminal of a 
+        material.'''
+        )
+        prepend token outputs:displacement.connect = </Materials/so101_white/PreviewSurface.outputs:displacement>
+        token outputs:surface (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "surface" output terminal of a
+        material.'''
+        )
+        prepend token outputs:surface.connect = </Materials/so101_white/PreviewSurface.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "volume" output terminal of a
+        material.'''
+        )
+
+        def Shader "PreviewSurface" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            prepend color3f inputs:diffuseColor.connect = </Materials/so101_white.inputs:diffuseColor>
+            prepend float inputs:metallic.connect = </Materials/so101_white.inputs:metallic>
+            prepend float inputs:opacity.connect = </Materials/so101_white.inputs:opacity>
+            prepend float inputs:roughness.connect = </Materials/so101_white.inputs:roughness>
+            token outputs:displacement
+            token outputs:surface
+        }
+    }
+
+    def Material "wrist_camera_mount_material"
+    {
+        color3f inputs:diffuseColor = (0.82278574, 0.82278574, 0.82278574)
+        float inputs:metallic = 0
+        float inputs:opacity = 1
+        float inputs:roughness = 0.5
+        token inputs:wrapMode = "repeat"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "displacement" output terminal of a 
+        material.'''
+        )
+        prepend token outputs:displacement.connect = </Materials/wrist_camera_mount_material/PreviewSurface.outputs:displacement>
+        token outputs:surface (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "surface" output terminal of a
+        material.'''
+        )
+        prepend token outputs:surface.connect = </Materials/wrist_camera_mount_material/PreviewSurface.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "volume" output terminal of a
+        material.'''
+        )
+
+        def Shader "PreviewSurface" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            prepend color3f inputs:diffuseColor.connect = </Materials/wrist_camera_mount_material.inputs:diffuseColor>
+            prepend float inputs:metallic.connect = </Materials/wrist_camera_mount_material.inputs:metallic>
+            prepend float inputs:opacity.connect = </Materials/wrist_camera_mount_material.inputs:opacity>
+            prepend float inputs:roughness.connect = </Materials/wrist_camera_mount_material.inputs:roughness>
+            token outputs:displacement
+            token outputs:surface
+        }
+    }
+
+    def Material "wrist_camera_body_material"
+    {
+        color3f inputs:diffuseColor = (0.024157517, 0.024157517, 0.024157517)
+        float inputs:metallic = 0
+        float inputs:opacity = 1
+        float inputs:roughness = 0.5
+        token inputs:wrapMode = "repeat"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "displacement" output terminal of a 
+        material.'''
+        )
+        prepend token outputs:displacement.connect = </Materials/wrist_camera_body_material/PreviewSurface.outputs:displacement>
+        token outputs:surface (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "surface" output terminal of a
+        material.'''
+        )
+        prepend token outputs:surface.connect = </Materials/wrist_camera_body_material/PreviewSurface.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+            doc = '''Represents the universal "volume" output terminal of a
+        material.'''
+        )
+
+        def Shader "PreviewSurface" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            prepend color3f inputs:diffuseColor.connect = </Materials/wrist_camera_body_material.inputs:diffuseColor>
+            prepend float inputs:metallic.connect = </Materials/wrist_camera_body_material.inputs:metallic>
+            prepend float inputs:opacity.connect = </Materials/wrist_camera_body_material.inputs:opacity>
+            prepend float inputs:roughness.connect = </Materials/wrist_camera_body_material.inputs:roughness>
+            token outputs:displacement
+            token outputs:surface
+        }
+    }
+}
+

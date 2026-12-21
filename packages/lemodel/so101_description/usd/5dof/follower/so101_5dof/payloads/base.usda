@@ -1,0 +1,366 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "URDF USD Converter v0.3.4"
+    }
+    defaultPrim = "so101_5dof"
+    doc = """Generated from Composed Stage of root layer /app/src/lemodel/so101_description/usd/5dof/follower/so101_5dof/.asset-transformer-orv3ol11/payloads/base.usd
+"""
+    endTimeCode = 1000000
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    startTimeCode = 0
+    subLayers = [
+        @./robot.usda@
+    ]
+    upAxis = "Z"
+)
+
+def Xform "so101_5dof" (
+    prepend apiSchemas = ["GeomModelAPI", "IsaacRobotAPI"]
+    assetInfo = {
+        string name = "so101_5dof"
+    }
+    kind = "component"
+)
+{
+    float3[] extentsHint = [(-0.020799953, -0.055462558, -2.6237976e-7), (0.40520048, 0.090837024, 0.2672002), (3.4028235e38, 3.4028235e38, 3.4028235e38), (-3.4028235e38, -3.4028235e38, -3.4028235e38), (3.4028235e38, 3.4028235e38, 3.4028235e38), (-3.4028235e38, -3.4028235e38, -3.4028235e38), (-0.020799953, -0.055462558, -2.6237976e-7), (0.40520048, 0.090837024, 0.2672002)]
+    custom rel isaac:physics:robotJoints
+    custom rel isaac:physics:robotLinks
+    custom token isaac:robotType = "Default"
+
+    def Scope "Materials"
+    {
+    }
+
+    def Scope "Geometry"
+    {
+        def Xform "base_link" (
+            prepend apiSchemas = ["IsaacLinkAPI"]
+        )
+        {
+            def Xform "sts3215_03a_v1" (
+                instanceable = true
+                prepend references = @./instances.usda@</Instances/sts3215_03a_v1>
+            )
+            {
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0.0327, 1e-11, 0.0461)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Xform "base_link_step" (
+                instanceable = true
+                prepend references = @./instances.usda@</Instances/base_link_step>
+            )
+            {
+                quatd xformOp:orient = (0.4999981523, 0.5, 0.5000018477, 0.5)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Xform "base_motor_holder_so101" (
+                instanceable = true
+                prepend references = @./instances.usda@</Instances/base_motor_holder_so101>
+            )
+            {
+                quatd xformOp:orient = (0.4999981523, 0.5, 0.5000018477, 0.5)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Xform "link_1" (
+                prepend apiSchemas = ["IsaacLinkAPI"]
+            )
+            {
+                quatf xformOp:orient = (-0.0000036732051, 1, 0, 0)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0.0452, 0, 0.0648)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "rotation_pitch_so101" (
+                    instanceable = true
+                    prepend references = @./instances.usda@</Instances/rotation_pitch_so101>
+                )
+                {
+                    quatd xformOp:orient = (9.381839732e-7, -9.381873838e-7, 0.7071080804, -0.7071054578)
+                    double3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (-0.012, 0, 0.0464)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                }
+
+                def Xform "sts3215_03a" (
+                    instanceable = true
+                    prepend references = @./instances.usda@</Instances/sts3215_03a>
+                )
+                {
+                    quatd xformOp:orient = (0.4999981523, -0.5, 0.5, 0.5000018477)
+                    double3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0.0306, -0.0005, -0.0417)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                }
+
+                def Xform "rotation_pitch_so101__2" (
+                    instanceable = true
+                    prepend references = @./instances.usda@</Instances/rotation_pitch_so101__2>
+                )
+                {
+                    quatd xformOp:orient = (0.4999981523, -0.5, -0.5, -0.5000018477)
+                    double3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0.0678, -0.0002, 0.0158499)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                }
+
+                def Xform "link_2" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                    quatf xformOp:orient = (0.49999815, 0.5, -0.5, 0.50000185)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0.0306, 0.0182, -0.0542)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    def Xform "upper_arm_so101" (
+                        instanceable = true
+                        prepend references = @./instances.usda@</Instances/upper_arm_so101>
+                    )
+                    {
+                        quatd xformOp:orient = (0.000001326794859, -1, 0, 0)
+                        double3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (-0.065085, 0.012, 0.0182)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                    }
+
+                    def Xform "sts3215_03a" (
+                        instanceable = true
+                        prepend references = @./instances.usda@</Instances/sts3215_03a>
+                    )
+                    {
+                        quatd xformOp:orient = (9.381839732e-7, 0.7071054578, -0.7071080804, -9.381873838e-7)
+                        double3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (-0.11257, -0.0155, 0.0188)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                    }
+
+                    def Xform "link_3" (
+                        prepend apiSchemas = ["IsaacLinkAPI"]
+                    )
+                    {
+                        quatf xformOp:orient = (-0.70710546, 0, 0, 0.7071081)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (-0.1126, -0.028, 0.0183)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                        def Xform "under_arm_so101" (
+                            instanceable = true
+                            prepend references = @./instances.usda@</Instances/under_arm_so101>
+                        )
+                        {
+                            quatd xformOp:orient = (0, 0.000003673205129, -1, 0.000003673205129)
+                            double3 xformOp:scale = (1, 1, 1)
+                            double3 xformOp:translate = (0.0648, 0.032, 0)
+                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                        }
+
+                        def Xform "motor_holder_so101_wrist" (
+                            instanceable = true
+                            prepend references = @./instances.usda@</Instances/motor_holder_so101_wrist>
+                        )
+                        {
+                            quatd xformOp:orient = (0, 0.000003673205129, -1, 0.000003673205129)
+                            double3 xformOp:scale = (1, 1, 1)
+                            double3 xformOp:translate = (0.0648, 0.032, -0.0002)
+                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                        }
+
+                        def Xform "sts3215_03a" (
+                            instanceable = true
+                            prepend references = @./instances.usda@</Instances/sts3215_03a>
+                        )
+                        {
+                            quatd xformOp:orient = (0.000003673205129, -1, 0, 0)
+                            double3 xformOp:scale = (1, 1, 1)
+                            double3 xformOp:translate = (0.1224, -0.0052, 0.0006)
+                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                        }
+
+                        def Xform "link_4" (
+                            prepend apiSchemas = ["IsaacLinkAPI"]
+                        )
+                        {
+                            quatf xformOp:orient = (1, 0, 0, 0)
+                            float3 xformOp:scale = (1, 1, 1)
+                            double3 xformOp:translate = (0.1349, -0.0052, 0.0001)
+                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                            def Xform "wrist_roll_pitch_so101" (
+                                instanceable = true
+                                prepend references = @./instances.usda@</Instances/wrist_roll_pitch_so101>
+                            )
+                            {
+                                quatd xformOp:orient = (0.7071054578, 0, -0.7071080804, 0)
+                                double3 xformOp:scale = (1, 1, 1)
+                                double3 xformOp:translate = (0.028, 0, 0)
+                                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                            }
+
+                            def Xform "sts3215_03a" (
+                                instanceable = true
+                                prepend references = @./instances.usda@</Instances/sts3215_03a>
+                            )
+                            {
+                                quatd xformOp:orient = (0.7071054578, 0, 0.7071080804, 0)
+                                double3 xformOp:scale = (1, 1, 1)
+                                double3 xformOp:translate = (0.0424, 0, 0.0125)
+                                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                            }
+
+                            def Xform "link_5" (
+                                prepend apiSchemas = ["IsaacLinkAPI"]
+                            )
+                            {
+                                quatf xformOp:orient = (-0.49999815, -0.5, 0.50000185, 0.5)
+                                float3 xformOp:scale = (1, 1, 1)
+                                double3 xformOp:translate = (0.0586, 0, 0)
+                                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                                def Xform "flange" (
+                                    instanceable = true
+                                    prepend references = @./instances.usda@</Instances/flange>
+                                )
+                                {
+                                    quatd xformOp:orient = (0.000003673205129, 1, 0, 0)
+                                    double3 xformOp:scale = (1, 1, 1)
+                                    double3 xformOp:translate = (0, 0, 0)
+                                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                                }
+
+                                def Xform "tcp"
+                                {
+                                    quatf xformOp:orient = (6.123234e-17, 1, 0, 0)
+                                    float3 xformOp:scale = (1, 1, 1)
+                                    double3 xformOp:translate = (0, 0, -0.0025)
+                                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                                    def Xform "wrist_roll_follower_so101" (
+                                        prepend apiSchemas = ["IsaacLinkAPI"]
+                                    )
+                                    {
+                                        quatf xformOp:orient = (1, 0, 0, 0)
+                                        float3 xformOp:scale = (1, 1, 1)
+                                        double3 xformOp:translate = (0, 0, 0)
+                                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                                        def Xform "wrist_roll_follower_so101" (
+                                            instanceable = true
+                                            prepend references = @./instances.usda@</Instances/wrist_roll_follower_so101>
+                                        )
+                                        {
+                                            quatd xformOp:orient = (1, 0, 0, 0)
+                                            double3 xformOp:scale = (1, 1, 1)
+                                            double3 xformOp:translate = (0, 0.000218214, -0.000949706)
+                                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                                        }
+
+                                        def Xform "sts3215_03a" (
+                                            instanceable = true
+                                            prepend references = @./instances.usda@</Instances/sts3215_03a>
+                                        )
+                                        {
+                                            quatd xformOp:orient = (0.7071054578, 0.7071080804, 0, 0)
+                                            double3 xformOp:scale = (1, 1, 1)
+                                            double3 xformOp:translate = (0.0077, -0.0002, 0.0234)
+                                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                                        }
+
+                                        def Xform "moving_jaw_so101" (
+                                            prepend apiSchemas = ["IsaacLinkAPI"]
+                                            instanceable = true
+                                            prepend references = @./instances.usda@</Instances/moving_jaw_so101>
+                                        )
+                                        {
+                                            quatd xformOp:orient = (0.7071054578, -0.7071081046, 0, 0)
+                                            double3 xformOp:scale = (1, 1, 1)
+                                            double3 xformOp:translate = (0.0202, -1.324010346e-13, 0.02339992925)
+                                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                                        }
+                                    }
+
+                                    def Xform "wrist_camera_mount_link" (
+                                        prepend apiSchemas = ["IsaacLinkAPI"]
+                                    )
+                                    {
+                                        quatf xformOp:orient = (-0.5, -0.5, 0.5, -0.5)
+                                        float3 xformOp:scale = (1, 1, 1)
+                                        double3 xformOp:translate = (-0.0088, -0.024, 0.01315)
+                                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                                        def Xform "so101_wrist_cam_mount" (
+                                            instanceable = true
+                                            prepend references = @./instances.usda@</Instances/so101_wrist_cam_mount>
+                                        )
+                                        {
+                                            quatd xformOp:orient = (0.5, 0.5, 0.5, -0.5)
+                                            double3 xformOp:scale = (1, 1, 1)
+                                            double3 xformOp:translate = (0.0184, 0.0063, 0)
+                                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                                        }
+
+                                        def Xform "wrist_camera_body_link" (
+                                            prepend apiSchemas = ["IsaacLinkAPI"]
+                                        )
+                                        {
+                                            quatf xformOp:orient = (0.37992778, -0.5963681, 0.5963681, -0.37992778)
+                                            float3 xformOp:scale = (1, 1, 1)
+                                            double3 xformOp:translate = (-0.0197154, -0.0112, 0.0493488)
+                                            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                                            def Xform "uvc_innomaker_camera" (
+                                                instanceable = true
+                                                prepend references = @./instances.usda@</Instances/uvc_innomaker_camera>
+                                            )
+                                            {
+                                                quatd xformOp:orient = (1, 0, 0, 0)
+                                                double3 xformOp:scale = (1, 1, 1)
+                                                double3 xformOp:translate = (0, 0, 0)
+                                                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                                            }
+
+                                            def Xform "wrist_camera_link"
+                                            {
+                                                quatf xformOp:orient = (-0.5, -0.5, 0.5, -0.5)
+                                                float3 xformOp:scale = (1, 1, 1)
+                                                double3 xformOp:translate = (0, 0, 0.02555)
+                                                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                                                def Xform "wrist_camera_optical_frame"
+                                                {
+                                                    quatf xformOp:orient = (-0.5, 0.5, -0.5, 0.5)
+                                                    float3 xformOp:scale = (1, 1, 1)
+                                                    double3 xformOp:translate = (0, 0, 0)
+                                                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    def Scope "Physics"
+    {
+    }
+
+    def Scope "VisualMaterials"
+    {
+    }
+}
+
