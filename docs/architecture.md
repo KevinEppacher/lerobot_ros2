@@ -56,7 +56,7 @@ The deployment uses separate container images for motion control and vision proc
 
 The combined arm bringup service runs both namespaced robot stacks in one container. The standalone arm services can run them in separate containers. Teleoperation, MoveIt 2, and each camera have their own Compose services. The `usb_cam` nodes publish under `/follower/wrist_camera` and `/follower/front_camera`. Hardware bringup runs on the host with the corresponding serial or video devices attached.
 
-The experimental [Isaac Builder](isaac_builder.md) uses the development Compose stack. The host CLI dispatches Xacro and URDF conversion to Motion. Isaac composes and validates saved USD files offline. Both services see the model package at `/app/src/lemodel`. Robot layers own joint control, the wrist camera and contact materials. Tasks own the environment, physics scene and ROS clock.
+The [Isaac Builder](isaac_builder.md) uses two disposable development services. The host Pixi CLI stages and publishes variants. `motion-converter` runs the SO-101 description converter with the existing Jazzy workspace. `isaac-builder` runs `packages/lesim/lerobot_isaac_assets` with bundled OpenUSD. The task root sublayers the environment, reusable robot, physics and clock. Task-local overrides supply ROS namespaces and optical frames.
 
 ### Docker Compose Organization
 

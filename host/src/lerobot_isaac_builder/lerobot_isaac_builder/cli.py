@@ -1,121 +1,165 @@
-"""Run the SO-101 asset pipeline in the development Compose services."""
+"""Generate SO-101 assets and compose saved Isaac Sim tasks."""
 
-import subprocess
-from enum import StrEnum
-from pathlib import Path
+import re
 from typing import Annotated
 
 import typer
 
-ROOT = Path(__file__).resolve().parents[4]
-WORKSPACE = ROOT / "isaac_ws"
-SCRIPTS = "/app/.config/dev/scripts/python"
-app = typer.Typer(help=__doc__, no_args_is_help=True)
-robot = typer.Typer(help="Generate and check SO-101 assets.")
-task = typer.Typer(help="Edit saved USD environments.")
-app.add_typer(robot, name="robot")
+from . import docker, paths, robot
+from .robot import Dof, Gripper
+
+BUILD = "lerobot-isaac robot build --dof 6 --gripper-type follower"
+CREATE = (
+    "lerobot-isaac task create --environment kitchen/kitchen.usda --name pick_banana"
+)
+ADD = "lerobot-isaac task add-robot --task pick_banana.usda --dof 6 --gripper-type compliant --namespace follower"
+CHECK = "lerobot-isaac task validate --task pick_banana.usda"
+LIST = "lerobot-isaac environment list"
+
+
+def examples(*commands):
+    return "Examples\n\n" + "\n\n".join(commands)
+
+
+app = typer.Typer(
+    help=__doc__,
+    context_settings={"help_option_names": ["-h", "--help"]},
+    epilog=examples(
+        BUILD,
+        "lerobot-isaac robot build --all",
+        "lerobot-isaac robot list",
+        LIST,
+        CREATE,
+        ADD,
+        CHECK,
+    ),
+)
+robots = typer.Typer(
+    help="Manage generated SO-101 variants.",
+    epilog=examples(BUILD, "lerobot-isaac robot build --all"),
+)
+environment = typer.Typer(help="Browse reusable environments.", epilog=examples(LIST))
+task = typer.Typer(
+    help="Compose tasks from saved USD layers.", epilog=examples(CREATE, ADD, CHECK)
+)
+app.add_typer(robots, name="robot")
+app.add_typer(environment, name="environment")
 app.add_typer(task, name="task")
 
 
-class Dof(StrEnum):
-    FIVE = "5"
-    SIX = "6"
+@app.callback(invoke_without_command=True)
+def main(ctx: typer.Context):
+    if ctx.invoked_subcommand is None:
+        typer.echo(ctx.get_help())
 
 
-class Gripper(StrEnum):
-    FOLLOWER = "follower"
-    COMPLIANT = "compliant"
+def robot_command(name, action, help_text):
+    @robots.command(
+        name,
+        help=help_text,
+        epilog=examples(
+            BUILD.replace("build", name), f"lerobot-isaac robot {name} --all"
+        ),
+    )
+    def command(
+        dof: Dof | None = None,
+        gripper_type: Gripper | None = None,
+        all_variants: Annotated[
+            bool, typer.Option("--all", help="Process all four variants.")
+        ] = False,
+    ):
+        for arm, tool in robot.variants(dof, gripper_type, all_variants):
+            typer.echo(f"{name.capitalize()} SO-101 {arm}-DOF {tool}")
+            action(arm, tool)
 
 
-Arm = Annotated[Dof, typer.Option(help="Arm degrees of freedom.")]
-Tool = Annotated[Gripper, typer.Option(help="SO-101 gripper model.")]
+robot_command("convert", robot.convert_robot, "Convert Xacro to a PhysX robot asset.")
+robot_command(
+    "compose",
+    robot.compose_robot,
+    "Compose an imported asset with sensors, graphs and materials.",
+)
+robot_command(
+    "build",
+    robot.build_robot,
+    "Convert, compose and validate before replacing a variant.",
+)
+robot_command(
+    "validate", robot.validate_robot, "Check saved robot layers without editing them."
+)
 
 
-def run(script, dof, gripper, *args):
-    command = [
-        "docker",
-        "compose",
-        "-f",
-        str(ROOT / "docker/dev/compose.yaml"),
-        "--profile",
-        "isaac",
-        "exec",
-        "-T",
-    ]
-    if script == "urdf_to_usd":
-        command += [
-            "motion_container",
-            "bash",
-            "-ec",
-            'source /opt/ros/jazzy/setup.bash && source /app/install/setup.bash && exec python3 "$@"',
-            "motion",
-        ]
-    else:
-        command += ["isaac-sim", "bash", "/app/.config/dev/scripts/bash/usd_python.sh"]
-    command += [f"{SCRIPTS}/{script}.py", "--dof", dof, "--gripper-type", gripper, *args]
-    try:
-        result = subprocess.run(command)
-    except OSError as error:
-        typer.echo(f"Cannot run Docker Compose: {error}", err=True)
-        raise typer.Exit(1) from error
-    if result.returncode:
-        typer.echo(f"{script} failed (exit {result.returncode})", err=True)
-        raise typer.Exit(result.returncode)
+@robots.command("list", epilog=examples("lerobot-isaac robot list"))
+def list_robots():
+    """Show which variants have an imported asset and a composition."""
+    for dof, gripper in robot.variants(None, None, True):
+        model, composition = robot.outputs(dof, gripper)
+        imported = (model / f"{model.name}.usda").is_file()
+        typer.echo(
+            f"{dof}-DOF {gripper}: imported={imported} composed={composition.is_file()}"
+        )
 
 
-@robot.command()
-def convert(dof: Arm, gripper_type: Tool):
-    """Expand Xacro and convert the selected robot to USD."""
-    run("urdf_to_usd", dof, gripper_type)
+@environment.command("list", epilog=examples(LIST))
+def list_environments():
+    """List saved USD paths relative to environments/."""
+    for name in paths.files("environments"):
+        typer.echo(name)
 
 
-@robot.command()
-def compose(dof: Arm, gripper_type: Tool):
-    """Attach the ROS graphs, wrist camera and gripper material."""
-    run("compose_robot", dof, gripper_type)
+Task = Annotated[
+    str,
+    typer.Option(
+        "--task",
+        autocompletion=paths.task_completion,
+        help="Saved USD path relative to tasks/.",
+    ),
+]
 
 
-@robot.command()
-def build(dof: Arm, gripper_type: Tool):
-    """Convert, compose and validate one robot."""
-    convert(dof, gripper_type)
-    compose(dof, gripper_type)
-
-
-@robot.command()
-def validate(dof: Arm, gripper_type: Tool):
-    """Check a saved robot composition without modifying it."""
-    run("compose_robot", dof, gripper_type, "--validate")
-
-
-def complete_task(incomplete: str):
-    directory, _, prefix = incomplete.rpartition("/")
-    folder = Path(directory or ("/" if incomplete.startswith("/") else "."))
-    if folder.is_dir():
-        for path in folder.iterdir():
-            if path.name.startswith(prefix):
-                if path.is_dir():
-                    yield str(path) + "/"
-                elif path.suffix in {".usd", ".usda", ".usdc"}:
-                    yield str(path)
-
-
-@task.command()
-def add_robot(
-    dof: Arm,
-    gripper_type: Tool,
-    task: Annotated[
-        Path,
+@task.command(epilog=examples(CREATE))
+def create(
+    environment: Annotated[
+        str,
         typer.Option(
-            autocompletion=complete_task,
-            exists=True,
-            dir_okay=False,
-            resolve_path=True,
-            help="Saved USD file under isaac_ws.",
+            autocompletion=paths.environment_completion,
+            help="USD path relative to environments/.",
         ),
     ],
+    name: Annotated[str, typer.Option(help="New task name without extension.")],
 ):
-    """Add the selected robot to an existing environment."""
-    if not task.is_relative_to(WORKSPACE) or task.suffix not in {".usd", ".usda", ".usdc"}:
-        raise typer.BadParameter("Expected a .usd, .usda or .usdc file inside isaac_ws")
-    run("compose_task", dof, gripper_type, "--task", str("/app" / task.relative_to(WORKSPACE)))
+    """Create a new USDA task with an environment sublayer."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+        raise typer.BadParameter(
+            "Use letters, numbers, underscores or hyphens for --name"
+        )
+    source = paths.asset("environments", environment)
+    output = paths.asset("tasks", name + ".usda", create=True)
+    docker.run_isaac_builder("create", "--environment", source, "--task", output)
+
+
+@task.command(epilog=examples(ADD))
+def add_robot(
+    task: Task,
+    dof: Annotated[Dof, typer.Option()],
+    gripper_type: Annotated[Gripper, typer.Option()],
+    namespace: str = "follower",
+):
+    """Add one robot with task-local ROS settings, physics and clock."""
+    namespace = namespace.strip("/")
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*(/[A-Za-z_][A-Za-z_0-9]*)*", namespace):
+        raise typer.BadParameter("Use a ROS namespace such as follower or lab/robot_1")
+    docker.run_isaac_builder(
+        "add-robot",
+        "--task",
+        paths.asset("tasks", task),
+        *robot.options(dof, gripper_type),
+        "--namespace",
+        namespace,
+    )
+
+
+@task.command(epilog=examples(CHECK))
+def validate(task: Task):
+    """Validate a saved task and its configured layers."""
+    docker.run_isaac_builder("validate-task", "--task", paths.asset("tasks", task))

@@ -39,9 +39,9 @@
         @../physics/physics.usda@,
         @../ros2_action_graphs/clock.usda@,
         @../robots/so101/6dof/ros2_so101_follower_wrist_camera.usda@,
-        @../environments/kitchen/bowl.usda@,
-        @../environments/kitchen/banana.usda@,
-        @../environments/kitchen/table.usda@
+        @../assets/kitchenware/bowl.usda@,
+        @../assets/food/banana.usda@,
+        @../assets/furniture/table.usda@
     ]
     timeCodesPerSecond = 60
     upAxis = "Z"

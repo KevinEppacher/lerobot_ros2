@@ -98,3 +98,36 @@ services:
       # Custom ROS 2 packages
       - ../../packages/lemodel:/app/src/lemodel:rw
       - ../../isaac_ws/:/app:rw
+
+  motion-converter:
+    profiles: ["builder"]
+    image: lerobot-motion-converter:jazzy
+    build:
+      context: ../../motion_ws/.config/dev
+      dockerfile: Dockerfile.converter
+    network_mode: none
+    entrypoint: ["/bin/bash", "-ec"]
+    volumes:
+      - ../../motion_ws:/app:ro
+      - ../../packages/lemotion:/app/src/lemotion:ro
+      - ../../packages/lebringup:/app/src/lebringup:ro
+      - ../../packages/lemodel:/app/src/lemodel
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+
+  isaac-builder:
+    profiles: ["builder"]
+    image: nvcr.io/nvidia/isaac-sim:6.2.0
+    network_mode: none
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    group_add: ["1234"]  # Read the Isaac image's bundled Python and libraries.
+    entrypoint: ["/bin/bash", "/app/.config/dev/scripts/bash/usd_python.sh"]
+    environment:
+      ACCEPT_EULA: "Y"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONPATH: /app/src/lesim/lerobot_isaac_assets
+      HOME: /tmp
+    volumes:
+      - ../../isaac_ws:/app
+      - ../../packages/lemodel:/app/src/lemodel:ro
+      - ../../packages/lesim:/app/src/lesim:ro

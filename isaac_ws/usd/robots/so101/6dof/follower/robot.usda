@@ -1,0 +1,157 @@
+#usda 1.0
+(
+    defaultPrim = "Robot"
+    metersPerUnit = 1
+    timeCodesPerSecond = 60
+    upAxis = "Z"
+)
+
+def Xform "Robot"
+{
+    def "Arm" (
+        prepend payload = @../../../../../src/lemodel/so101_description/usd/6dof/follower/so101_6dof/so101_6dof.usda@
+    )
+    {
+        over "Geometry"
+        {
+            over "base_link"
+            {
+                over "link_1"
+                {
+                    over "link_2"
+                    {
+                        over "link_3"
+                        {
+                            over "link_4"
+                            {
+                                over "link_5"
+                                {
+                                    over "link_6"
+                                    {
+                                        over "tcp"
+                                        {
+                                            over "wrist_camera_mount_link"
+                                            {
+                                                over "wrist_camera_body_link"
+                                                {
+                                                    over "wrist_camera_link"
+                                                    {
+                                                        over "wrist_camera_optical_frame"
+                                                        {
+                                                            def Camera "wrist_camera" (
+                                                                prepend apiSchemas = ["OmniRtxCameraAutoExposureAPI_1", "OmniRtxCameraExposureAPI_1"]
+                                                            )
+                                                            {
+                                                                float2 clippingRange = (0.01, 10000000)
+                                                                float exposure:fStop = 5
+                                                                float exposure:responsivity = 1.1026709
+                                                                float exposure:time = 0.02
+                                                                float focalLength = 18.147562
+                                                                float focusDistance = 400
+                                                                quatd xformOp:orient = (6.123233995736766e-17, -1, 0, 0)
+                                                                double3 xformOp:scale = (1, 1, 1)
+                                                                double3 xformOp:translate = (0, 0, 0)
+                                                                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            over "wrist_roll_follower_so101"
+                                            {
+                                                over "moving_jaw_so101" (
+                                                    instanceable = false
+                                                )
+                                                {
+                                                    over "moving_jaw_so101" (
+                                                        prepend apiSchemas = ["MaterialBindingAPI"]
+                                                    )
+                                                    {
+                                                        rel material:binding:physics = </Robot/gripper_material>
+                                                    }
+                                                }
+
+                                                over "wrist_roll_follower_so101" (
+                                                    instanceable = false
+                                                )
+                                                {
+                                                    over "wrist_roll_follower_so101" (
+                                                        prepend apiSchemas = ["MaterialBindingAPI"]
+                                                    )
+                                                    {
+                                                        rel material:binding:physics = </Robot/gripper_material>
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    def "joint_states" (
+        prepend references = @../../../../ros2_action_graphs/joint_control.usda@</Graph/joint_states>
+    )
+    {
+        over "ReadJointState"
+        {
+            custom rel inputs:prim = </Robot/Arm/Geometry/base_link>
+        }
+
+        over "ArticulationController"
+        {
+            custom rel inputs:targetPrim = </Robot/Arm/Geometry/base_link>
+        }
+
+        over "PublisherJointState"
+        {
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "sim/joint_states"
+        }
+
+        over "SubscriberJointState"
+        {
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "sim/joint_commands"
+        }
+    }
+
+    def "camera" (
+        prepend references = @../../../../ros2_action_graphs/wrist_camera.usda@</Graph/camera>
+    )
+    {
+        over "RenderProduct"
+        {
+            custom rel inputs:cameraPrim = </Robot/Arm/Geometry/base_link/link_1/link_2/link_3/link_4/link_5/link_6/tcp/wrist_camera_mount_link/wrist_camera_body_link/wrist_camera_link/wrist_camera_optical_frame/wrist_camera>
+        }
+
+        over "CameraInfoPublish"
+        {
+            custom string inputs:frameId = "wrist_camera_optical_frame"
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "wrist_camera/camera_info"
+            custom bool inputs:useSystemTime = 0
+        }
+
+        over "RGBPublish"
+        {
+            custom string inputs:frameId = "wrist_camera_optical_frame"
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "wrist_camera/image_raw"
+            custom bool inputs:useSystemTime = 0
+        }
+    }
+
+    def "gripper_material" (
+        prepend references = @../../../../physics/gripper_material.usda@</Root/gripper_material>
+    )
+    {
+    }
+}
+

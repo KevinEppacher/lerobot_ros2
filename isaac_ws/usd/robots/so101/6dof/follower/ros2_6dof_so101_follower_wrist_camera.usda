@@ -46,8 +46,7 @@
 def Xform "World"
 {
     def "so101_6dof" (
-        delete payload = @../../../../../src/lemodel/so101_description/usd/6dof/follower/so101_6dof/so101_6dof.usda@
-        prepend payload = @../../../../../src/lemodel/so101_description/usd/6dof/follower/Robot/Robot.usda@
+        prepend payload = @../../../../../src/lemodel/so101_description/usd/6dof/follower/so101_6dof/so101_6dof.usda@
     )
     {
         over "Geometry"

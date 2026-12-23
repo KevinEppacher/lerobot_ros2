@@ -1,70 +1,81 @@
 # Isaac Builder
 
-Run from the checkout with Docker Compose, a built Jazzy motion workspace
-(`motion_ws/install/setup.bash`) and the [development services](../docker/dev/compose.yaml).
-The Isaac service requires an NVIDIA GPU and the Isaac Sim image. The host
-uses the editable Pixi package and needs no Isaac Python dependencies.
+Run these commands from the checkout. The converter needs the Jazzy Motion
+development image and a built workspace with `motion_ws/install/setup.bash`.
+Build the workspace once with the SO-101 description available. The Isaac
+image is large and requires acceptance of NVIDIA's license terms.
 
 ```bash
-docker compose -f docker/dev/compose.yaml --profile isaac up -d motion_container isaac-sim
+docker compose -f docker/dev/compose.yaml build motion_container
+docker compose -f docker/dev/compose.yaml build motion-converter
+docker compose -f docker/dev/compose.yaml pull isaac-builder
 pixi install --locked --manifest-path host/pixi.toml
 pixi shell --manifest-path host/pixi.toml
 lerobot-isaac --install-completion
 ```
 
-Restart the shell and activate the Pixi environment again. For just the
-current Bash session, run `eval "$(lerobot-isaac --show-completion)"`.
+Restart the shell and activate Pixi again. For the current Bash session use
+`eval "$(lerobot-isaac --show-completion)"`. Help (`-h`, `--help`), lists and
+completion work locally. The editable install finds this checkout from any directory.
 
-## Build a robot
+## Workflow
 
 ```bash
+lerobot-isaac robot list
 lerobot-isaac robot build --dof 6 --gripper-type follower
-lerobot-isaac robot validate --dof 6 --gripper-type follower
+lerobot-isaac robot build --all
+lerobot-isaac robot validate --all
+lerobot-isaac environment list
+lerobot-isaac task create --environment kitchen/kitchen.usda --name my_pick
+lerobot-isaac task add-robot --task my_pick.usda --dof 6 --gripper-type compliant --namespace robot_1
+lerobot-isaac task validate --task my_pick.usda
 ```
 
-`build` runs `convert` then `compose`. Use either command separately with
-the same options. Motion imports into `packages/lemodel/so101_description/usd`.
-The [converter](../motion_ws/.config/dev/scripts/python/urdf_to_usd.py)
-also accepts `--all` inside the sourced motion container.
-Isaac writes `isaac_ws/usd/robots/so101/6dof/robot_follower.usda` with
-a single referenceable `/Robot`. Rebuilding replaces the selected generated
-asset and composition. Keep manual edits in task layers.
+Robot commands accept `--all` or both `--dof 5|6` and
+`--gripper-type follower|compliant`. Use `robot convert` or `robot compose`
+to replace just one pipeline output. Prefer `build` for coordinated updates.
+It mounts candidates at their final container paths, checks them, publishes
+each pair and checks again. Failure rolls back that variant. Earlier successful
+variants remain published. Avoid concurrent builds or editing open stages.
+After a hard interruption inspect hidden `.previous` backups before retrying.
 
-Both arm lengths (`5`, `6`) support `follower` and `compliant`.
-Compliant contact tuning is experimental. Validation checks the shared
-graphs' follower namespace and `/sim/joint_states` and `/sim/joint_commands`
-inputs against the [Isaac hardware interface](../packages/lemodel/so101_description/urdf/control/position_joint_interface.xacro).
-It does not start simulation or verify ROS traffic.
+## Layers and paths
 
-## Add to a saved task
+Under `isaac_ws/usd`, `assets/` holds individual objects and `environments/`
+holds reusable worlds. Task and environment arguments resolve under `tasks/`
+and `environments/` respectively, including nested or absolute paths inside
+the matching directory. Supported extensions are .usd, .usda and .usdc.
+Creation requires a new name and writes USDA.
 
-Save and close a Z-up, meter-scale environment under `isaac_ws`. The file
-and directory must be accessible to the Isaac service, including directory
-write permission for replacement. Use the actual path from your shell.
+The task root keeps manual overrides above the environment, canonical
+`robots/so101/<N>dof/<gripper>/robot.usda`, physics and clock sublayers.
+Existing scenes and clocks are reused. The robot payload resolves through
+the shared model mount into `packages/lemodel/so101_description/usd`.
+Open saved tasks under the Isaac workspace mount. Use Z-up and meters.
+For legacy reference-based tasks such as my_task.usda, create a fresh task
+and transfer the local overrides manually. Only one robot is supported.
 
-```bash
-lerobot-isaac task add-robot --task isaac_ws/usd/tasks/my_task.usda --dof 6 --gripper-type follower
-```
+The task sets the namespace (default `follower`) and relative joint topics
+`sim/joint_states`, `sim/joint_commands` and camera topics
+`wrist_camera/image_raw`, `wrist_camera/camera_info`. Both camera publishers
+use simulation time and the bringup optical frame prefix. For instance,
+`lab/robot_1` uses `lab_robot_1_wrist_camera_optical_frame`.
 
-The builder edits the root layer of a local USD, USDA or USDC file.
-It sets missing axis and unit metadata, reuses existing physics and clock
-publishers, and validates a temporary copy before replacement. Repeat the
-command for the same robot safely. Only one robot is supported. Keep
-the relative folder structure and open the task inside Isaac under
-`/app/usd/tasks` so the model mount resolves. Files replaced by the
-container can acquire the Isaac user's ownership.
+## Execution and tests
 
-## Tests
+The [host CLI](../host/src/lerobot_isaac_builder) runs disposable
+`motion-converter` and `isaac-builder` services without starting simulation.
+The [converter](../packages/lemodel/so101_description/scripts/urdf_to_usd.py)
+uses the optional development importer. The [USD package](../packages/lesim/lerobot_isaac_assets)
+uses Isaac's Python without GPU or network access. Local validation defers
+NVIDIA HTTPS payloads to Kit. The kitchen needs access to those remote assets
+or an existing cache. Offline validation cannot confirm live ROS traffic,
+physics behavior or compliant gripper tuning.
 
-Run the host tests from the activated environment at the repository root.
+Run from the checkout in Pixi after building the variants.
 
 ```bash
 python -m unittest discover host/src/lerobot_isaac_builder/tests
-```
-
-The offline integration tests use both imported follower assets.
-
-```bash
-docker compose -f docker/dev/compose.yaml --profile isaac exec -T isaac-sim \
-  bash /app/.config/dev/scripts/bash/usd_python.sh /app/.config/dev/scripts/python/test_builder.py
+docker compose -f docker/dev/compose.yaml run --rm --no-deps -T isaac-builder \
+  -m unittest discover /app/src/lesim/lerobot_isaac_assets/tests
 ```

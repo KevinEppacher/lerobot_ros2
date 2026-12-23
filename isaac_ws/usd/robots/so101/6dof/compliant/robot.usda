@@ -9,7 +9,7 @@
 def Xform "Robot"
 {
     def "Arm" (
-        prepend payload = @../../../../src/lemodel/so101_description/usd/6dof/compliant/so101_6dof/so101_6dof.usda@
+        prepend payload = @../../../../../src/lemodel/so101_description/usd/6dof/compliant/so101_6dof/so101_6dof.usda@
     )
     {
         over "Geometry"
@@ -123,7 +123,7 @@ def Xform "Robot"
     }
 
     def "joint_states" (
-        prepend references = @../../../ros2_action_graphs/joint_control.usda@</Graph/joint_states>
+        prepend references = @../../../../ros2_action_graphs/joint_control.usda@</Graph/joint_states>
     )
     {
         over "ReadJointState"
@@ -135,10 +135,22 @@ def Xform "Robot"
         {
             custom rel inputs:targetPrim = </Robot/Arm/Geometry/base_link>
         }
+
+        over "PublisherJointState"
+        {
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "sim/joint_states"
+        }
+
+        over "SubscriberJointState"
+        {
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "sim/joint_commands"
+        }
     }
 
     def "camera" (
-        prepend references = @../../../ros2_action_graphs/wrist_camera.usda@</Graph/camera>
+        prepend references = @../../../../ros2_action_graphs/wrist_camera.usda@</Graph/camera>
     )
     {
         over "RenderProduct"
@@ -148,21 +160,23 @@ def Xform "Robot"
 
         over "CameraInfoPublish"
         {
-            custom string inputs:frameId = "wrist_camera_link"
-            custom string inputs:frameIdRight = "wrist_camera_link_right"
-            custom string inputs:topicName = "/wrist_camera/camera_info"
-            custom bool inputs:useSystemTime = 1
+            custom string inputs:frameId = "wrist_camera_optical_frame"
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "wrist_camera/camera_info"
+            custom bool inputs:useSystemTime = 0
         }
 
         over "RGBPublish"
         {
-            custom string inputs:topicName = "/wrist_camera/image_raw"
-            custom bool inputs:useSystemTime = 1
+            custom string inputs:frameId = "wrist_camera_optical_frame"
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "wrist_camera/image_raw"
+            custom bool inputs:useSystemTime = 0
         }
     }
 
     def "gripper_material" (
-        prepend references = @../../../physics/gripper_material.usda@</Root/gripper_material>
+        prepend references = @../../../../physics/gripper_material.usda@</Root/gripper_material>
     )
     {
     }

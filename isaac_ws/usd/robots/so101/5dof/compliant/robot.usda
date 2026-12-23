@@ -9,7 +9,7 @@
 def Xform "Robot"
 {
     def "Arm" (
-        prepend payload = @../../../../src/lemodel/so101_description/usd/5dof/follower/so101_5dof/so101_5dof.usda@
+        prepend payload = @../../../../../src/lemodel/so101_description/usd/5dof/compliant/so101_5dof/so101_5dof.usda@
     )
     {
         over "Geometry"
@@ -56,13 +56,40 @@ def Xform "Robot"
                                             }
                                         }
 
-                                        over "wrist_roll_follower_so101"
+                                        over "flex_gripper_base_link"
                                         {
-                                            over "moving_jaw_so101" (
+                                            over "flex_moving_yaw"
+                                            {
+                                                over "flex_blades" (
+                                                    instanceable = false
+                                                )
+                                                {
+                                                    over "flex_blades" (
+                                                        prepend apiSchemas = ["MaterialBindingAPI"]
+                                                    )
+                                                    {
+                                                        rel material:binding:physics = </Robot/gripper_material>
+                                                    }
+                                                }
+
+                                                over "flex_blades_1" (
+                                                    instanceable = false
+                                                )
+                                                {
+                                                    over "flex_blades" (
+                                                        prepend apiSchemas = ["MaterialBindingAPI"]
+                                                    )
+                                                    {
+                                                        rel material:binding:physics = </Robot/gripper_material>
+                                                    }
+                                                }
+                                            }
+
+                                            over "flex_blades" (
                                                 instanceable = false
                                             )
                                             {
-                                                over "moving_jaw_so101" (
+                                                over "flex_blades" (
                                                     prepend apiSchemas = ["MaterialBindingAPI"]
                                                 )
                                                 {
@@ -70,11 +97,11 @@ def Xform "Robot"
                                                 }
                                             }
 
-                                            over "wrist_roll_follower_so101" (
+                                            over "flex_blades_1" (
                                                 instanceable = false
                                             )
                                             {
-                                                over "wrist_roll_follower_so101" (
+                                                over "flex_blades" (
                                                     prepend apiSchemas = ["MaterialBindingAPI"]
                                                 )
                                                 {
@@ -93,7 +120,7 @@ def Xform "Robot"
     }
 
     def "joint_states" (
-        prepend references = @../../../ros2_action_graphs/joint_control.usda@</Graph/joint_states>
+        prepend references = @../../../../ros2_action_graphs/joint_control.usda@</Graph/joint_states>
     )
     {
         over "ReadJointState"
@@ -105,10 +132,22 @@ def Xform "Robot"
         {
             custom rel inputs:targetPrim = </Robot/Arm/Geometry/base_link>
         }
+
+        over "PublisherJointState"
+        {
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "sim/joint_states"
+        }
+
+        over "SubscriberJointState"
+        {
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "sim/joint_commands"
+        }
     }
 
     def "camera" (
-        prepend references = @../../../ros2_action_graphs/wrist_camera.usda@</Graph/camera>
+        prepend references = @../../../../ros2_action_graphs/wrist_camera.usda@</Graph/camera>
     )
     {
         over "RenderProduct"
@@ -118,21 +157,23 @@ def Xform "Robot"
 
         over "CameraInfoPublish"
         {
-            custom string inputs:frameId = "wrist_camera_link"
-            custom string inputs:frameIdRight = "wrist_camera_link_right"
-            custom string inputs:topicName = "/wrist_camera/camera_info"
-            custom bool inputs:useSystemTime = 1
+            custom string inputs:frameId = "wrist_camera_optical_frame"
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "wrist_camera/camera_info"
+            custom bool inputs:useSystemTime = 0
         }
 
         over "RGBPublish"
         {
-            custom string inputs:topicName = "/wrist_camera/image_raw"
-            custom bool inputs:useSystemTime = 1
+            custom string inputs:frameId = "wrist_camera_optical_frame"
+            custom string inputs:nodeNamespace = ""
+            custom string inputs:topicName = "wrist_camera/image_raw"
+            custom bool inputs:useSystemTime = 0
         }
     }
 
     def "gripper_material" (
-        prepend references = @../../../physics/gripper_material.usda@</Root/gripper_material>
+        prepend references = @../../../../physics/gripper_material.usda@</Root/gripper_material>
     )
     {
     }

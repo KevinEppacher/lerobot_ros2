@@ -10,7 +10,7 @@ from isaacsim.asset.importer.urdf import (
 )
 from pxr import Usd, UsdPhysics, UsdUtils
 
-package_path = Path("/app/src/lemodel/so101_description")
+package_path = Path(__file__).resolve().parents[1]
 
 
 def convert(dof, gripper_type):
@@ -110,7 +110,7 @@ def convert(dof, gripper_type):
             raise
         if backup.exists():
             backup.rename(usd_path / "previous")
-        print(f"Generated USD: {current / output.name}")
+        print(f"Converted {name} ({gripper_type})")
 
 
 if __name__ == "__main__":
