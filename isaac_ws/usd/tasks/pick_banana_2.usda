@@ -1,0 +1,53 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 1000000
+    metersPerUnit = 1
+    startTimeCode = 0
+    subLayers = [
+        @../environments/kitchen/kitchen.usda@,
+        @../robots/so101/6dof/compliant/robot.usda@,
+        @../physics/physics.usda@,
+        @../ros2_action_graphs/clock.usda@
+    ]
+    timeCodesPerSecond = 60
+    upAxis = "Z"
+)
+
+over "Robot"
+{
+    over "joint_states"
+    {
+        over "PublisherJointState"
+        {
+            custom string inputs:nodeNamespace = "follower"
+            custom string inputs:topicName = "sim/joint_states"
+        }
+
+        over "SubscriberJointState"
+        {
+            custom string inputs:nodeNamespace = "follower"
+            custom string inputs:topicName = "sim/joint_commands"
+        }
+    }
+
+    over "camera"
+    {
+        over "CameraInfoPublish"
+        {
+            custom string inputs:frameId = "follower_wrist_camera_optical_frame"
+            custom string inputs:nodeNamespace = "follower"
+            custom string inputs:topicName = "wrist_camera/camera_info"
+            custom bool inputs:useSystemTime = 0
+        }
+
+        over "RGBPublish"
+        {
+            custom string inputs:frameId = "follower_wrist_camera_optical_frame"
+            custom string inputs:nodeNamespace = "follower"
+            custom string inputs:topicName = "wrist_camera/image_raw"
+            custom bool inputs:useSystemTime = 0
+        }
+    }
+}
+
