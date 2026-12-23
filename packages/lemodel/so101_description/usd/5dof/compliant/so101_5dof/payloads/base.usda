@@ -4,7 +4,7 @@
         string creator = "URDF USD Converter v0.3.4"
     }
     defaultPrim = "so101_5dof"
-    doc = """Generated from Composed Stage of root layer /app/src/lemodel/so101_description/usd/5dof/compliant/so101_5dof/.asset-transformer-g59yom9o/payloads/base.usd
+    doc = """Generated from Composed Stage of root layer /app/src/lemodel/so101_description/usd/5dof/compliant/tmpu0grhl33/so101_5dof/.asset-transformer-7_zvn3i6/payloads/base.usd
 """
     endTimeCode = 1000000
     kilogramsPerUnit = 1
