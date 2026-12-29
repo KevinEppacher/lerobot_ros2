@@ -56,6 +56,8 @@ The deployment uses separate container images for motion control and vision proc
 
 The combined arm bringup service runs both namespaced robot stacks in one container. The standalone arm services can run them in separate containers. Teleoperation, MoveIt 2, and each camera have their own Compose services. The `usb_cam` nodes publish under `/follower/wrist_camera` and `/follower/front_camera`. Hardware bringup runs on the host with the corresponding serial or video devices attached.
 
+For robot conversion and editable simulation tasks, see the [Isaac Asset Generation Guide](../docker/dev/README.md#isaac-asset-generation).
+
 ### Docker Compose Organization
 
 | File | Scope |
