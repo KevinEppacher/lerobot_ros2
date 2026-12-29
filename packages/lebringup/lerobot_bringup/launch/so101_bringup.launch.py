@@ -1,9 +1,16 @@
+from pathlib import Path
 from shlex import join
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction, SetLaunchConfiguration
+from launch.actions import (
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+    OpaqueFunction,
+    SetLaunchConfiguration,
+)
 from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import (
     Command,
     EqualsSubstitution,
@@ -51,6 +58,31 @@ def _prepare_robot_description(context, xacro_file):
     ]
 
 
+def _launch_backend(context, external_actions):
+    if LaunchConfiguration("backend").perform(context) != "gazebo":
+        return external_actions
+
+    share = Path(get_package_share_directory("lerobot_gz_bringup"))
+    args = context.launch_configurations
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(str(share / "launch/so101_sim.launch.py")),
+        launch_arguments={
+            "dof": args["dof"],
+            "robot_type": args["robot_type"],
+            "gripper_type": args["gripper_type"],
+            "namespace": args["namespace"],
+            "description_package": args["description_package"],
+            "description_file": args["description_file"],
+            "use_wrist_camera": args["use_wrist_camera"],
+            "world_path": args["world_path"] or str(share / "worlds/empty_world.sdf"),
+            "run_on_start": args["run_on_start"],
+            "rviz": args["gui"],
+            "gui": args["gz_gui"],
+        }.items(),
+    )
+    return [gazebo]
+
+
 def generate_launch_description():
 
     # ---------------------- Paths ------------------------------#
@@ -89,8 +121,8 @@ def generate_launch_description():
     backend_arg = DeclareLaunchArgument(
         "backend",
         default_value="hardware",
-        choices=["hardware", "isaac"],
-        description="External Controller Manager backend. Use lerobot_gz_bringup for Gazebo.",
+        choices=["hardware", "isaac", "gazebo"],
+        description="Robot execution backend",
     )
     use_sim_time = EqualsSubstitution(LaunchConfiguration("backend"), "isaac")
 
@@ -149,6 +181,24 @@ def generate_launch_description():
         "gui",
         default_value="false",
         description="Enable RViz",
+    )
+
+    world_path_arg = DeclareLaunchArgument(
+        "world_path",
+        default_value="",
+        description="Gazebo SDF world path (defaults to the bundled empty_world.sdf)",
+    )
+    run_on_start_arg = DeclareLaunchArgument(
+        "run_on_start",
+        default_value="true",
+        choices=["true", "false"],
+        description="Start Gazebo unpaused",
+    )
+    gz_gui_arg = DeclareLaunchArgument(
+        "gz_gui",
+        default_value="true",
+        choices=["true", "false"],
+        description="Enable the Gazebo GUI",
     )
 
     description_package_arg = DeclareLaunchArgument(
@@ -292,12 +342,19 @@ def generate_launch_description():
     ld.add_action(namespace_arg)
     ld.add_action(description_package_arg)
     ld.add_action(description_file_arg)
-    ld.add_action(OpaqueFunction(function=_prepare_robot_description, args=[xacro_file]))
-    ld.add_action(robot_state_publisher)
-    ld.add_action(controller_manager)
-    ld.add_action(joint_state_broadcaster)
-    ld.add_action(position_controller)
-    ld.add_action(trajectory_controllers_spawner)
-    ld.add_action(rviz)
-    ld.add_action(lerobot_control_node)
+    ld.add_action(world_path_arg)
+    ld.add_action(run_on_start_arg)
+    ld.add_action(gz_gui_arg)
+
+    external_actions = [
+        OpaqueFunction(function=_prepare_robot_description, args=[xacro_file]),
+        robot_state_publisher,
+        controller_manager,
+        joint_state_broadcaster,
+        position_controller,
+        trajectory_controllers_spawner,
+        rviz,
+        lerobot_control_node,
+    ]
+    ld.add_action(OpaqueFunction(function=_launch_backend, args=[external_actions]))
     return ld

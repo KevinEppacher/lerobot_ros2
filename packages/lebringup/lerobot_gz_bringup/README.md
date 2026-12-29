@@ -4,6 +4,10 @@ Use ROS 2 Jazzy with Gazebo Harmonic, `ros_gz_sim`, `ros_gz_bridge`, and
 `gz_ros2_control`. The development motion image includes these packages.
 Build and source the workspace with `packages/lebringup` available to colcon.
 
+Start Gazebo through the [unified bringup](../lerobot_bringup/README.md#usage)
+with `backend:=gazebo`. The direct launch below remains available. Its `gui`
+and `rviz` arguments correspond to `gz_gui` and `gui` on the unified launch.
+
 ```bash
 ros2 launch lerobot_gz_bringup so101_sim.launch.py
 ros2 launch lerobot_gz_bringup so101_sim.launch.py dof:=6 robot_type:=leader gui:=false
@@ -15,7 +19,7 @@ ros2 launch lerobot_gz_bringup so101_sim.launch.py rviz:=true
 | `dof` | `5` (also accepts `6`) |
 | `robot_type` | `follower` (also accepts `leader`) |
 | `gripper_type` | Robot type (also accepts `compliant`) |
-| `namespace` | `sim_<robot_type>` |
+| `namespace` | `robot_type` |
 | `gui`, `rviz` | `true`, `false` |
 | `world_path` | Installed `empty_world.sdf` |
 | `run_on_start` | `true` |
@@ -27,8 +31,8 @@ Controller. Bringup also starts the LeRobot Control Mode Manager. To inspect
 the default follower simulation:
 
 ```bash
-ros2 control list_controllers -c /sim_follower/controller_manager
-ros2 topic echo /sim_follower/joint_states --once
+ros2 control list_controllers -c /follower/controller_manager
+ros2 topic echo /follower/joint_states --once
 ```
 
 The position controller accepts `std_msgs/msg/Float64MultiArray` on

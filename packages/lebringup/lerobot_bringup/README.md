@@ -2,18 +2,33 @@
 
 ## Overview
 
-`lerobot_bringup` starts the ROS 2 hardware and control stack for physical 5-DOF
-and 6-DOF SO-101 arms. It loads the robot description, starts the state publisher
-and `ros2_control` controllers, and exposes control mode switching through
-`lerobot_control`. It also provides optional RViz visualization and a launch
-entry point for leader–follower teleoperation.
+Use `so101_bringup.launch.py` for a 5-DOF or 6-DOF SO-101 arm on hardware,
+in Isaac Sim, or in Gazebo. The package also provides paired hardware launches
+and leader–follower teleoperation.
 
 ## Usage
 
-Source the ROS 2 Jazzy workspace and identify the serial device and calibration
-file for each arm. See the repository guides for
-[hardware setup](../../../README.md#hardware-configuration) and
-[robot calibration](../../../README.md#robot-calibration).
+Source the ROS 2 Jazzy workspace and choose one backend. The defaults are
+`backend:=hardware`, `dof:=5`, and `robot_type:=follower`.
+
+```bash
+ros2 launch lerobot_bringup so101_bringup.launch.py backend:=hardware dof:=6
+ros2 launch lerobot_bringup so101_bringup.launch.py backend:=isaac dof:=6
+ros2 launch lerobot_bringup so101_bringup.launch.py backend:=gazebo dof:=6
+```
+
+- For hardware, check the [serial device](../../../README.md#hardware-configuration)
+  and [calibration](../../../README.md#robot-calibration) before starting.
+- For Isaac Sim, run a matching robot and namespace in the
+  [simulation task](../../../docker/dev/README.md#isaac-asset-generation).
+- For Gazebo, build the optional [Gazebo bringup](../lerobot_gz_bringup/README.md).
+  Gazebo starts unpaused in `empty_world.sdf` with its GUI enabled.
+  Use `world_path` for a custom SDF, `run_on_start:=false` to pause, or
+  `gz_gui:=false` for server-only mode. `gz_ros2_control` provides the
+  controller manager.
+
+Use `gui:=true` for RViz with any backend. Inspect all single-arm options with
+`ros2 launch lerobot_bringup so101_bringup.launch.py --show-args`.
 
 | Launch file | Use |
 | --- | --- |
@@ -29,10 +44,6 @@ ros2 launch lerobot_bringup so101_bringup.launch.py \
   robot_type:=follower dof:=5 port:=/dev/serial/by-id/your-device-id \
   calibration_path:=/path/to/follower_calibration.yaml
 ```
-
-To list arguments for a launch file, run
-`ros2 launch lerobot_bringup so101_teleop.launch.xml --show-args` with the
-filename you want to inspect.
 
 ## Configuration
 
