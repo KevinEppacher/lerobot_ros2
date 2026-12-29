@@ -7,8 +7,8 @@
                 double radius = 5
             }
             dictionary Perspective = {
-                double3 position = (0.6283635037942785, 0.7916978637500677, 1.5917636364104475)
-                double3 target = (-4.506685022651436, -4.673606902915777, -2.739716530750343)
+                double3 position = (1.4933142282048968, 1.3383361730861436, 1.9915965802531914)
+                double3 target = (-1.740085334291413, -1.4359071358601123, -0.562758929056905)
             }
             dictionary Right = {
                 double3 position = (0, -5, 0)
@@ -21,7 +21,7 @@
             string boundCamera = "/OmniverseKit_Persp"
         }
         dictionary omni_layer = {
-            string authoring_layer = "./pick_banana.usda"
+            string authoring_layer = "./kitchen.usda"
             dictionary locked = {
             }
             dictionary muteness = {
@@ -34,15 +34,6 @@
     endTimeCode = 1000000
     metersPerUnit = 1
     startTimeCode = 0
-    subLayers = [
-        @../ros2_action_graphs/front_camera.usda@,
-        @../physics/physics.usda@,
-        @../ros2_action_graphs/clock.usda@,
-        @../robots/so101/6dof/ros2_so101_follower_wrist_camera.usda@,
-        @../environments/kitchen/bowl.usda@,
-        @../environments/kitchen/banana.usda@,
-        @../environments/kitchen/table.usda@
-    ]
     timeCodesPerSecond = 60
     upAxis = "Z"
 )
@@ -78,116 +69,41 @@ def Xform "World"
         }
     }
 
-    over "so101_6dof"
+    def "table" (
+        prepend payload = @../../assets/furniture/table.usda@
+    )
+    {
+    }
+
+    def "banana" (
+        prepend payload = @../../assets/food/banana.usda@
+    )
     {
         quatf xformOp:orient = (1, 0, 0, 0)
         float3 xformOp:scale = (1, 1, 1)
-        double3 xformOp:translate = (-0.2965948962375704, 0, 0.900003579863152)
+        double3 xformOp:translate = (0, 0, 0.11410519550032994)
         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
-        over "Geometry"
+        over "sm_food_produce_banana_a01_01"
         {
-            over "base_link"
-            {
-                over "link_1"
-                {
-                    over "link_2"
-                    {
-                        over "link_3"
-                        {
-                            over "link_4"
-                            {
-                                over "link_5"
-                                {
-                                    over "link_6"
-                                    {
-                                        over "tcp"
-                                        {
-                                            over "wrist_roll_follower_so101"
-                                            {
-                                                over "moving_jaw_so101"
-                                                {
-                                                }
-                                            }
-
-                                            over "wrist_camera_mount_link"
-                                            {
-                                                over "wrist_camera_body_link"
-                                                {
-                                                    over "wrist_camera_link"
-                                                    {
-                                                        over "wrist_camera_optical_frame"
-                                                        {
-                                                            over "wrist_camera"
-                                                            {
-                                                                custom uniform vector3d omni:kit:centerOfInterest = (0, 0, -400)
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        over "Physics"
-        {
-            over "joint_1"
-            {
-                float state:angular:physics:position = 0
-                float state:angular:physics:velocity = 0
-            }
-
-            over "joint_2"
-            {
-                float state:angular:physics:position = 0
-                float state:angular:physics:velocity = 0
-            }
-
-            over "joint_3"
-            {
-                float state:angular:physics:position = 0
-                float state:angular:physics:velocity = 0
-            }
-
-            over "joint_4"
-            {
-                float state:angular:physics:position = 0
-                float state:angular:physics:velocity = 0
-            }
-
-            over "joint_5"
-            {
-                float state:angular:physics:position = 0
-                float state:angular:physics:velocity = 0
-            }
-
-            over "joint_6"
-            {
-                float state:angular:physics:position = 0
-                float state:angular:physics:velocity = 0
-            }
-
-            over "gripper"
-            {
-                float state:angular:physics:position = 0
-                float state:angular:physics:velocity = 0
-            }
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (-0.02437003807469207, 0.13048890965374482, 0.7958289332002161)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
     }
 
-    over "front_camera"
+    def "bowl" (
+        prepend payload = @../../assets/kitchenware/bowl.usda@
+    )
     {
-        quatd xformOp:orient = (1, 0, 0, 0)
-        double3 xformOp:scale = (1, 1, 1)
-        double3 xformOp:translate = (0, 0, 1.5808086945538087)
-        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        over "sm_kitchenware_bowl_f01_01"
+        {
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (0.4585799, 0.42710727, 0.7631961)
+            double3 xformOp:translate = (0.0662322300933609, -0.06997795372355675, 0.904155054592752)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
     }
 }
 
@@ -257,39 +173,12 @@ def "Render" (
                 token omni:rtx:rendermode = "RealTimePathTracing"
                 color3f omni:rtx:rt:ambientLight:color = (0.1, 0.1, 0.1)
                 bool omni:rtx:rt:demoire = 0
-                bool omni:rtx:rt:ecoMode:enabled
                 bool omni:rtx:rt:lightcache:spatialCache:dontResolveConflicts = 1
                 int omni:rtx:rt:sss:samples = 1
                 uint omni:rtx:rtpt:maxVolumeBounces = 15
                 float omni:rtx:rtpt:modulatingRoughnessThreshold = 0.08
                 bool omni:rtx:scene:hydra:materialSyncLoads = 1
                 bool omni:rtx:scene:hydra:mdlMaterialWarmup = 1
-                rel orderedVars = </Render/Vars/LdrColor>
-                custom bool overrideClipRange = 0
-                uniform int2 resolution = (1280, 720)
-            }
-
-            over "Replicator"
-            {
-                rel camera = </World/so101_6dof/Geometry/base_link/link_1/link_2/link_3/link_4/link_5/link_6/tcp/wrist_camera_mount_link/wrist_camera_body_link/wrist_camera_link/wrist_camera_optical_frame/wrist_camera>
-                bool omni:rtx:material:db:syncLoads = 1
-                bool omni:rtx:rt:ecoMode:enabled
-                bool omni:rtx:scene:hydra:materialSyncLoads = 1
-                rel orderedVars = </Render/Vars/LdrColor>
-                custom bool overrideClipRange = 0
-                uniform int2 resolution = (1280, 720)
-            }
-
-            def RenderProduct "Replicator_01" (
-                prepend apiSchemas = ["OmniRtxSettingsCommonAdvancedAPI_1", "OmniRtxSettingsRtAdvancedAPI_1", "OmniRtxSettingsPtAdvancedAPI_1", "OmniRtxSettingsParticleFieldAPI_1", "OmniRtxPostColorGradingAPI_1", "OmniRtxPostChromaticAberrationAPI_1", "OmniRtxPostBloomPhysicalAPI_1", "OmniRtxPostMatteObjectAPI_1", "OmniRtxPostCompositingAPI_1", "OmniRtxPostDofAPI_1", "OmniRtxPostMotionBlurAPI_1", "OmniRtxPostTvNoiseAPI_1", "OmniRtxPostTonemapIrayReinhardAPI_1", "OmniRtxPostDebugSettingsAPI_1", "OmniRtxDebugSettingsAPI_1"]
-                hide_in_stage_window = true
-                no_delete = true
-            )
-            {
-                rel camera = </World/front_camera>
-                bool omni:rtx:material:db:syncLoads = 1
-                bool omni:rtx:rt:ecoMode:enabled
-                bool omni:rtx:scene:hydra:materialSyncLoads = 1
                 rel orderedVars = </Render/Vars/LdrColor>
                 custom bool overrideClipRange = 0
                 uniform int2 resolution = (1280, 720)
@@ -302,11 +191,7 @@ def "Render" (
         no_delete = true
     )
     {
-        rel products = [
-            </Render/OmniverseKit/HydraTextures/omni_kit_widget_viewport_ViewportTexture_0>,
-            </Render/OmniverseKit/HydraTextures/Replicator>,
-            </Render/OmniverseKit/HydraTextures/Replicator_01>,
-        ]
+        rel products = </Render/OmniverseKit/HydraTextures/omni_kit_widget_viewport_ViewportTexture_0>
     }
 
     def "Vars" (
@@ -346,54 +231,11 @@ over "OmniverseKit_Persp" (
     float exposure:time = 0.02
     float focalLength = 18.147562
     float focusDistance = 400
-    custom uniform vector3d omni:kit:centerOfInterest = (0, 0, -8.660254037844386)
-    float3 xformOp:rotateXYZ = (59.989662, 1.1449996e-13, 136.78448)
+    custom uniform vector3d omni:kit:centerOfInterest = (0, 0, -4.96749743189941)
+    float3 xformOp:rotateXYZ = (59.055084, 1.9083329e-14, 130.62946)
     float3 xformOp:scale = (1, 1, 1)
-    double3 xformOp:translate = (0.6283635037942785, 0.7916978637500677, 1.5917636364104475)
+    double3 xformOp:translate = (1.4933142282048968, 1.3383361730861436, 1.9915965802531914)
     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
-}
-
-over "Root"
-{
-    over "sm_food_produce_banana_a01_01"
-    {
-        quatf xformOp:orient = (1, 0, 0, 0)
-        float3 xformOp:scale = (1, 1, 1)
-        double3 xformOp:translate = (-0.042564590080877984, 0.1784034693996669, 0.9331091508917693)
-        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
-
-        over "Geometry"
-        {
-            over "sm_food_produce_banana_a01_obj_00"
-            {
-            }
-        }
-    }
-
-    over "sm_fixture_island_a01_01"
-    {
-        over "Geometry"
-        {
-            over "fixtureIsland_01_obj_00"
-            {
-            }
-        }
-    }
-
-    over "sm_kitchenware_bowl_f01_01"
-    {
-        quatf xformOp:orient = (1, 0, 0, 0)
-        float3 xformOp:scale = (0.62631965, 0.7406763, 0.7631961)
-        double3 xformOp:translate = (0.0662322300933609, -0.09185025181392942, 0.904155054592752)
-        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
-
-        over "Geometry"
-        {
-            over "sm_kitchenware_bowl_f01_obj_00"
-            {
-            }
-        }
-    }
 }
 
 over "OmniverseKit_Front" (

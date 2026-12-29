@@ -1,0 +1,212 @@
+#usda 1.0
+
+over "World"
+{
+    def "follower"
+    {
+        def "left" (
+            prepend references = @../../../../robots/so101/6dof/compliant/robot.usda@
+        )
+        {
+            over "Graphs"
+            {
+                over "joint_states"
+                {
+                    over "PublisherJointState"
+                    {
+                        custom string inputs:nodeNamespace = "/robot_1"
+                    }
+
+                    over "SubscriberJointState"
+                    {
+                        custom string inputs:nodeNamespace = "/robot_1"
+                    }
+                }
+
+                over "wrist_camera"
+                {
+                    over "RenderProduct"
+                    {
+                        custom rel inputs:cameraPrim = </World/follower/left/Arm/Geometry/base_link/link_1/link_2/link_3/link_4/link_5/link_6/tcp/wrist_camera_mount_link/wrist_camera_body_link/wrist_camera_link/wrist_camera_optical_frame/wrist_camera>
+                    }
+
+                    over "CameraInfoPublish"
+                    {
+                        custom string inputs:frameId = "robot_1_wrist_camera_optical_frame"
+                        custom string inputs:nodeNamespace = "/robot_1"
+                        custom string inputs:topicName = "wrist_camera/camera_info"
+                        custom bool inputs:useSystemTime = 0
+                    }
+
+                    over "RGBPublish"
+                    {
+                        custom string inputs:frameId = "robot_1_wrist_camera_optical_frame"
+                        custom string inputs:nodeNamespace = "/robot_1"
+                        custom string inputs:topicName = "wrist_camera/image_raw"
+                        custom bool inputs:useSystemTime = 0
+                    }
+                }
+
+                def "tf" (
+                    prepend references = @../../../../ros2_action_graphs/tf.usda@
+                )
+                {
+                    over "PublishTF"
+                    {
+                        custom string inputs:nodeNamespace = "/robot_1"
+                        custom rel inputs:targetPrims = </World/follower/left/Arm/Geometry/base_link/robot_1_base_link>
+                    }
+                }
+            }
+
+            over "Arm"
+            {
+                over "Physics"
+                {
+                    over "joint_1"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_2"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_3"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_4"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_5"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_6"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "gripper"
+                    {
+                        float drive:angular:physics:targetPosition = 17.188734
+                        float state:angular:physics:position = 17.188734
+                    }
+                }
+
+                over "Geometry"
+                {
+                    over "base_link"
+                    {
+                        def Xform "robot_1_base_link"
+                        {
+                        }
+                    }
+                }
+            }
+        }
+
+        def "right" (
+            prepend references = @../../../../robots/so101/5dof/follower/robot.usda@
+        )
+        {
+            over "Graphs"
+            {
+                over "joint_states"
+                {
+                    over "PublisherJointState"
+                    {
+                        custom string inputs:nodeNamespace = "/robot_2"
+                    }
+
+                    over "SubscriberJointState"
+                    {
+                        custom string inputs:nodeNamespace = "/robot_2"
+                    }
+                }
+
+                over "wrist_camera" (
+                    active = false
+                )
+                {
+                }
+
+                def "tf" (
+                    prepend references = @../../../../ros2_action_graphs/tf.usda@
+                )
+                {
+                    over "PublishTF"
+                    {
+                        custom string inputs:nodeNamespace = "/robot_2"
+                        custom rel inputs:targetPrims = </World/follower/right/Arm/Geometry/base_link/robot_2_base_link>
+                    }
+                }
+            }
+
+            over "Arm"
+            {
+                over "Physics"
+                {
+                    over "joint_1"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_2"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_3"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_4"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "joint_5"
+                    {
+                        float drive:angular:physics:targetPosition = 0
+                        float state:angular:physics:position = 0
+                    }
+
+                    over "gripper"
+                    {
+                        float drive:angular:physics:targetPosition = 17.188734
+                        float state:angular:physics:position = 17.188734
+                    }
+                }
+
+                over "Geometry"
+                {
+                    over "base_link"
+                    {
+                        def Xform "robot_2_base_link"
+                        {
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

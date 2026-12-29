@@ -1,0 +1,15 @@
+name: pick_banana_minimal
+
+environment:
+  path: environments/kitchen/kitchen.usda
+
+robots:
+  follower:
+    dof: 6
+    gripper_type: compliant
+    pose:
+      translation: [-0.2966, 0, 0.9]
+
+assets:
+  banana:
+    prim_path: /World/banana
