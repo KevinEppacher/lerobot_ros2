@@ -1,0 +1,22 @@
+#usda 1.0
+(
+    subLayers = [
+        @../../../../environments/kitchen/kitchen.usda@
+    ]
+)
+
+def "PhysicsScene" (
+    prepend references = @../../../../physics/physics.usda@</PhysicsScene>
+)
+{
+}
+
+def "Graph"
+{
+    def "clock" (
+        prepend references = @../../../../ros2_action_graphs/clock.usda@</Graph/clock>
+    )
+    {
+    }
+}
+

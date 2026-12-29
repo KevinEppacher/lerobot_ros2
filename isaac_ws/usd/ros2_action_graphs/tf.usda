@@ -1,0 +1,71 @@
+#usda 1.0
+(
+    defaultPrim = "tf"
+)
+
+def OmniGraph "tf"
+{
+    token evaluationMode = "Automatic"
+    token evaluator:type = "execution"
+    int2 fileFormatVersion = (1, 9)
+    token pipelineStage = "pipelineStageSimulation"
+
+    def OmniGraphNode "OnPlaybackTick"
+    {
+        token node:type = "omni.graph.action.OnPlaybackTick"
+        int node:typeVersion = 2
+        custom uint outputs:tick (
+            customData = {
+                bool isExecution = 1
+            }
+        )
+    }
+
+    def OmniGraphNode "Context"
+    {
+        token node:type = "isaacsim.ros2.bridge.ROS2Context"
+        int node:typeVersion = 2
+        custom uint64 outputs:context
+    }
+
+    def OmniGraphNode "ReadSimTime"
+    {
+        token node:type = "isaacsim.core.nodes.IsaacReadSimulationTime"
+        int node:typeVersion = 1
+        custom double outputs:simulationTime
+    }
+
+    def OmniGraphNode "PublishTF"
+    {
+        token node:type = "isaacsim.ros2.bridge.ROS2PublishTransformTree"
+        int node:typeVersion = 1
+        custom string inputs:nodeNamespace
+        custom string inputs:topicName = "/tf"
+        custom uint64 inputs:context.connect = </tf/Context.outputs:context>
+        custom uint inputs:execIn (
+            customData = {
+                bool isExecution = 1
+            }
+        )
+        prepend uint inputs:execIn.connect = </tf/OnPlaybackTick.outputs:tick>
+        custom double inputs:timeStamp.connect = </tf/ReadSimTime.outputs:simulationTime>
+        custom rel inputs:parentPrim (
+            customData = {
+                dictionary omni = {
+                    dictionary graph = {
+                        string relType = "target"
+                    }
+                }
+            }
+        )
+        custom rel inputs:targetPrims (
+            customData = {
+                dictionary omni = {
+                    dictionary graph = {
+                        string relType = "target"
+                    }
+                }
+            }
+        )
+    }
+}

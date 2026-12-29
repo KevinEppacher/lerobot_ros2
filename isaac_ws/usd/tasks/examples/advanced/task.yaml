@@ -1,0 +1,56 @@
+name: pick_banana_advanced
+description: Two independent arms facing each other across the kitchen table.
+
+simulation:
+  physics: true
+  publish_ros2_sim_clock: true
+
+environment:
+  path: environments/kitchen/kitchen.usda
+
+robots:
+  follower/left:
+    model: so101
+    robot_type: follower
+    gripper_type: compliant
+    dof: 6
+    namespace: robot_1
+    parent: world
+    initial_joint_positions: [0, 0, 0, 0, 0, 0, 0.3]
+    wrist_camera:
+      enabled: true
+    pose:
+      translation: [-0.2966, 0, 0.9]
+      overwrite: false
+
+  follower/right:
+    dof: 5
+    gripper_type: follower
+    namespace: robot_2
+    initial_joint_positions: [0, 0, 0, 0, 0, 0.3]
+    wrist_camera:
+      enabled: false
+    pose:
+      relative_to: follower/left
+      translation: [0.5932, 0, 0]
+      rotation: [0, 0, 1, 0]
+      overwrite: true
+
+cameras:
+  front_camera:
+    camera_type: rgb
+    description: Downward view of the workspace.
+    namespace: robot_1
+    parent: follower/left
+    pose:
+      relative_to: world
+      translation: [0, 0, 1.58]
+      rotation: [0, 0, 0, 1]
+      overwrite: true
+
+assets:
+  banana:
+    description: Reuse the banana from the kitchen.
+    prim_path: /World/banana
+  zucchini:
+    path: assets/food/zucchini.usda
