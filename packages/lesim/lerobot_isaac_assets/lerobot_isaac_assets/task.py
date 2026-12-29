@@ -451,7 +451,7 @@ def compose(
         add_simulation(stage, config.get("simulation", {}))
 
 
-def check_keys(node: yaml.Node, field: str) -> None:
+def check_keys(node: yaml.Node | None, field: str) -> None:
     # PyYAML otherwise silently discards earlier objects with the same ID.
     if isinstance(node, yaml.MappingNode):
         seen: set[str] = set()

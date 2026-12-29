@@ -1,19 +1,20 @@
 import os
 import tempfile
 
+import yaml
 from ament_index_python.packages import get_package_share_directory
-from launch import LaunchDescription
+from launch import Action, LaunchContext, LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction, RegisterEventHandler
 from launch.conditions import IfCondition
 from launch.event_handlers import OnShutdown
+from launch.events import Shutdown
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from moveit_configs_utils import MoveItConfigsBuilder
 from rclpy.validate_namespace import validate_namespace
-import yaml
 
 
-def launch_setup(context):
+def launch_setup(context: LaunchContext) -> list[Action]:
     dof = LaunchConfiguration("dof").perform(context)
     namespace = LaunchConfiguration("namespace").perform(context)
     gripper_type = LaunchConfiguration("gripper_type").perform(context)
@@ -121,9 +122,9 @@ def launch_setup(context):
         prefix=f"moveit_{namespace}_",
         delete=False,
         encoding="utf-8",
-    ) as file:
-        file.write(rviz_config)
-        generated_rviz_config = file.name
+    ) as temporary_file:
+        temporary_file.write(rviz_config)
+        generated_rviz_config = temporary_file.name
 
     rviz = Node(
         package="rviz2",
@@ -139,7 +140,7 @@ def launch_setup(context):
     )
 
     # Remove the temporary RViz configuration on shutdown.
-    def cleanup_rviz_config(event, context):
+    def cleanup_rviz_config(event: Shutdown, context: LaunchContext) -> None:
         if os.path.exists(generated_rviz_config):
             os.unlink(generated_rviz_config)
 
@@ -156,7 +157,7 @@ def launch_setup(context):
     ]
 
 
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
     ld = LaunchDescription()
     ld.add_action(
         DeclareLaunchArgument(

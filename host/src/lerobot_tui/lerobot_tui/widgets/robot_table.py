@@ -1,5 +1,9 @@
+from __future__ import annotations
+
+from collections.abc import Iterable
 from itertools import zip_longest
 from time import monotonic
+from typing import TYPE_CHECKING
 
 from rich.text import Text
 from textual import events
@@ -7,7 +11,10 @@ from textual.app import ComposeResult
 from textual.containers import Grid, Vertical, VerticalScroll
 from textual.widgets import DataTable, Static
 
-from lerobot_tui.backends.robot_monitor import SEVERITIES, RobotMonitor
+from lerobot_tui.backends.robot_monitor import SEVERITIES, ControllerState, Heartbeat, RobotMonitor
+
+if TYPE_CHECKING:
+    from lerobot_interfaces.msg import RobotInfo
 
 ROBOT_LOGO = r"""
     ____        __          __
@@ -24,23 +31,23 @@ STYLES = {0: "green", 1: "yellow", 2: "red", 3: "yellow"}
 HISTORICAL_STYLE = "dim grey70"
 
 
-def available(value):
-    return value if value not in (None, "", "unavailable") else UNAVAILABLE
+def available(value: str | int | None) -> str | int:
+    return value if value is not None and value not in ("", "unavailable") else UNAVAILABLE
 
 
-def flag(value, yes="Yes", no="No"):
-    return {"true": yes, "false": no}.get(value, UNAVAILABLE)
+def flag(value: str | None, yes: str = "Yes", no: str = "No") -> str:
+    return {"true": yes, "false": no}.get(value or "", UNAVAILABLE)
 
 
-def milliseconds(value):
+def milliseconds(value: str | None) -> str:
     return f"{value} ms" if value and value.isdecimal() else UNAVAILABLE
 
 
-def fields(entries):
+def fields(entries: Iterable[tuple[str | None, str | int | None]]) -> str:
     return "\n".join(f"{label}: {available(value)}" for label, value in entries)
 
 
-def identity(beat, info):
+def identity(beat: Heartbeat, info: RobotInfo | None) -> tuple[str, str, str, int | None]:
     return (
         beat.namespace,
         info.model if info else "",
@@ -49,7 +56,7 @@ def identity(beat, info):
     )
 
 
-def configuration(beat, info):
+def configuration(beat: Heartbeat, info: RobotInfo | None) -> str:
     namespace, model, robot_type, dof = identity(beat, info)
     return fields(
         [
@@ -66,7 +73,7 @@ def configuration(beat, info):
     )
 
 
-def hardware_status(beat, now):
+def hardware_status(beat: Heartbeat, now: float) -> str:
     data = beat.values
     age = now - beat.received
     return fields(
@@ -88,8 +95,8 @@ def hardware_status(beat, now):
     )
 
 
-def violations(data, offline):
-    groups = {"Active violations": [], "Historical violations": []}
+def violations(data: dict[str, str], offline: bool) -> Text:
+    groups: dict[str, list[str]] = {"Active violations": [], "Historical violations": []}
     stems = sorted(key[:-7] for key in data if key.startswith("motor.") and key.endswith(".active"))
     for stem in stems:
         parts = stem.split(".", 2)
@@ -118,7 +125,7 @@ def violations(data, offline):
     )
 
 
-def diagnostic_details(beat, now):
+def diagnostic_details(beat: Heartbeat, now: float) -> Text:
     data = beat.values
     offline = beat.offline(now)
     message = Text()
@@ -161,11 +168,11 @@ class RobotsView(VerticalScroll):
     def __init__(self, monitor: RobotMonitor) -> None:
         super().__init__()
         self.monitor = monitor
-        self._robots = {}
-        self._cells = {}
-        self._content = {}
+        self._robots: dict[str, tuple[Heartbeat, RobotInfo | None]] = {}
+        self._cells: dict[str, tuple[object, ...]] = {}
+        self._content: dict[str, str | Text] = {}
         self._active = False
-        self._controller_rows = ()
+        self._controller_rows: tuple[ControllerState, ...] = ()
 
     def compose(self) -> ComposeResult:
         yield Static(ROBOT_LOGO, id="robots-logo", markup=False)
@@ -190,7 +197,7 @@ class RobotsView(VerticalScroll):
             with Vertical(classes="robot-panel"):
                 yield Static("Controllers", classes="section-title")
                 yield Static("", id="controller-status", markup=False)
-                controller_table = DataTable(
+                controller_table: DataTable[Text] = DataTable(
                     id="controller-table", show_cursor=False, cursor_type="none"
                 )
                 controller_table.display = False
@@ -223,12 +230,12 @@ class RobotsView(VerticalScroll):
             self._update_row(beat, info, now)
         self._show_selected(now)
 
-    def _show(self, key, content):
+    def _show(self, key: str, content: str | Text) -> None:
         if self._content.get(key) != content:
             self.query_one(f"#{key}", Static).update(content)
             self._content[key] = content
 
-    def _update_row(self, beat, info, now):
+    def _update_row(self, beat: Heartbeat, info: RobotInfo | None, now: float) -> None:
         data = beat.values
         health = (
             "OFFLINE"
@@ -270,13 +277,14 @@ class RobotsView(VerticalScroll):
         if event.data_table.id == "discovered-robot-table":
             self._show_selected(monotonic())
 
-    def _show_selected(self, now):
+    def _show_selected(self, now: float) -> None:
         details = self.query_one("#robot-details")
         table = self.query_one("#discovered-robot-table", DataTable)
         details.display = bool(table.row_count)
         if not table.row_count:
             return
         key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+        assert key is not None
         beat, info = self._robots[key]
         if self._active:
             self.monitor.select_robot(beat.hardware_id)
@@ -307,7 +315,7 @@ class RobotsView(VerticalScroll):
         self._show("controller-status", "\n".join(status))
         self._show_controller_rows(() if unavailable else readout.controllers or ())
 
-    def _show_controller_rows(self, controllers) -> None:
+    def _show_controller_rows(self, controllers: tuple[ControllerState, ...]) -> None:
         if controllers == self._controller_rows:
             return
         table = self.query_one("#controller-table", DataTable)

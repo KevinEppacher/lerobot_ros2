@@ -12,7 +12,7 @@ class SystemInfoBackend:
         self._env_file_exists = self._env_file is not None and self._env_file.is_file()
 
     def _get_env_value(self, key: str) -> str:
-        if not self._env_file_exists:
+        if self._env_file is None or not self._env_file_exists:
             return "unknown"
 
         try:

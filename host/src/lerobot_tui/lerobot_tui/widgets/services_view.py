@@ -152,7 +152,7 @@ class ServicesView(Widget):
             "run-interactive": self.action_run_interactive,
         }
 
-        action = actions.get(event.button.id)
+        action = actions.get(event.button.id or "")
         if action is not None:
             action()
         elif event.button.id == "view-error" and self._last_error:

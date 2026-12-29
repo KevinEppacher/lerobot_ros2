@@ -24,23 +24,23 @@ from launch_ros.events.lifecycle import ChangeState
 from lifecycle_msgs.msg import Transition
 
 
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
     # ---------------------- Paths ------------------------------#
 
     config_file = os.path.join(
-        get_package_share_directory('lerobot_teleop'),
-        'config',
-        'leader_follower_config.yaml',
+        get_package_share_directory("lerobot_teleop"),
+        "config",
+        "leader_follower_config.yaml",
     )
 
     # ---------------------- Nodes ------------------------------#
 
     teleop_node = LifecycleNode(
-        package='lerobot_teleop',
-        executable='leader_follower_teleop',
-        name='leader_follower_teleop_node',
-        namespace='',
-        output='screen',
+        package="lerobot_teleop",
+        executable="leader_follower_teleop",
+        name="leader_follower_teleop_node",
+        namespace="",
+        output="screen",
         emulate_tty=True,
         parameters=[config_file],
     )
@@ -61,7 +61,7 @@ def generate_launch_description():
 
     activate_after_configure = OnStateTransition(
         target_lifecycle_node=teleop_node,
-        goal_state='inactive',
+        goal_state="inactive",
         entities=[
             activate_event,
         ],

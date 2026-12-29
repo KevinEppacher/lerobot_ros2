@@ -10,7 +10,7 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
 
     # ---------------------- Arguments ------------------------------#
 
@@ -42,7 +42,9 @@ def generate_launch_description():
 
     # ---------------------- Robot Description ------------------#
 
-    robot_description = ParameterValue(Command(["xacro ", quote(path_to_urdf)]), value_type=str)
+    robot_description = ParameterValue(
+        Command(["xacro ", quote(path_to_urdf)]), value_type=str
+    )
 
     # ---------------------- Nodes ------------------------------#
 
@@ -50,7 +52,9 @@ def generate_launch_description():
         package="joint_state_publisher_gui",
         executable="joint_state_publisher_gui",
         output="screen",
-        parameters=[{"use_sim_time": use_sim_time, "robot_description": robot_description}],
+        parameters=[
+            {"use_sim_time": use_sim_time, "robot_description": robot_description}
+        ],
         condition=IfCondition(gui),
     )
 
@@ -71,7 +75,9 @@ def generate_launch_description():
         package="robot_state_publisher",
         executable="robot_state_publisher",
         output="screen",
-        parameters=[{"use_sim_time": use_sim_time, "robot_description": robot_description}],
+        parameters=[
+            {"use_sim_time": use_sim_time, "robot_description": robot_description}
+        ],
     )
 
     rviz = Node(

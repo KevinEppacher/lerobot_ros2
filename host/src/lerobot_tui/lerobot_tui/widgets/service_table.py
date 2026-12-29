@@ -1,4 +1,5 @@
 from rich.text import Text
+from textual.coordinate import Coordinate
 from textual.widgets import DataTable
 
 from lerobot_tui.backends.docker import ALL_SERVICES, SERVICES
@@ -48,7 +49,7 @@ class ServiceTable(DataTable):
         if self.row_count == 0 or self.cursor_row < 0:
             return None
 
-        row_key = self.coordinate_to_cell_key((self.cursor_row, 0)).row_key
+        row_key = self.coordinate_to_cell_key(Coordinate(self.cursor_row, 0)).row_key
 
         return str(row_key.value)
 

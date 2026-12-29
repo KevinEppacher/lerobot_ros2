@@ -10,20 +10,17 @@ BOLD='\033[1m'
 RESET='\033[0m'
 
 workspace_root="/app"
+linter_config_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../linter_configs" && pwd)"
 
-echo -e "${BOLD}${CYAN}Building linter packages...${RESET}"
 cd "$workspace_root"
+export PATH="$PATH:$HOME/.local/bin"
 
-build_log="$(mktemp)"
-
-echo
-echo -e "${BOLD}${CYAN}Sourcing ROS 2 and workspace...${RESET}"
-
+echo -e "${BOLD}${CYAN}Sourcing ROS 2...${RESET}"
 set +u
 source /opt/ros/jazzy/setup.bash
 set -u
 
-echo -e "${GREEN}✓ Workspace sourced${RESET}"
+echo -e "${GREEN}✓ ROS 2 sourced${RESET}"
 echo
 
 return_path() {
@@ -33,7 +30,7 @@ return_path() {
     package_path="$(colcon list | awk -v pkg="$package" '$1 == pkg { print $2; exit }')"
 
     if [ -z "$package_path" ]; then
-        echo -e "${YELLOW}⚠ Package $package does not exist. Skipping.${RESET}" >&2
+        echo -e "${YELLOW}⚠ Package $package does not exist.${RESET}" >&2
         return 1
     fi
 
@@ -81,7 +78,13 @@ run_cpplint() {
 }
 
 # Linter checks for lerobot_vision_bringup
-run_xmllint lerobot_vision_bringup
+package=lerobot_vision_bringup
+run_xmllint "$package"
+package_path="$(return_path "$package")"
+python_sources=("$package_path/launch/camera_bringup.launch.py" "$package_path/scripts/lerobot-list-cameras")
+run_linter ruff "$package" ruff check --config "$linter_config_dir/ruff.toml" "${python_sources[@]}"
+run_linter ruff-format "$package" ruff format --check --config "$linter_config_dir/ruff.toml" "${python_sources[@]}"
+run_linter mypy "$package" mypy --config-file "$linter_config_dir/mypy.toml" "${python_sources[@]}"
 
 echo
 echo -e "${BOLD}${GREEN}✓ All linter checks passed${RESET}"

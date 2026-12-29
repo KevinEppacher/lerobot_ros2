@@ -5,7 +5,7 @@ from shlex import quote
 from xml.etree import ElementTree
 
 from ament_index_python.packages import get_package_share_directory
-from launch import LaunchDescription
+from launch import Action, LaunchContext, LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
     EmitEvent,
@@ -17,6 +17,7 @@ from launch.actions import (
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
+from launch.events.process import ProcessExited
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.logging import get_logger
 from launch.substitutions import (
@@ -33,8 +34,10 @@ from launch_ros.substitutions import FindPackageShare
 from rclpy.validate_namespace import validate_namespace
 
 
-def _on_success(process, next_action=None):
-    def on_exit(event, context):
+def _on_success(
+    process: Node, next_action: Action | None = None
+) -> RegisterEventHandler:
+    def on_exit(event: ProcessExited, context: LaunchContext) -> list[Action]:
         if context.is_shutdown:
             return []
         if event.returncode == 0:
@@ -46,7 +49,7 @@ def _on_success(process, next_action=None):
     return RegisterEventHandler(OnProcessExit(target_action=process, on_exit=on_exit))
 
 
-def _set_robot_namespace(context):
+def _set_robot_namespace(context: LaunchContext) -> list[SetLaunchConfiguration]:
     namespace = "/" + LaunchConfiguration("namespace").perform(context).strip("/")
     validate_namespace(namespace)
     prefix = namespace.strip("/").replace("/", "_")
@@ -56,7 +59,9 @@ def _set_robot_namespace(context):
     ]
 
 
-def _set_world_name(context, world_path):
+def _set_world_name(
+    context: LaunchContext, world_path: LaunchConfiguration
+) -> list[SetLaunchConfiguration]:
     path = Path(world_path.perform(context)).expanduser().resolve()
     world = ElementTree.parse(path).getroot().find("world")
     if world is None or not world.get("name"):
@@ -64,7 +69,11 @@ def _set_world_name(context, world_path):
     return [SetLaunchConfiguration("world_name", world.get("name"))]
 
 
-def _quote_xacro_paths(context, xacro_file, controllers_file):
+def _quote_xacro_paths(
+    context: LaunchContext,
+    xacro_file: PathJoinSubstitution,
+    controllers_file: PathJoinSubstitution,
+) -> list[SetLaunchConfiguration]:
     # Command uses shlex.split, so preserve each resolved path as one argument.
     return [
         SetLaunchConfiguration("quoted_xacro_file", quote(xacro_file.perform(context))),
@@ -75,7 +84,7 @@ def _quote_xacro_paths(context, xacro_file, controllers_file):
     ]
 
 
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
 
     # ---------------------- Paths ------------------------------#
 
@@ -174,7 +183,9 @@ def generate_launch_description():
     )
     namespace = LaunchConfiguration("sim_robot_namespace")
     link_prefix = LaunchConfiguration("sim_link_prefix")
-    controller_manager_path = PathJoinSubstitution(["/", namespace, "controller_manager"])
+    controller_manager_path = PathJoinSubstitution(
+        ["/", namespace, "controller_manager"]
+    )
 
     # ---------------------- Robot Description ------------------#
 
@@ -250,7 +261,10 @@ def generate_launch_description():
         ),
         arguments=[
             [camera_topic, "/image_raw@sensor_msgs/msg/Image[gz.msgs.Image"],
-            [camera_topic, "/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo"],
+            [
+                camera_topic,
+                "/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
+            ],
         ],
         output="screen",
     )
@@ -304,13 +318,17 @@ def generate_launch_description():
         namespace=namespace,
         output="screen",
         emulate_tty=True,
-        parameters=[{"controller_manager": "controller_manager", "service_timeout": 5.0}],
+        parameters=[
+            {"controller_manager": "controller_manager", "service_timeout": 5.0}
+        ],
     )
 
     # ---------------------- Launches ---------------------------#
 
     gazebo = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(str(gazebo_bringup_share / "launch/sim.launch.py")),
+        PythonLaunchDescriptionSource(
+            str(gazebo_bringup_share / "launch/sim.launch.py")
+        ),
         launch_arguments={
             "gui": LaunchConfiguration("gui"),
             "world_path": world_path,
@@ -340,7 +358,9 @@ def generate_launch_description():
     ld.add_action(description_file_arg)
     ld.add_action(OpaqueFunction(function=_set_robot_namespace))
     ld.add_action(OpaqueFunction(function=_set_world_name, args=[world_path]))
-    ld.add_action(OpaqueFunction(function=_quote_xacro_paths, args=[xacro_file, controllers_file]))
+    ld.add_action(
+        OpaqueFunction(function=_quote_xacro_paths, args=[xacro_file, controllers_file])
+    )
     ld.add_action(spawn_handler)
     ld.add_action(broadcaster_handler)
     ld.add_action(position_handler)

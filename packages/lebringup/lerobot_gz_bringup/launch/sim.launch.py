@@ -3,7 +3,7 @@ import os
 from shlex import join, quote, split
 
 from ament_index_python.packages import get_package_share_directory
-from launch import LaunchDescription
+from launch import Action, LaunchContext, LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
@@ -15,8 +15,8 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
 
-def _numeric_argument(context, name, default):
-    value = LaunchConfiguration(name, default=default).perform(context).strip()
+def _numeric_argument(context: LaunchContext, name: str, default: str) -> str:
+    value: str = LaunchConfiguration(name, default=default).perform(context).strip()
     if (value or default) and not (value.isascii() and value.isdecimal()):
         raise ValueError(f"{name} must be a non-negative integer")
     if name == "verbose" and value and int(value) > 4:
@@ -24,7 +24,7 @@ def _numeric_argument(context, name, default):
     return value
 
 
-def _build_and_launch(context):
+def _build_and_launch(context: LaunchContext) -> list[Action]:
     # --- Read launch args ---
     gui = LaunchConfiguration("gui").perform(context).lower()
     verbose = _numeric_argument(context, "verbose", "")
@@ -85,17 +85,25 @@ def _build_and_launch(context):
     )
 
     info_nodes = [
-        LogInfo(msg=f"[gazebo_ros2] gui={gui}, verbose={verbose}, run_on_start={run_on_start}"),
+        LogInfo(
+            msg=f"[gazebo_ros2] gui={gui}, verbose={verbose}, "
+            f"run_on_start={run_on_start}"
+        ),
         LogInfo(msg=f"[gazebo_ros2] world_path={world_path or '(none)'}"),
-        LogInfo(msg=f"[gazebo_ros2] GZ_SIM_RESOURCE_PATH += {res_path_arg or '(none)'}"),
-        LogInfo(msg=f"[gazebo_ros2] GZ_SIM_SYSTEM_PLUGIN_PATH += {plugin_path_arg or '(none)'}"),
+        LogInfo(
+            msg=f"[gazebo_ros2] GZ_SIM_RESOURCE_PATH += {res_path_arg or '(none)'}"
+        ),
+        LogInfo(
+            msg="[gazebo_ros2] GZ_SIM_SYSTEM_PLUGIN_PATH += "
+            f"{plugin_path_arg or '(none)'}"
+        ),
         LogInfo(msg=f"[gazebo_ros2] gz_args = {gz_args}"),
     ]
 
     return [*env_actions, *info_nodes, include_gz]
 
 
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
     # --- Declare launch args (strings/bools as strings) ---
     declare_args = [
         DeclareLaunchArgument(
@@ -106,7 +114,8 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "verbose",
             default_value="3",
-            description='Verbosity level 0..4 for "gz sim" (-v N). Empty string to skip.',
+            description='Verbosity level 0..4 for "gz sim" (-v N). '
+            "Empty string to skip.",
         ),
         DeclareLaunchArgument(
             "world_path",
@@ -116,7 +125,8 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "gz_sim_resource_path",
             default_value="",
-            description="Extra resource path(s) for Gazebo (models/worlds), colon-separated.",
+            description="Extra resource path(s) for Gazebo (models/worlds), "
+            "colon-separated.",
         ),
         DeclareLaunchArgument(
             "gz_sim_plugin_path",
@@ -130,4 +140,6 @@ def generate_launch_description():
         ),
     ]
 
-    return LaunchDescription(declare_args + [OpaqueFunction(function=_build_and_launch)])
+    return LaunchDescription(
+        declare_args + [OpaqueFunction(function=_build_and_launch)]
+    )

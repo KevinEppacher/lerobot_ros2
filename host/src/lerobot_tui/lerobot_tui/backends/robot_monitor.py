@@ -1,12 +1,16 @@
 """Read-only ROS discovery and thread-safe snapshots for the Robots tab."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass, replace
 from threading import Event, Lock, Thread
 from time import monotonic
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from lerobot_interfaces.msg import RobotInfo
     from rclpy.client import Client
+    from rclpy.node import Node
     from rclpy.task import Future
 
 HEARTBEAT_TIMEOUT = 3.0
@@ -47,15 +51,15 @@ class ControllerReadout:
 class _ControllerRequest:
     selection_revision: int
     service: str
-    client: "Client"
-    future: "Future"
+    client: Client
+    future: Future
 
     def cancel(self) -> None:
         self.client.remove_pending_request(self.future)
         self.future.cancel()
 
 
-def _controller_services(graph, namespace: str) -> set[str]:
+def _controller_services(graph: list[tuple[str, list[str]]], namespace: str) -> set[str]:
     return {
         service
         for service, types in graph
@@ -72,7 +76,7 @@ class RobotMonitor:
         self._lock = Lock()
         self._thread = Thread(target=self._listen, name="robot-monitor")
         self._heartbeats: dict[str, Heartbeat] = {}
-        self._info = {}
+        self._info: dict[tuple[str, str], RobotInfo] = {}
         self._error = ""
         self._selected_robot: str | None = None
         self._selection_revision = 0
@@ -86,7 +90,7 @@ class RobotMonitor:
         if self._thread.ident is not None:
             self._thread.join()
 
-    def snapshot(self):
+    def snapshot(self) -> tuple[tuple[tuple[Heartbeat, RobotInfo | None], ...], str]:
         with self._lock:
             robots = tuple(
                 (beat, self._info.get((beat.namespace, beat.hardware_id)))
@@ -114,11 +118,17 @@ class RobotMonitor:
                 readout = replace(readout, controllers=previous.controllers)
             self._controller_readout = readout
 
-    def _poll_controllers(self, node, clients, pending, now):
+    def _poll_controllers(
+        self, node: Node, clients: dict[str, Client], pending: _ControllerRequest | None, now: float
+    ) -> _ControllerRequest | None:
         from controller_manager_msgs.srv import ListControllers
 
         with self._lock:
-            beat = self._heartbeats.get(self._selected_robot)
+            beat = (
+                self._heartbeats.get(self._selected_robot)
+                if self._selected_robot is not None
+                else None
+            )
             revision = self._selection_revision
         if beat is None or beat.offline(now):
             if pending is not None:
@@ -163,7 +173,9 @@ class RobotMonitor:
             )
             return None
 
-    def _finish_controller_request(self, request, revision, service) -> None:
+    def _finish_controller_request(
+        self, request: _ControllerRequest, revision: int, service: str
+    ) -> None:
         if request.selection_revision != revision or request.service != service:
             request.cancel()
             self._publish_controller_readout(revision, ControllerReadout(service.rsplit("/", 1)[0]))
@@ -217,7 +229,7 @@ class RobotMonitor:
             )
             executor = SingleThreadedExecutor(context=context)
             pending = None
-            clients = {}
+            clients: dict[str, Client] = {}
             next_poll = monotonic()
             try:
                 self._subscribe(node)
@@ -237,7 +249,7 @@ class RobotMonitor:
         finally:
             context.try_shutdown()
 
-    def _subscribe(self, node) -> None:
+    def _subscribe(self, node: Node) -> None:
         from diagnostic_msgs.msg import DiagnosticArray
         from lerobot_interfaces.msg import RobotInfo
         from rclpy.exceptions import InvalidNamespaceException
@@ -251,12 +263,12 @@ class RobotMonitor:
         )
         subscribed = set()
 
-        def save_info(namespace, message):
+        def save_info(namespace: str, message: RobotInfo) -> None:
             if message.robot_namespace == namespace and message.hardware_id:
                 with self._lock:
                     self._info[namespace, message.hardware_id] = message
 
-        def receive(message):
+        def receive(message: DiagnosticArray) -> None:
             for status in message.status:
                 values = {entry.key: entry.value for entry in status.values}
                 namespace = values.get("robot_namespace", "")
