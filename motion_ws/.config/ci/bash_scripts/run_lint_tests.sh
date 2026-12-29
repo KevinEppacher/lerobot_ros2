@@ -10,6 +10,7 @@ BOLD='\033[1m'
 RESET='\033[0m'
 
 workspace_root="/app"
+linter_config_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../linter_configs" && pwd)"
 
 echo -e "${BOLD}${CYAN}Building linter packages...${RESET}"
 cd "$workspace_root"
@@ -80,6 +81,45 @@ run_cpplint() {
         ament_cpplint "$package_path"
 }
 
+run_ruff() {
+    local package="$1"
+    local package_path
+
+    package_path="$(return_path "$package")" || return
+
+    run_linter ruff "$package" \
+        ruff check --config "$linter_config_dir/ruff.toml" "$package_path"
+}
+
+run_ruff_format() {
+    local package="$1"
+    local package_path
+
+    package_path="$(return_path "$package")" || return
+
+    run_linter ruff-format "$package" \
+        ruff format --check --config "$linter_config_dir/ruff.toml" "$package_path"
+}
+run_ruff_format() {
+    local package="$1"
+    local package_path
+
+    package_path="$(return_path "$package")" || return
+
+    run_linter ruff-format "$package" \
+        ruff format --check "$package_path"
+}
+
+run_mypy() {
+    local package="$1"
+    local package_path
+
+    package_path="$(return_path "$package")" || return
+
+    run_linter mypy "$package" \
+        mypy --config-file "$linter_config_dir/mypy.toml" "$package_path"
+}
+
 # Linter checks for hiwonder_servo_driver
 run_cpplint hiwonder_servo_driver
 run_xmllint hiwonder_servo_driver
@@ -112,6 +152,12 @@ run_xmllint lerobot_workcell_bringup
 # Linter checks for lerobot_control
 run_cpplint lerobot_control
 run_xmllint lerobot_control
+
+# Linter checks for so101_description
+run_xmllint so101_description
+run_ruff so101_description
+run_ruff_format so101_description
+run_mypy so101_description
 
 echo
 echo -e "${BOLD}${GREEN}✓ All linter checks passed${RESET}"

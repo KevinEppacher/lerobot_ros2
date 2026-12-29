@@ -1,7 +1,7 @@
 from shlex import quote
 
 from ament_index_python.packages import get_package_share_directory
-from launch import LaunchDescription
+from launch import LaunchContext, LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction, SetLaunchConfiguration
 from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import (
@@ -13,11 +13,19 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
-def _quote_urdf_path(context, path_to_urdf):
-    return [SetLaunchConfiguration("quoted_urdf_path", quote(path_to_urdf.perform(context)))]
+def _quote_urdf_path(
+    context: LaunchContext,
+    path_to_urdf: PathJoinSubstitution,
+) -> list[SetLaunchConfiguration]:
+    return [
+        SetLaunchConfiguration(
+            "quoted_urdf_path",
+            quote(path_to_urdf.perform(context)),
+        )
+    ]
 
 
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
 
     # ---------------------- Arguments ------------------------------#
 
@@ -74,7 +82,9 @@ def generate_launch_description():
     path_to_urdf = PathJoinSubstitution(
         [package_share, "urdf", "robots", ["so101_", dof, "dof.urdf.xacro"]]
     )
-    rviz_config_file = PathJoinSubstitution([package_share, "rviz", [robot_type, ".rviz"]])
+    rviz_config_file = PathJoinSubstitution(
+        [package_share, "rviz", [robot_type, ".rviz"]]
+    )
 
     # ---------------------- Robot Description ------------------------------#
 
