@@ -98,3 +98,26 @@ services:
       # Custom ROS 2 packages
       - ../../packages/lemodel:/app/src/lemodel:rw
       - ../../isaac_ws/:/app:rw
+
+  motion-converter:
+    profiles: ["builder"]
+    image: lerobot-ros2-motion-dev:jazzy
+    entrypoint: /app/.config/dev/scripts/bash/urdf_to_usd.sh
+    volumes:
+      - ../../motion_ws:/app:rw
+      - ../../packages/lemodel:/app/src/lemodel:rw
+
+  isaac-builder:
+    profiles: ["builder"]
+    image: nvcr.io/nvidia/isaac-sim:6.2.0
+    entrypoint: /app/.config/dev/scripts/bash/usd_python.sh
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    group_add: ["1234"]
+    environment:
+      ACCEPT_EULA: "Y"
+      HOME: /tmp
+      PYTHONPATH: /app/src/lesim/lerobot_isaac_assets
+    volumes:
+      - ../../isaac_ws:/app
+      - ../../packages/lemodel:/app/src/lemodel:ro
+      - ../../packages/lesim:/app/src/lesim:ro
