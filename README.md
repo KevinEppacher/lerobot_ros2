@@ -304,8 +304,6 @@ The selected communication configuration depends on the deployment environment.
 
 The following features are planned for future development:
 
-- [ ] **Simulation Support:** Integration with Gazebo and NVIDIA Isaac Sim.
-- [ ] **Robot State Interface:** Current robot mode displayed within the TUI.
 - [ ] **Trajectory Validation:** Safety checks for teleoperation trajectories before execution.
 
 Additional improvements and hardware support may be introduced as the project evolves.
