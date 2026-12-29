@@ -22,6 +22,13 @@ if(BUILD_TESTING)
 endif()
 
 install(
+    PROGRAMS
+    scripts/urdf_to_usd.py
+    DESTINATION lib/${PROJECT_NAME}
+    RENAME urdf-to-usd
+)
+
+install(
     DIRECTORY
     urdf
     launch
