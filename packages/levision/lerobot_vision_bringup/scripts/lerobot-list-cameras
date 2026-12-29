@@ -19,16 +19,13 @@
 import argparse
 import ctypes
 import fcntl
-import glob
 import os
 import re
 import shutil
 import subprocess
 import sys
-
 from pathlib import Path
 from typing import Literal, TypedDict
-
 
 DeviceType = Literal["rgb", "rgbd", "meta", "unknown"]
 
@@ -91,8 +88,12 @@ class CameraInfo(TypedDict):
 
 def run_v4l2(device: str, *args: str) -> str:
     """Execute a v4l2-ctl command."""
-    result = subprocess.run(
-        ["v4l2-ctl", "--device", device, *args],
+    executable = shutil.which("v4l2-ctl")
+    if executable is None:
+        message = "v4l2-ctl"
+        raise FileNotFoundError(message)
+    result = subprocess.run(  # noqa: S603 - Fixed V4L2 arguments without a shell.
+        [executable, "--device", device, *args],
         capture_output=True,
         text=True,
         check=False,
@@ -127,7 +128,7 @@ def is_metadata_device(device: str) -> bool:
     capability = V4L2Capability()
 
     try:
-        with open(device, "rb", buffering=0) as video_device:
+        with Path(device).open("rb", buffering=0) as video_device:
             fcntl.ioctl(
                 video_device.fileno(),
                 VIDIOC_QUERYCAP,
@@ -171,9 +172,9 @@ def get_stable_path(device: str) -> str | None:
     """Return the corresponding /dev/v4l/by-path symlink."""
     real_device = os.path.realpath(device)
 
-    for path in sorted(glob.glob("/dev/v4l/by-path/*")):
+    for path in sorted(Path("/dev/v4l/by-path").glob("[!.]*")):
         if os.path.realpath(path) == real_device:
-            return path
+            return str(path)
 
     return None
 
@@ -188,10 +189,7 @@ def get_physical_id(device: str) -> str:
         return os.path.realpath(device)
 
     for parent in (current, *current.parents):
-        if (
-            (parent / "idVendor").is_file()
-            and (parent / "idProduct").is_file()
-        ):
+        if (parent / "idVendor").is_file() and (parent / "idProduct").is_file():
             return str(parent)
 
     return str(current)
@@ -200,7 +198,7 @@ def get_physical_id(device: str) -> str:
 def get_video_devices() -> list[str]:
     """Return V4L2 video devices sorted numerically."""
     return sorted(
-        glob.glob("/dev/video[0-9]*"),
+        map(str, Path("/dev").glob("video[0-9]*")),
         key=lambda path: int(Path(path).name.removeprefix("video")),
     )
 
@@ -240,7 +238,7 @@ def discover_cameras() -> list[CameraInfo]:
 
 def print_cameras(cameras: list[CameraInfo]) -> None:
     """Print physical cameras."""
-    print("Available cameras:\n")
+    sys.stdout.write("Available cameras:\n\n")
 
     physical_cameras: dict[str, str] = {}
 
@@ -251,7 +249,7 @@ def print_cameras(cameras: list[CameraInfo]) -> None:
         )
 
     for index, name in enumerate(physical_cameras.values(), start=1):
-        print(f"  [{index}] {name}")
+        sys.stdout.write(f"  [{index}] {name}\n")
 
 
 def print_interfaces(
@@ -259,36 +257,35 @@ def print_interfaces(
     device_filter: DeviceType | None,
 ) -> None:
     """Print V4L2 interfaces matching the requested filter."""
-    print("\nVideo interfaces:\n")
+    sys.stdout.write("\nVideo interfaces:\n\n")
 
     filtered_cameras = [
         camera
         for camera in cameras
-        if device_filter is None
-        or camera["device_type"] == device_filter
+        if device_filter is None or camera["device_type"] == device_filter
     ]
 
     if not filtered_cameras:
-        print("No matching video interfaces found.")
+        sys.stdout.write("No matching video interfaces found.\n")
         return
 
     for camera in filtered_cameras:
-        print(camera["device"])
-        print(f"  Camera: {camera['name']}")
-        print(f"  Type: {get_type_label(camera['device_type'])}")
+        sys.stdout.write(camera["device"] + "\n")
+        sys.stdout.write(f"  Camera: {camera['name']}\n")
+        sys.stdout.write(f"  Type: {get_type_label(camera['device_type'])}\n")
 
         if camera["formats"]:
             formats_str = ", ".join(camera["formats"])
-            print(f"  Formats: {formats_str}")
+            sys.stdout.write(f"  Formats: {formats_str}\n")
 
         stable_path = camera["stable_path"]
 
         if stable_path is not None:
-            print(f"  Stable path: {stable_path}")
+            sys.stdout.write(f"  Stable path: {stable_path}\n")
         else:
-            print("  Stable path: Not available")
+            sys.stdout.write("  Stable path: Not available\n")
 
-        print()
+        sys.stdout.write("\n")
 
 
 def main() -> int:
@@ -308,13 +305,13 @@ def main() -> int:
     args = parser.parse_args()
 
     if shutil.which("v4l2-ctl") is None:
-        print("Error: v4l2-ctl is not installed.", file=sys.stderr)
+        sys.stderr.write("Error: v4l2-ctl is not installed.\n")
         return 1
 
     cameras = discover_cameras()
 
     if not cameras:
-        print("No cameras found.")
+        sys.stdout.write("No cameras found.\n")
         return 0
 
     print_cameras(cameras)

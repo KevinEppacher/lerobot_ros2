@@ -3,6 +3,7 @@ import json
 import os
 import shlex
 import subprocess
+from collections.abc import Iterable
 from pathlib import Path
 
 SERVICES = {
@@ -86,6 +87,7 @@ class DockerCompose:
     def command(self, *args: str) -> list[str]:
         service = args[-1] if args and args[-1] in ALL_SERVICES else None
 
+        files: Iterable[str]
         if service is not None:
             files = (self.get_compose_file(service),)
         else:
@@ -151,7 +153,7 @@ class DockerCompose:
             "json",
         )
 
-        records = []
+        records: list[dict[str, str]] | dict[str, str] = []
 
         if output:
             try:

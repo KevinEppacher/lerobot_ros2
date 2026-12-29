@@ -167,6 +167,7 @@ class Ros2CliBackend:
 
             output = stdout.decode(errors="replace")
             diagnostics = stderr.decode(errors="replace")
+            assert process.returncode is not None
             self._check(args, process.returncode, diagnostics, output)
             if include_stderr and diagnostics:
                 separator = "\n" if output and not output.endswith("\n") else ""

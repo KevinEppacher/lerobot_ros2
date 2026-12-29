@@ -2,6 +2,7 @@ import subprocess
 from pathlib import Path
 
 from textual.app import ComposeResult
+from textual.events import Key
 from textual.widget import Widget
 from textual.widgets import Button, OptionList, Static
 from textual.widgets.option_list import Option
@@ -92,7 +93,7 @@ class SettingsView(Widget):
         if event.button.id == "edit-settings":
             self._open_selected()
 
-    def on_key(self, event) -> None:
+    def on_key(self, event: Key) -> None:
         if event.key == "backspace":
             self._go_back()
             event.stop()

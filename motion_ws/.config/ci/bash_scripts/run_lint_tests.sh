@@ -12,19 +12,15 @@ RESET='\033[0m'
 workspace_root="/app"
 linter_config_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../linter_configs" && pwd)"
 
-echo -e "${BOLD}${CYAN}Building linter packages...${RESET}"
 cd "$workspace_root"
+export PATH="$PATH:$HOME/.local/bin"
 
-build_log="$(mktemp)"
-
-echo
-echo -e "${BOLD}${CYAN}Sourcing ROS 2 and workspace...${RESET}"
-
+echo -e "${BOLD}${CYAN}Sourcing ROS 2...${RESET}"
 set +u
 source /opt/ros/jazzy/setup.bash
 set -u
 
-echo -e "${GREEN}✓ Workspace sourced${RESET}"
+echo -e "${GREEN}✓ ROS 2 sourced${RESET}"
 echo
 
 return_path() {
@@ -34,7 +30,7 @@ return_path() {
     package_path="$(colcon list | awk -v pkg="$package" '$1 == pkg { print $2; exit }')"
 
     if [ -z "$package_path" ]; then
-        echo -e "${YELLOW}⚠ Package $package does not exist. Skipping.${RESET}" >&2
+        echo -e "${YELLOW}⚠ Package $package does not exist.${RESET}" >&2
         return 1
     fi
 
@@ -68,7 +64,7 @@ run_xmllint() {
     package_path="$(return_path "$package")" || return
 
     run_linter xmllint "$package" \
-        ament_xmllint "$package_path" --extensions xml urdf xacro
+        ament_xmllint "$package_path" --extensions xml urdf xacro srdf sdf
 }
 
 run_cpplint() {
@@ -100,15 +96,6 @@ run_ruff_format() {
     run_linter ruff-format "$package" \
         ruff format --check --config "$linter_config_dir/ruff.toml" "$package_path"
 }
-run_ruff_format() {
-    local package="$1"
-    local package_path
-
-    package_path="$(return_path "$package")" || return
-
-    run_linter ruff-format "$package" \
-        ruff format --check "$package_path"
-}
 
 run_mypy() {
     local package="$1"
@@ -139,15 +126,24 @@ run_xmllint lerobot_ros2_control
 # Linter checks for lerobot_teleop
 run_cpplint lerobot_teleop
 run_xmllint lerobot_teleop
+run_ruff lerobot_teleop
+run_ruff_format lerobot_teleop
+run_mypy lerobot_teleop
 
 # Linter checks for lerobot_environment_description
 run_xmllint lerobot_environment_description
 
 # Linter checks for lerobot_workcell_description
 run_xmllint lerobot_workcell_description
+run_ruff lerobot_workcell_description
+run_ruff_format lerobot_workcell_description
+run_mypy lerobot_workcell_description
 
 # Linter checks for lerobot_workcell_bringup
 run_xmllint lerobot_workcell_bringup
+run_ruff lerobot_workcell_bringup
+run_ruff_format lerobot_workcell_bringup
+run_mypy lerobot_workcell_bringup
 
 # Linter checks for lerobot_control
 run_cpplint lerobot_control
@@ -158,6 +154,27 @@ run_xmllint so101_description
 run_ruff so101_description
 run_ruff_format so101_description
 run_mypy so101_description
+
+# Linter checks for lerobot_interfaces
+run_xmllint lerobot_interfaces
+
+# Linter checks for lerobot_bringup
+run_xmllint lerobot_bringup
+run_ruff lerobot_bringup
+run_ruff_format lerobot_bringup
+run_mypy lerobot_bringup
+
+# Linter checks for lerobot_gz_bringup
+run_xmllint lerobot_gz_bringup
+run_ruff lerobot_gz_bringup
+run_ruff_format lerobot_gz_bringup
+run_mypy lerobot_gz_bringup
+
+# Linter checks for lerobot_moveit_config
+run_xmllint lerobot_moveit_config
+run_ruff lerobot_moveit_config
+run_ruff_format lerobot_moveit_config
+run_mypy lerobot_moveit_config
 
 echo
 echo -e "${BOLD}${GREEN}✓ All linter checks passed${RESET}"

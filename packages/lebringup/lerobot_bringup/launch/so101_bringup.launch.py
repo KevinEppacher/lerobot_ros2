@@ -2,7 +2,7 @@ from pathlib import Path
 from shlex import join
 
 from ament_index_python.packages import get_package_share_directory
-from launch import LaunchDescription
+from launch import Action, LaunchContext, LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
@@ -24,7 +24,9 @@ from launch_ros.substitutions import FindPackageShare
 from rclpy.validate_namespace import validate_namespace
 
 
-def _prepare_robot_description(context, xacro_file):
+def _prepare_robot_description(
+    context: LaunchContext, xacro_file: PathJoinSubstitution
+) -> list[SetLaunchConfiguration]:
     namespace_arg = LaunchConfiguration("namespace").perform(context)
     namespace = "/" + namespace_arg.strip("/")
     validate_namespace(namespace)
@@ -52,13 +54,16 @@ def _prepare_robot_description(context, xacro_file):
     ]
     return [
         SetLaunchConfiguration(
-            "so101_namespace", namespace if namespace_arg.startswith("/") else namespace[1:]
+            "so101_namespace",
+            namespace if namespace_arg.startswith("/") else namespace[1:],
         ),
         SetLaunchConfiguration("so101_xacro_command", join(arguments)),
     ]
 
 
-def _launch_backend(context, external_actions):
+def _launch_backend(
+    context: LaunchContext, external_actions: list[Action]
+) -> list[Action]:
     if LaunchConfiguration("backend").perform(context) != "gazebo":
         return external_actions
 
@@ -83,7 +88,7 @@ def _launch_backend(context, external_actions):
     return [gazebo]
 
 
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
 
     # ---------------------- Paths ------------------------------#
 
@@ -211,7 +216,8 @@ def generate_launch_description():
         "description_file",
         default_value="",
         description=(
-            "Relative path to the Xacro description. Defaults to the description matching dof."
+            "Relative path to the Xacro description. "
+            "Defaults to the description matching dof."
         ),
     )
 
@@ -246,7 +252,9 @@ def generate_launch_description():
         ],
     )
 
-    controller_manager_path = PathJoinSubstitution(["/", namespace, "controller_manager"])
+    controller_manager_path = PathJoinSubstitution(
+        ["/", namespace, "controller_manager"]
+    )
 
     controller_manager = Node(
         package="controller_manager",

@@ -1,5 +1,6 @@
 mypy==1.20.1
 ruff==0.15.10
+types-PyYAML
 typos==1.45.1
 onshape-to-robot
 isaacsim-asset-isolated==6.2.0.1
