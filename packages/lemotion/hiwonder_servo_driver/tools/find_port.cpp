@@ -85,8 +85,8 @@ int main()
   }
 
   std::cout
-        << "\nDisconnect the USB cable from the Hiwonder servo bus "
-        << "and press Enter.\n";
+    << "\nDisconnect the USB cable from the Hiwonder servo bus "
+    << "and press Enter.\n";
 
   std::cin.get();
 
@@ -106,17 +106,17 @@ int main()
     const std::string port = *difference.begin();
 
     std::cout
-            << "The port of the Hiwonder servo bus is '"
-            << port
-            << "'\n";
+      << "The port of the Hiwonder servo bus is '"
+      << port
+      << "'\n";
 
     const auto persistent_port = persistent_ports.find(port);
 
     if (persistent_port != persistent_ports.end()) {
       std::cout
-              << "Persistent device path: '"
-              << persistent_port->second
-              << "'\n";
+        << "Persistent device path: '"
+        << persistent_port->second
+        << "'\n";
     }
 
     std::cout << "Reconnect the USB cable.\n";
@@ -127,7 +127,7 @@ int main()
     std::cerr << "Could not detect the port. No difference was found.\n";
   } else {
     std::cerr
-            << "Could not detect the port. More than one port disappeared.\n";
+      << "Could not detect the port. More than one port disappeared.\n";
   }
 
   return 1;

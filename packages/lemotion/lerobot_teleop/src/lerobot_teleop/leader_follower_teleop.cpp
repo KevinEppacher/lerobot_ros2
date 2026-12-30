@@ -339,11 +339,11 @@ bool LeaderFollowerTeleop::jointsMatch() const
 
   return
     leader_->positions(
-      command_joint_names,
-      leader_positions) &&
+    command_joint_names,
+    leader_positions) &&
     follower_->positions(
-      command_joint_names,
-      follower_positions);
+    command_joint_names,
+    follower_positions);
 }
 
 void LeaderFollowerTeleop::enableGuiding()
@@ -360,7 +360,7 @@ void LeaderFollowerTeleop::enableGuiding()
       guiding_request_pending_ = false;
 
       if (!state_manager_.is(
-          StateManager::State::kWaitingForGuiding))
+        StateManager::State::kWaitingForGuiding))
       {
         return;
       }
@@ -396,12 +396,12 @@ void LeaderFollowerTeleop::requestTeleopControlMode()
 
   if (!leader_ready || !follower_ready) {
     RCLCPP_WARN_THROTTLE(
-          get_logger(),
-          *get_clock(),
-          2000,
-          "Waiting for control mode services (leader: %s, follower: %s)",
-          leader_ready ? "ready" : "unavailable",
-          follower_ready ? "ready" : "unavailable");
+      get_logger(),
+      *get_clock(),
+      2000,
+      "Waiting for control mode services (leader: %s, follower: %s)",
+      leader_ready ? "ready" : "unavailable",
+      follower_ready ? "ready" : "unavailable");
 
     return;
   }
@@ -413,78 +413,78 @@ void LeaderFollowerTeleop::requestTeleopControlMode()
   auto handle_response = [this](
     bool is_leader,
     bool success)
+  {
+    if (!state_manager_.is(
+        StateManager::State::kWaitingForControlMode))
     {
-      if (!state_manager_.is(
-                StateManager::State::kWaitingForControlMode))
-      {
-        return;
-      }
+      return;
+    }
 
-      if (!success) {
-        RCLCPP_ERROR(
-                get_logger(),
-                "Failed to activate TELEOP mode for %s",
-                is_leader ? "leader" : "follower");
+    if (!success) {
+      RCLCPP_ERROR(
+        get_logger(),
+        "Failed to activate TELEOP mode for %s",
+        is_leader ? "leader" : "follower");
 
-        control_mode_request_pending_ = false;
+      control_mode_request_pending_ = false;
 
-        state_manager_.transitionTo(
-                StateManager::State::kIdle);
+      state_manager_.transitionTo(
+        StateManager::State::kIdle);
 
-        return;
-      }
+      return;
+    }
 
-      if (is_leader) {
-        leader_control_mode_ready_ = true;
-      } else {
-        follower_control_mode_ready_ = true;
-      }
+    if (is_leader) {
+      leader_control_mode_ready_ = true;
+    } else {
+      follower_control_mode_ready_ = true;
+    }
+
+    RCLCPP_INFO(
+      get_logger(),
+      "TELEOP control mode activated for %s",
+      is_leader ? "leader" : "follower");
+
+    if (leader_control_mode_ready_ &&
+      follower_control_mode_ready_)
+    {
+      control_mode_request_pending_ = false;
+
+      state_manager_.transitionTo(
+        StateManager::State::kWaitingForJointStates);
 
       RCLCPP_INFO(
-            get_logger(),
-            "TELEOP control mode activated for %s",
-            is_leader ? "leader" : "follower");
-
-      if (leader_control_mode_ready_ &&
-        follower_control_mode_ready_)
-      {
-        control_mode_request_pending_ = false;
-
-        state_manager_.transitionTo(
-                StateManager::State::kWaitingForJointStates);
-
-        RCLCPP_INFO(
-                get_logger(),
-                "Both robots in TELEOP mode, waiting for joint states");
-      }
-    };
+        get_logger(),
+        "Both robots in TELEOP mode, waiting for joint states");
+    }
+  };
 
   const auto mode = SetControlMode::Request::TELEOP;
 
   const bool leader_sent = leader_->setControlMode(
-        mode,
+    mode,
     [handle_response](bool success)
     {
       handle_response(true, success);
-        });
+    });
 
   const bool follower_sent = follower_->setControlMode(
-        mode,
+    mode,
     [handle_response](bool success)
     {
       handle_response(false, success);
-        });
+    });
 
   if (!leader_sent || !follower_sent) {
     control_mode_request_pending_ = false;
 
     RCLCPP_WARN_THROTTLE(
-            get_logger(),
-            *get_clock(),
-            2000,
-            "Waiting for leader and follower control mode services");
+      get_logger(),
+      *get_clock(),
+      2000,
+      "Waiting for leader and follower control mode services");
 
-        // Keep waiting and retry during the next update.
+    // Keep waiting and retry during the next update.
   }
 }
 

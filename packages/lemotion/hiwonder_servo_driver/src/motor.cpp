@@ -153,9 +153,9 @@ Result Motor::readState(MotorState & state)
   }
 
   const auto word = [&feedback](uint8_t address) -> uint16_t {
-      const auto offset = address - reg::kCurrentPosition;
-      return feedback[offset] | (static_cast<uint16_t>(feedback[offset + 1]) << 8);
-    };
+    const auto offset = address - reg::kCurrentPosition;
+    return feedback[offset] | (static_cast<uint16_t>(feedback[offset + 1]) << 8);
+  };
   state = {
     .position = decodePosition(word(reg::kCurrentPosition)),
     .velocity = decodeVelocity(word(reg::kCurrentSpeed)),

@@ -167,7 +167,7 @@ TEST(ServoIdTest, MappingIsIndependentOfYamlOrder)
 
   std::vector<lerobot_ros2_control::JointCalibration> joints;
   for (const auto & name : joint_names) {
-    lerobot_ros2_control::JointCalibration joint;
+    lerobot_ros2_control::JointCalibration joint{};
     joint.name = name;
     joint.servo_id = lerobot_ros2_control::readServoId(
       lerobot_ros2_control::calibrationForJoint(calibration, name, ""));
@@ -190,7 +190,7 @@ TEST(CalibrationLookupTest, PrefixedJointsAndGripperKeepJointOrder)
 
   std::vector<lerobot_ros2_control::JointCalibration> joints;
   for (const auto & name : joint_names) {
-    lerobot_ros2_control::JointCalibration joint;
+    lerobot_ros2_control::JointCalibration joint{};
     joint.name = name;
     joint.servo_id = lerobot_ros2_control::readServoId(
       lerobot_ros2_control::calibrationForJoint(calibration, name, "follower_"));

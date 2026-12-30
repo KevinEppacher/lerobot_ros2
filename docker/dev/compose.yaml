@@ -8,6 +8,9 @@ services:
     build:
       context: ../../motion_ws/.config/dev
       dockerfile: Dockerfile
+      args:
+        USER_UID: ${HOST_UID:-1000}
+        USER_GID: ${HOST_GID:-1000}
     container_name: lerobot_ros2_motion_container
     privileged: true
     network_mode: host
@@ -17,9 +20,7 @@ services:
 
     volumes:
       - ../../motion_ws:/app
-      - ../../packages/lemotion:/app/src/lemotion
-      - ../../packages/lemodel:/app/src/lemodel
-      - ../../packages/lebringup:/app/src/lebringup
+      - ../../packages:/packages
       - ../deploy/config:/config:ro
       - /tmp/.X11-unix:/tmp/.X11-unix
       - /dev:/dev
@@ -34,6 +35,9 @@ services:
     build:
       context: ../../vision_ws/.config/dev
       dockerfile: Dockerfile
+      args:
+        USER_UID: ${HOST_UID:-1000}
+        USER_GID: ${HOST_GID:-1000}
     container_name: lerobot_ros2_vision_container
     privileged: true
     network_mode: host
@@ -43,7 +47,7 @@ services:
 
     volumes:
       - ../../vision_ws:/app
-      - ../../packages/levision:/app/src/levision
+      - ../../packages:/packages
       - ../deploy/config:/config:ro
       - /tmp/.X11-unix:/tmp/.X11-unix
       - /dev:/dev
@@ -58,16 +62,19 @@ services:
     build:
       context: ../../motion_ws/.config/dev
       dockerfile: Dockerfile
+      args:
+        USER_UID: ${HOST_UID:-1000}
+        USER_GID: ${HOST_GID:-1000}
     environment:
       <<: *ros-environment
     container_name: ros2_foxglove_bridge_container
     network_mode: host
     restart: unless-stopped
     volumes:
-      - ../../motion_ws:/workspace
-      - ../../packages/lemodel:/workspace/src/lemodel
-      - ./entrypoints:/workspace/entrypoints
-    command: ["/bin/bash", "/workspace/entrypoints/foxglove.bash"]
+      - ../../motion_ws:/app
+      - ../../packages:/packages
+      - ./entrypoints:/entrypoints
+    command: ["/bin/bash", "/entrypoints/foxglove.bash"]
 
   isaac-sim:
     profiles: ["isaac"]
@@ -105,7 +112,7 @@ services:
     entrypoint: /app/.config/dev/scripts/bash/urdf_to_usd.sh
     volumes:
       - ../../motion_ws:/app:rw
-      - ../../packages/lemodel:/app/src/lemodel:rw
+      - ../../packages:/packages:rw
 
   isaac-builder:
     profiles: ["builder"]

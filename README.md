@@ -203,19 +203,11 @@ These images provide a reproducible runtime environment containing the required 
 - Testing existing ROS 2 functionality
 - Deploying the framework on different machines
 
-### Development Containers
+### Native and Docker development
 
-For developers modifying ROS 2 packages, hardware interfaces, or other framework components, the project provides a Docker-based development environment.
-
-This workflow allows developers to build and test the software directly from source.
-
-**Recommended for:**
-- Developing ROS 2 packages
-- Implementing custom hardware interfaces
-- Extending robot control functionality
-- Debugging and testing new features
-
-For detailed instructions, see the [Docker Documentation](docs/docker_install.md).
+Motion and Vision each use a Linux x86-64 Pixi workspace with ROS 2 Jazzy,
+Python 3.12 and CycloneDDS. See the [development guide](docker/dev/README.md)
+for native setup, containers, package registration and CI.
 
 ## Architecture
 

@@ -69,8 +69,8 @@ std::optional<uint8_t> findSingleServo(
 
     if (found_id.has_value()) {
       throw std::runtime_error(
-                "More than one servo detected. "
-                "Connect exactly one servo.");
+              "More than one servo detected. "
+              "Connect exactly one servo.");
     }
 
     found_id = servo_id;
@@ -91,8 +91,8 @@ int main(int argc, char ** argv)
     (std::string(argv[3]) != "5" && std::string(argv[3]) != "6"))))
   {
     std::cerr
-            << "Usage: hiwonder-setup-motors <port> [--dof <5|6>]\n"
-            << "Example: hiwonder-setup-motors /dev/ttyACM0 --dof 6\n";
+      << "Usage: hiwonder-setup-motors <port> [--dof <5|6>]\n"
+      << "Example: hiwonder-setup-motors /dev/ttyACM0 --dof 6\n";
 
     return 1;
   }
@@ -111,19 +111,19 @@ int main(int argc, char ** argv)
     hiwonder::HiwonderBus bus(serial);
 
     std::cout
-            << "Hiwonder motor setup\n"
-            << "Port: " << port << '\n'
-            << "Baud rate: " << kBaudRate << "\n\n"
-            << "IMPORTANT:\n"
-            << "Connect exactly one servo at a time.\n\n";
+      << "Hiwonder motor setup\n"
+      << "Port: " << port << '\n'
+      << "Baud rate: " << kBaudRate << "\n\n"
+      << "IMPORTANT:\n"
+      << "Connect exactly one servo at a time.\n\n";
 
     for (const auto & joint : joints) {
       std::cout
-                << "Connect the motor for '" << joint.name << "'.\n"
-                << "It will be configured as ID "
-                << static_cast<int>(joint.id)
-                << ".\n"
-                << "Press Enter when ready.";
+        << "Connect the motor for '" << joint.name << "'.\n"
+        << "It will be configured as ID "
+        << static_cast<int>(joint.id)
+        << ".\n"
+        << "Press Enter when ready.";
 
       std::cin.get();
 
@@ -131,33 +131,33 @@ int main(int argc, char ** argv)
 
       if (!current_id.has_value()) {
         std::cerr
-                    << "\nNo servo detected. Setup aborted.\n";
+          << "\nNo servo detected. Setup aborted.\n";
 
         return 1;
       }
 
       std::cout
-                << "\nServo detected at ID "
-                << static_cast<int>(*current_id)
-                << ".\n";
+        << "\nServo detected at ID "
+        << static_cast<int>(*current_id)
+        << ".\n";
 
       if (*current_id == joint.id) {
         std::cout
-                    << "Servo already has the correct ID.\n";
+          << "Servo already has the correct ID.\n";
       } else {
         hiwonder::Servo servo(bus, *current_id);
 
         std::cout
-                    << "Changing ID "
-                    << static_cast<int>(*current_id)
-                    << " -> "
-                    << static_cast<int>(joint.id)
-                    << "...\n";
+          << "Changing ID "
+          << static_cast<int>(*current_id)
+          << " -> "
+          << static_cast<int>(joint.id)
+          << "...\n";
 
         if (!servo.setId(joint.id)) {
           std::cerr
-                        << "Failed to change servo ID. "
-                        << "Setup aborted.\n";
+            << "Failed to change servo ID. "
+            << "Setup aborted.\n";
 
           return 1;
         }
@@ -167,22 +167,22 @@ int main(int argc, char ** argv)
 
       if (!bus.ping(joint.id)) {
         std::cerr
-                    << "Verification failed for ID "
-                    << static_cast<int>(joint.id)
-                    << ". Setup aborted.\n";
+          << "Verification failed for ID "
+          << static_cast<int>(joint.id)
+          << ". Setup aborted.\n";
 
         return 1;
       }
 
       std::cout
-                << "Verified ID "
-                << static_cast<int>(joint.id)
-                << ".\n\n";
+        << "Verified ID "
+        << static_cast<int>(joint.id)
+        << ".\n\n";
 
       if (&joint != &joints.back()) {
         std::cout
-                    << "Disconnect this motor before continuing.\n"
-                    << "Press Enter after disconnecting.";
+          << "Disconnect this motor before continuing.\n"
+          << "Press Enter after disconnecting.";
 
         std::cin.get();
 
@@ -191,22 +191,22 @@ int main(int argc, char ** argv)
     }
 
     std::cout
-            << "Motor setup complete.\n"
-            << "Configured IDs:\n";
+      << "Motor setup complete.\n"
+      << "Configured IDs:\n";
 
     for (const auto & joint : joints) {
       std::cout
-                << "  "
-                << static_cast<int>(joint.id)
-                << ": "
-                << joint.name
-                << '\n';
+        << "  "
+        << static_cast<int>(joint.id)
+        << ": "
+        << joint.name
+        << '\n';
     }
   } catch (const std::exception & exception) {
     std::cerr
-            << "Error: "
-            << exception.what()
-            << '\n';
+      << "Error: "
+      << exception.what()
+      << '\n';
 
     return 1;
   }

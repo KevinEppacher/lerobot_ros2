@@ -21,95 +21,95 @@
 
 TEST(ChecksumTest, EmptyData)
 {
-    const std::array<uint8_t, 0> data{};
+  const std::array<uint8_t, 0> data{};
 
-    EXPECT_EQ(
-        hiwonder::HiwonderBus::checksum(data),
-        0xFF);
+  EXPECT_EQ(
+    hiwonder::HiwonderBus::checksum(data),
+    0xFF);
 }
 
 TEST(ChecksumTest, SingleByte)
 {
-    const std::array<uint8_t, 1> data{
+  const std::array<uint8_t, 1> data{
     0x01
-    };
+  };
 
-    EXPECT_EQ(
-        hiwonder::HiwonderBus::checksum(data),
-        0xFE);
+  EXPECT_EQ(
+    hiwonder::HiwonderBus::checksum(data),
+    0xFE);
 }
 
 TEST(ChecksumTest, PingPacket)
 {
-    // Checksum input:
-    // ID          = 0x01
-    // LENGTH      = 0x02
-    // INSTRUCTION = 0x01
-    //
-    // Sum      = 0x04
-    // Checksum = ~0x04 & 0xFF = 0xFB
-    const std::array<uint8_t, 3> data{
+  // Checksum input:
+  // ID          = 0x01
+  // LENGTH      = 0x02
+  // INSTRUCTION = 0x01
+  //
+  // Sum      = 0x04
+  // Checksum = ~0x04 & 0xFF = 0xFB
+  const std::array<uint8_t, 3> data{
     0x01,
     0x02,
     0x01
-    };
+  };
 
-    EXPECT_EQ(
-        hiwonder::HiwonderBus::checksum(data),
-        0xFB);
+  EXPECT_EQ(
+    hiwonder::HiwonderBus::checksum(data),
+    0xFB);
 }
 
 TEST(ChecksumTest, ReadPacket)
 {
-    // Example READ request:
-    //
-    // ID          = 0x01
-    // LENGTH      = 0x04
-    // INSTRUCTION = 0x02
-    // ADDRESS     = 0x38
-    // READ LENGTH = 0x02
-    //
-    // Sum      = 0x41
-    // Checksum = ~0x41 & 0xFF = 0xBE
-    const std::array<uint8_t, 5> data{
+  // Example READ request:
+  //
+  // ID          = 0x01
+  // LENGTH      = 0x04
+  // INSTRUCTION = 0x02
+  // ADDRESS     = 0x38
+  // READ LENGTH = 0x02
+  //
+  // Sum      = 0x41
+  // Checksum = ~0x41 & 0xFF = 0xBE
+  const std::array<uint8_t, 5> data{
     0x01,
     0x04,
     0x02,
     0x38,
     0x02
-    };
+  };
 
-    EXPECT_EQ(
-        hiwonder::HiwonderBus::checksum(data),
-        0xBE);
+  EXPECT_EQ(
+    hiwonder::HiwonderBus::checksum(data),
+    0xBE);
 }
 
 TEST(ChecksumTest, HandlesOverflow)
 {
-    // The checksum uses only the lower 8 bits of the accumulated sum.
-    //
-    // 0xFF + 0xFF = 0x01FE
-    // ~0x01FE & 0xFF = 0x01
-    const std::array<uint8_t, 2> data{
+  // The checksum uses only the lower 8 bits of the accumulated sum.
+  //
+  // 0xFF + 0xFF = 0x01FE
+  // ~0x01FE & 0xFF = 0x01
+  const std::array<uint8_t, 2> data{
     0xFF,
     0xFF
-    };
+  };
 
-    EXPECT_EQ(
-        hiwonder::HiwonderBus::checksum(data),
-        0x01);
+  EXPECT_EQ(
+    hiwonder::HiwonderBus::checksum(data),
+    0x01);
 }
 
 TEST(ChecksumTest, AllZeroBytes)
 {
-    const std::array<uint8_t, 4> data{
+  const std::array<uint8_t, 4> data{
     0x00,
     0x00,
     0x00,
     0x00
-    };
+  };
 
-    EXPECT_EQ(
-        hiwonder::HiwonderBus::checksum(data),
-        0xFF);
+  EXPECT_EQ(
+    hiwonder::HiwonderBus::checksum(data),
+    0xFF);
 }

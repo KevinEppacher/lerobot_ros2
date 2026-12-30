@@ -1,0 +1,48 @@
+[workspace]
+name = "vision_ws"
+preview = ["pixi-build"]
+channels = ["https://prefix.dev/conda-forge", "https://prefix.dev/robostack-jazzy"]
+platforms = ["linux-64"]
+requires-pixi = "==0.85.0"
+
+[dependencies]
+python = "3.12.*"
+
+# ROS 2
+ros-jazzy-ros-base = "*"
+ros-jazzy-rmw-cyclonedds-cpp = "*"
+ros-jazzy-rmw-fastrtps-cpp = "*"
+ros-jazzy-ros2cli = "*"
+
+# Build tools
+colcon-common-extensions = "*"
+colcon-core = ">=0.20"
+compilers = "*"
+cmake = "*"
+ninja = "*"
+make = "*"
+pkg-config = "*"
+
+# Development tools
+ros-jazzy-ament-cmake-mypy = "*"
+pytest = "*"
+mypy = "*"
+types-pyyaml = "*"
+ros-jazzy-image-view = "*"
+ros-jazzy-rviz2 = "*"
+
+[activation]
+scripts = [".config/dev/scripts/bash/activate.bash"]
+
+[activation.env]
+RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
+
+[tasks]
+build = "colcon build --base-paths src --symlink-install --cmake-args -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY"
+test = "colcon test --base-paths src --return-code-on-test-failure"
+test-result = "colcon test-result --verbose"
+clean = "rm -rf build install log"
+
+[dev]
+# Workspace source dependencies
+ros-jazzy-lerobot-vision-bringup = {path = "src/levision/lerobot_vision_bringup/package.xml"}

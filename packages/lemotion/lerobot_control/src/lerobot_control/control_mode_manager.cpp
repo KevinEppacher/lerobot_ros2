@@ -50,40 +50,40 @@ ControlModeManager::ControlModeManager(const rclcpp::NodeOptions & options)
 : Node("control_mode_manager", options)
 {
   controller_manager_name_ = declare_parameter<std::string>(
-        "controller_manager", "controller_manager");
+    "controller_manager", "controller_manager");
 
   service_timeout_ = declare_parameter<double>(
-        "service_timeout", 5.0);
+    "service_timeout", 5.0);
 
   if (service_timeout_ <= 0.0) {
     throw std::invalid_argument("service_timeout must be greater than zero");
   }
 
   client_callback_group_ = create_callback_group(
-        rclcpp::CallbackGroupType::Reentrant);
+    rclcpp::CallbackGroupType::Reentrant);
 
   list_controllers_client_ = create_client<ListControllers>(
-        controller_manager_name_ + "/list_controllers",
-        rclcpp::ServicesQoS(),
-        client_callback_group_);
+    controller_manager_name_ + "/list_controllers",
+    rclcpp::ServicesQoS(),
+    client_callback_group_);
 
   switch_controller_client_ = create_client<SwitchController>(
-        controller_manager_name_ + "/switch_controller",
-        rclcpp::ServicesQoS(),
-        client_callback_group_);
+    controller_manager_name_ + "/switch_controller",
+    rclcpp::ServicesQoS(),
+    client_callback_group_);
 
   set_control_mode_service_ = create_service<SetControlMode>(
-        "set_control_mode",
-        std::bind(
-            &ControlModeManager::handle_set_control_mode,
-            this,
-            std::placeholders::_1,
-            std::placeholders::_2));
+    "set_control_mode",
+    std::bind(
+      &ControlModeManager::handle_set_control_mode,
+      this,
+      std::placeholders::_1,
+      std::placeholders::_2));
 
   RCLCPP_INFO(
-        get_logger(),
-        "Control mode manager initialized (controller_manager: %s)",
-        controller_manager_name_.c_str());
+    get_logger(),
+    "Control mode manager initialized (controller_manager: %s)",
+    controller_manager_name_.c_str());
 }
 
 void ControlModeManager::handle_set_control_mode(
@@ -201,8 +201,8 @@ ControlModeManager::get_controller_states()
 
   if (!list_controllers_client_->wait_for_service(timeout)) {
     RCLCPP_ERROR(
-            get_logger(),
-            "Controller manager list_controllers service is unavailable");
+      get_logger(),
+      "Controller manager list_controllers service is unavailable");
     return std::nullopt;
   }
 
@@ -213,8 +213,8 @@ ControlModeManager::get_controller_states()
     list_controllers_client_->remove_pending_request(future);
 
     RCLCPP_ERROR(
-            get_logger(),
-            "Timed out while querying controller states");
+      get_logger(),
+      "Timed out while querying controller states");
 
     return std::nullopt;
   }
@@ -231,9 +231,9 @@ ControlModeManager::get_controller_states()
     return states;
   } catch (const std::exception & error) {
     RCLCPP_ERROR(
-            get_logger(),
-            "Failed to query controller states: %s",
-            error.what());
+      get_logger(),
+      "Failed to query controller states: %s",
+      error.what());
 
     return std::nullopt;
   }
@@ -314,9 +314,9 @@ bool ControlModeManager::execute_switch(
     switch_controller_client_->remove_pending_request(future);
     message = "Controller switch timed out; further mode changes are blocked";
     RCLCPP_ERROR(
-          get_logger(),
-          "%s",
-          message.c_str());
+      get_logger(),
+      "%s",
+      message.c_str());
     return false;
   }
 
@@ -348,9 +348,9 @@ bool ControlModeManager::verify_controller_states(
     if (it == states->end()) {
       if (contains(required, name)) {
         RCLCPP_ERROR(
-                    get_logger(),
-                    "Required controller '%s' is missing",
-                    name.c_str());
+          get_logger(),
+          "Required controller '%s' is missing",
+          name.c_str());
 
         return false;
       }
@@ -363,11 +363,11 @@ bool ControlModeManager::verify_controller_states(
 
     if (it->second != expected_state) {
       RCLCPP_ERROR(
-                get_logger(),
-                "Controller '%s' is '%s', expected '%s'",
-                name.c_str(),
-                it->second.c_str(),
-                expected_state.c_str());
+        get_logger(),
+        "Controller '%s' is '%s', expected '%s'",
+        name.c_str(),
+        it->second.c_str(),
+        expected_state.c_str());
 
       return false;
     }

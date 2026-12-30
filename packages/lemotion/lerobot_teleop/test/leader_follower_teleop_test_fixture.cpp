@@ -68,7 +68,8 @@ void LeaderFollowerTeleopTest::SetUp()
 
   rclcpp::NodeOptions options;
 
-  options.parameter_overrides({
+  options.parameter_overrides(
+    {
       rclcpp::Parameter("leader.joint_state_topic", leader_topic),
       rclcpp::Parameter("follower.joint_state_topic", follower_topic),
       rclcpp::Parameter("follower.command_topic", command_topic),
@@ -76,21 +77,21 @@ void LeaderFollowerTeleopTest::SetUp()
       rclcpp::Parameter("leader.control_mode_service", leader_mode_service),
       rclcpp::Parameter("follower.control_mode_service", follower_mode_service),
       rclcpp::Parameter(
-      "update_rate",
-      100.0),
+        "update_rate",
+        100.0),
       rclcpp::Parameter(
-      "follower.alignment_duration",
-      0.2),
+        "follower.alignment_duration",
+        0.2),
       rclcpp::Parameter(
-      "leader.timeout",
-      0.5),
+        "leader.timeout",
+        0.5),
       rclcpp::Parameter(
-      "low_pass_filter.enabled",
-      true),
+        "low_pass_filter.enabled",
+        true),
       rclcpp::Parameter(
-      "low_pass_filter.cutoff_frequency",
-      5.0)
-  });
+        "low_pass_filter.cutoff_frequency",
+        5.0)
+    });
 
   teleop_ =
     std::make_shared<LeaderFollowerTeleop>(

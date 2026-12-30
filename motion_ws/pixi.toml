@@ -1,0 +1,87 @@
+[workspace]
+name = "motion_ws"
+preview = ["pixi-build"]
+channels = ["https://prefix.dev/conda-forge", "https://prefix.dev/robostack-jazzy"]
+platforms = [
+    { name = "linux-64-glibc235", subdir = "linux-64", glibc = "2.35" }
+]
+requires-pixi = "==0.85.0"
+
+[workspace.build-variants]
+c_stdlib_version = ["2.28"]
+python = ["3.12.*"]
+
+[dependencies]
+python = "3.12.*"
+
+# ROS 2
+ros-jazzy-ros-base = "*"
+ros-jazzy-rmw-cyclonedds-cpp = "*"
+ros-jazzy-rmw-fastrtps-cpp = "*"
+ros-jazzy-ros2cli = "*"
+# RoboStack lacks this driver. Build the official Jazzy release 1.2.0-1.
+ros-jazzy-joint-state-topic-hardware-interface = { git = "https://github.com/ros2-gbp/topic_based_hardware-release.git", rev = "184bec48be8848f6c123c2ff3543938abc137d7c", subdirectory = "package.xml" }
+
+# Build tools
+colcon-common-extensions = "*"
+colcon-core = ">=0.20"
+compilers = "*"
+cmake = "*"
+ninja = "*"
+make = "*"
+pkg-config = "*"
+
+# Development tools
+ros-jazzy-ament-cmake-mypy = "*"
+pytest = "*"
+mypy = "*"
+types-pyyaml = "*"
+ros-jazzy-tf2-tools = "*"
+ros-jazzy-rqt-tf-tree = "*"
+ros-jazzy-tf-transformations = "*"
+ros-jazzy-rqt = "*"
+ros-jazzy-rqt-common-plugins = "*"
+ros-jazzy-plotjuggler-ros = "*"
+ros-jazzy-moveit = "*"
+ros-jazzy-moveit-ros-planning-interface = "*"
+ros-jazzy-ros2-control = "*"
+ros-jazzy-foxglove-bridge = "*"
+libabseil = "==20260526.0"
+
+[pypi-dependencies]
+onshape-to-robot = "*"
+isaacsim-asset-isolated = "==6.2.0.1"
+tinyobjloader = "==2.0.0rc13"
+
+[activation]
+scripts = [".config/dev/scripts/bash/activate.bash"]
+
+[activation.env]
+AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS = "1"
+RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
+LC_NUMERIC = "C"
+LANG = "C.UTF-8"
+LC_ALL = "C.UTF-8"
+
+[tasks]
+build = "colcon build --base-paths src --symlink-install --cmake-args -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY"
+test = "colcon test --base-paths src --return-code-on-test-failure"
+test-result = "colcon test-result --verbose"
+clean = "rm -rf build install log"
+
+[dev]
+# Workspace source dependencies
+ros-jazzy-hiwonder-lerobot-cpp = {path = "src/lemotion/hiwonder_lerobot_cpp/package.xml"}
+ros-jazzy-hiwonder-servo-driver = {path = "src/lemotion/hiwonder_servo_driver/package.xml"}
+ros-jazzy-lerobot-bringup = {path = "src/lebringup/lerobot_bringup/package.xml"}
+ros-jazzy-lerobot-control = {path = "src/lemotion/lerobot_control/package.xml"}
+ros-jazzy-lerobot-cpp = {path = "src/lemotion/lerobot_cpp/package.xml"}
+ros-jazzy-lerobot-environment-description = {path = "src/lemodel/lerobot_environment_description/package.xml"}
+ros-jazzy-lerobot-gz-bringup = {path = "src/lebringup/lerobot_gz_bringup/package.xml"}
+ros-jazzy-lerobot-interfaces = {path = "src/lemotion/lerobot_interfaces/package.xml"}
+ros-jazzy-lerobot-moveit-config = {path = "src/lemotion/lerobot_moveit_config/package.xml"}
+ros-jazzy-lerobot-ros2-control = {path = "src/lemotion/lerobot_ros2_control/package.xml"}
+ros-jazzy-lerobot-teleop = {path = "src/lemotion/lerobot_teleop/package.xml"}
+ros-jazzy-lerobot-workcell-bringup = {path = "src/lebringup/lerobot_workcell_bringup/package.xml"}
+ros-jazzy-lerobot-workcell-description = {path = "src/lemodel/lerobot_workcell_description/package.xml"}
+ros-jazzy-so101-description = {path = "src/lemodel/so101_description/package.xml"}

@@ -79,52 +79,52 @@ void printServoInfo(
     std::span<uint8_t>(&temperature, 1)).success();
 
   std::cout
-        << "Servo found at ID "
-        << static_cast<int>(id)
-        << '\n';
+    << "Servo found at ID "
+    << static_cast<int>(id)
+    << '\n';
 
   if (firmware_main_ok && firmware_sub_ok) {
     std::cout
-            << "  Firmware: "
-            << static_cast<int>(firmware_main)
-            << '.'
-            << static_cast<int>(firmware_sub)
-            << '\n';
+      << "  Firmware: "
+      << static_cast<int>(firmware_main)
+      << '.'
+      << static_cast<int>(firmware_sub)
+      << '\n';
   }
 
   if (model_ok) {
     std::cout
-            << "  Model ID: "
-            << model
-            << '\n';
+      << "  Model ID: "
+      << model
+      << '\n';
   }
 
   if (id_ok) {
     std::cout
-            << "  Configured ID: "
-            << static_cast<int>(configured_id)
-            << '\n';
+      << "  Configured ID: "
+      << static_cast<int>(configured_id)
+      << '\n';
   }
 
   if (position_ok) {
     std::cout
-            << "  Position: "
-            << position
-            << '\n';
+      << "  Position: "
+      << position
+      << '\n';
   }
 
   if (voltage_ok) {
     std::cout
-            << "  Voltage: "
-            << static_cast<double>(voltage_raw) * 0.1
-            << " V\n";
+      << "  Voltage: "
+      << static_cast<double>(voltage_raw) * 0.1
+      << " V\n";
   }
 
   if (temperature_ok) {
     std::cout
-            << "  Temperature: "
-            << static_cast<int>(temperature)
-            << " C\n";
+      << "  Temperature: "
+      << static_cast<int>(temperature)
+      << " C\n";
   }
 }
 
@@ -134,8 +134,8 @@ int main(int argc, char ** argv)
 {
   if (argc != 2) {
     std::cerr
-            << "Usage: hiwonder-scan <port>\n"
-            << "Example: hiwonder-scan /dev/ttyACM0\n";
+      << "Usage: hiwonder-scan <port>\n"
+      << "Example: hiwonder-scan /dev/ttyACM0\n";
 
     return 1;
   }
@@ -164,8 +164,8 @@ int main(int argc, char ** argv)
       }
 
       printServoInfo(
-                bus,
-                static_cast<uint8_t>(id));
+        bus,
+        static_cast<uint8_t>(id));
 
       std::cout << '\n';
 
@@ -173,14 +173,14 @@ int main(int argc, char ** argv)
     }
 
     std::cout
-            << "Found "
-            << servo_count
-            << " servo(s).\n";
+      << "Found "
+      << servo_count
+      << " servo(s).\n";
   } catch (const std::exception & exception) {
     std::cerr
-            << "Error: "
-            << exception.what()
-            << '\n';
+      << "Error: "
+      << exception.what()
+      << '\n';
 
     return 1;
   }

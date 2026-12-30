@@ -73,21 +73,21 @@ bool Servo::setId(uint8_t new_id)
   constexpr uint8_t lock = 1;
 
   if (!bus_.write(
-                id_,
-                reg::kNvsLock,
-                std::span<const uint8_t>(&unlock, 1)).success())
+      id_,
+      reg::kNvsLock,
+      std::span<const uint8_t>(&unlock, 1)).success())
   {
     return false;
   }
 
-        /*
-        * The servo starts using the new ID after this write.
-        * Subsequent packets must therefore address new_id.
-        */
+  /*
+      * The servo starts using the new ID after this write.
+      * Subsequent packets must therefore address new_id.
+      */
   if (!bus_.write(
-                id_,
-                reg::kId,
-                std::span<const uint8_t>(&new_id, 1)).success())
+      id_,
+      reg::kId,
+      std::span<const uint8_t>(&new_id, 1)).success())
   {
     return false;
   }
@@ -95,9 +95,9 @@ bool Servo::setId(uint8_t new_id)
   id_ = new_id;
 
   if (!bus_.write(
-                id_,
-                reg::kNvsLock,
-                std::span<const uint8_t>(&lock, 1)).success())
+      id_,
+      reg::kNvsLock,
+      std::span<const uint8_t>(&lock, 1)).success())
   {
     return false;
   }
@@ -117,9 +117,9 @@ bool Servo::setMaxTorque(uint16_t permille)
   };
 
   return writePersistent(
-            reg::kMaxTorque,
-            data,
-            2).success();
+    reg::kMaxTorque,
+    data,
+    2).success();
 }
 
 Result Servo::setTorqueEnabled(bool enabled)

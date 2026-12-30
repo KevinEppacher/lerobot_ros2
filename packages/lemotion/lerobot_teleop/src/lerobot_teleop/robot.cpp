@@ -123,8 +123,8 @@ bool Robot::setControlMode(
 {
   if (!control_mode_client_->service_is_ready()) {
     RCLCPP_WARN(
-            node_.get_logger(),
-            "Control mode service is not available");
+      node_.get_logger(),
+      "Control mode service is not available");
 
     return false;
   }
@@ -133,7 +133,7 @@ bool Robot::setControlMode(
   request->mode = mode;
 
   control_mode_client_->async_send_request(
-        request,
+    request,
     [callback = std::move(callback)](
       rclcpp::Client<SetControlMode>::SharedFuture future)
     {
@@ -143,7 +143,7 @@ bool Robot::setControlMode(
       } catch (const std::exception &) {
         callback(false);
       }
-        });
+    });
 
   return true;
 }

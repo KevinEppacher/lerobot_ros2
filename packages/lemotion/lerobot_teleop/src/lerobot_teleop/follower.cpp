@@ -41,15 +41,15 @@ Follower::Follower(
 {
   command_topic_ =
     utils::declareIfNotDeclared<std::string>(
-      node,
-      "follower.command_topic",
-      "/follower/position_controller/commands");
+    node,
+    "follower.command_topic",
+    "/follower/position_controller/commands");
 
   alignment_duration_ =
     utils::declareIfNotDeclared<double>(
-      node,
-      "follower.alignment_duration",
-      3.0);
+    node,
+    "follower.alignment_duration",
+    3.0);
 
   if (alignment_duration_ <= 0.0) {
     throw std::invalid_argument(

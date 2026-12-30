@@ -56,8 +56,8 @@ std::vector<uint8_t> discoverMotorIds(const std::string & port)
   for (std::size_t i = 0; i < ids.size(); ++i) {
     if (ids[i] != i + 1) {
       throw std::runtime_error(
-        "Motor ID " + std::to_string(i + 1) +
-        " is missing or unresponsive (found IDs are not contiguous from 1)");
+              "Motor ID " + std::to_string(i + 1) +
+              " is missing or unresponsive (found IDs are not contiguous from 1)");
     }
   }
 
@@ -118,7 +118,7 @@ int main(int argc, char ** argv)
   config.baud_rate = 1000000;
   config.motor_ids = discovered_ids;
 
-  if(!robot.configure(config)) {
+  if (!robot.configure(config)) {
     std::cerr << "Failed to configure robot\n";
     return 1;
   }

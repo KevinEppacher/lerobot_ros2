@@ -109,9 +109,6 @@ if(BUILD_TESTING)
     find_package(ament_cmake_gtest REQUIRED)
     find_package(ament_lint_auto REQUIRED)
 
-    set(ament_cmake_copyright_FOUND TRUE)
-    set(ament_cmake_cpplint_FOUND TRUE)
-
     ament_add_gtest(test_robot_plugins
         test/test_robot_plugins.cpp
     )
@@ -127,6 +124,18 @@ if(BUILD_TESTING)
         pluginlib
     )
 
+    find_package(ament_cmake_cppcheck REQUIRED)
+    list(APPEND AMENT_LINT_AUTO_EXCLUDE ament_cmake_cppcheck)
+    ament_cppcheck(LIBRARIES googletest INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    find_package(ament_cmake_xmllint REQUIRED)
+    list(APPEND AMENT_LINT_AUTO_EXCLUDE ament_cmake_xmllint)
+    # RoboStack Jazzy's xmllint reports only the last file in each invocation.
+    file(GLOB_RECURSE xml_files CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+      "*.xml" "*.urdf" "*.xacro" "*.srdf" "*.sdf")
+    foreach(xml_file IN LISTS xml_files)
+      string(REPLACE "/" "_" test_name "${xml_file}")
+      ament_xmllint(TESTNAME "xmllint_${test_name}" "${xml_file}")
+    endforeach()
     ament_lint_auto_find_test_dependencies()
 endif()
 

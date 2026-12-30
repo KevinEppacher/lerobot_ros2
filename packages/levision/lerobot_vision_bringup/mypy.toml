@@ -1,13 +1,9 @@
 [tool.mypy]
+namespace_packages = false
 local_partial_types = true
 strict = true
 strict_equality = true
 warn_unused_configs = false
-exclude = '''(?x)(
-    (^|.*/)test/|
-    (^|.*/).*\.launch\.py$|
-    (^|.*/)setup\.py$
-)'''
 
 [[tool.mypy.overrides]]
 module = [

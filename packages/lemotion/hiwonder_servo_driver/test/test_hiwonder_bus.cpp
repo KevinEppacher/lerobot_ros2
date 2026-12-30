@@ -79,8 +79,8 @@ public:
       throw std::runtime_error("Serial write failed");
     }
     written_data_.assign(
-            data,
-            data + size);
+      data,
+      data + size);
     writes.push_back(written_data_);
   }
 
@@ -102,10 +102,10 @@ public:
       std::min(size, remaining);
 
     std::copy_n(
-            read_data_.begin() +
-            static_cast<std::ptrdiff_t>(read_index_),
-            bytes_to_read,
-            data);
+      read_data_.begin() +
+      static_cast<std::ptrdiff_t>(read_index_),
+      bytes_to_read,
+      data);
 
     read_index_ += bytes_to_read;
 
@@ -221,12 +221,13 @@ TEST(HiwonderBusTest, PingTransportFailuresAreUnknown)
 
 TEST(HiwonderBusTest, PingWritesCorrectPacket)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    // Valid status packet for servo ID 1:
-    // FF FF ID LENGTH ERROR CHECKSUM
-    serial.setReadData({
+  // Valid status packet for servo ID 1:
+  // FF FF ID LENGTH ERROR CHECKSUM
+  serial.setReadData(
+    {
       0xFF,
       0xFF,
       0x01,
@@ -235,33 +236,34 @@ TEST(HiwonderBusTest, PingWritesCorrectPacket)
       0xFC
     });
 
-    ASSERT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::NONE);
+  ASSERT_EQ(bus.ping(0x01).code, hiwonder::ErrorCode::NONE);
 
-    const std::vector<uint8_t> expected{
+  const std::vector<uint8_t> expected{
     0xFF,
     0xFF,
     0x01,
     0x02,
     0x01,
     0xFB
-    };
+  };
 
-    EXPECT_EQ(
-        serial.writtenData(),
-        expected);
+  EXPECT_EQ(
+    serial.writtenData(),
+    expected);
 
-    EXPECT_EQ(
-        serial.flushCount(),
-        1U);
+  EXPECT_EQ(
+    serial.flushCount(),
+    1U);
 }
 
 TEST(HiwonderBusTest, PingFailsForWrongServoId)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    // Valid status packet, but returned by servo ID 2.
-    serial.setReadData({
+  // Valid status packet, but returned by servo ID 2.
+  serial.setReadData(
+    {
       0xFF,
       0xFF,
       0x02,
@@ -270,18 +272,19 @@ TEST(HiwonderBusTest, PingFailsForWrongServoId)
       0xFB
     });
 
-    const auto result = bus.ping(0x01);
-    EXPECT_EQ(result.code, ErrorCode::UNEXPECTED_SERVO_ID);
-    EXPECT_EQ(result.servo_id, 1);
-    EXPECT_EQ(result.detail, "Expected servo ID 1, received 2.");
+  const auto result = bus.ping(0x01);
+  EXPECT_EQ(result.code, ErrorCode::UNEXPECTED_SERVO_ID);
+  EXPECT_EQ(result.servo_id, 1);
+  EXPECT_EQ(result.detail, "Expected servo ID 1, received 2.");
 }
 
 TEST(HiwonderBusTest, PingFailsForInvalidChecksum)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    serial.setReadData({
+  serial.setReadData(
+    {
       0xFF,
       0xFF,
       0x01,
@@ -290,20 +293,21 @@ TEST(HiwonderBusTest, PingFailsForInvalidChecksum)
       0x00
     });
 
-    const auto result = bus.ping(0x01);
-    EXPECT_EQ(result.code, ErrorCode::INVALID_CHECKSUM);
-    EXPECT_EQ(result.servo_id, 1);
-    EXPECT_EQ(result.detail, "Expected checksum 0xFC, received 0x00.");
+  const auto result = bus.ping(0x01);
+  EXPECT_EQ(result.code, ErrorCode::INVALID_CHECKSUM);
+  EXPECT_EQ(result.servo_id, 1);
+  EXPECT_EQ(result.detail, "Expected checksum 0xFC, received 0x00.");
 }
 
 TEST(HiwonderBusTest, PingFailsForServoError)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    // ID + LENGTH + ERROR = 0x01 + 0x02 + 0x01
-    // Checksum = 0xFB
-    serial.setReadData({
+  // ID + LENGTH + ERROR = 0x01 + 0x02 + 0x01
+  // Checksum = 0xFB
+  serial.setReadData(
+    {
       0xFF,
       0xFF,
       0x01,
@@ -312,25 +316,26 @@ TEST(HiwonderBusTest, PingFailsForServoError)
       0xFB
     });
 
-    const auto result = bus.ping(0x01);
-    EXPECT_EQ(result.code, ErrorCode::SERVO_ERROR);
-    EXPECT_EQ(result.servo_id, 1);
-    EXPECT_EQ(result.detail, "Servo reported status error 0x01.");
+  const auto result = bus.ping(0x01);
+  EXPECT_EQ(result.code, ErrorCode::SERVO_ERROR);
+  EXPECT_EQ(result.servo_id, 1);
+  EXPECT_EQ(result.detail, "Servo reported status error 0x01.");
 }
 
 TEST(HiwonderBusTest, ReadReturnsServoData)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    // Status packet:
-    // ID         = 1
-    // LENGTH     = 4
-    // ERROR      = 0
-    // PARAMETERS = 0xE9 0x07
-    //
-    // 0x07E9 = 2025
-    serial.setReadData({
+  // Status packet:
+  // ID         = 1
+  // LENGTH     = 4
+  // ERROR      = 0
+  // PARAMETERS = 0xE9 0x07
+  //
+  // 0x07E9 = 2025
+  serial.setReadData(
+    {
       0xFF,
       0xFF,
       0x01,
@@ -341,14 +346,14 @@ TEST(HiwonderBusTest, ReadReturnsServoData)
       0x0A
     });
 
-    std::array<uint8_t, 2> data{};
+  std::array<uint8_t, 2> data{};
 
-    ASSERT_EQ(bus.read(0x01, 0x38, data).code, ErrorCode::NONE);
+  ASSERT_EQ(bus.read(0x01, 0x38, data).code, ErrorCode::NONE);
 
-    EXPECT_EQ(data[0], 0xE9);
-    EXPECT_EQ(data[1], 0x07);
+  EXPECT_EQ(data[0], 0xE9);
+  EXPECT_EQ(data[1], 0x07);
 
-    const std::vector<uint8_t> expected{
+  const std::vector<uint8_t> expected{
     0xFF,
     0xFF,
     0x01,
@@ -357,19 +362,20 @@ TEST(HiwonderBusTest, ReadReturnsServoData)
     0x38,
     0x02,
     0xBE
-    };
+  };
 
-    EXPECT_EQ(
-        serial.writtenData(),
-        expected);
+  EXPECT_EQ(
+    serial.writtenData(),
+    expected);
 }
 
 TEST(HiwonderBusTest, ReadWordDecodesLittleEndian)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    serial.setReadData({
+  serial.setReadData(
+    {
       0xFF,
       0xFF,
       0x01,
@@ -380,24 +386,24 @@ TEST(HiwonderBusTest, ReadWordDecodesLittleEndian)
       0x0A
     });
 
-    uint16_t value = 0;
+  uint16_t value = 0;
 
-    ASSERT_EQ(bus.readWord(0x01, 0x38, value).code, ErrorCode::NONE);
+  ASSERT_EQ(bus.readWord(0x01, 0x38, value).code, ErrorCode::NONE);
 
-    EXPECT_EQ(value, 2025);
+  EXPECT_EQ(value, 2025);
 }
 
 TEST(HiwonderBusTest, ReadRejectsEmptyBuffer)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    std::span<uint8_t> data{};
+  std::span<uint8_t> data{};
 
-    EXPECT_EQ(bus.read(0x01, 0x38, data).code, ErrorCode::UNKNOWN_ERROR);
+  EXPECT_EQ(bus.read(0x01, 0x38, data).code, ErrorCode::UNKNOWN_ERROR);
 
-    EXPECT_TRUE(
-        serial.writtenData().empty());
+  EXPECT_TRUE(
+    serial.writtenData().empty());
 }
 
 TEST(HiwonderBusTest, ReadTimeoutPreservesServoIdAndWord)
@@ -468,43 +474,44 @@ TEST(HiwonderBusTest, ReadTransportExceptionsPreserveServoId)
 
 TEST(HiwonderBusTest, MotorReadsAndDecodesOneFeedbackBlock)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
-    hiwonder::Motor motor(1, bus);
-    hiwonder::MotorState state{};
-    serial.setReadData({
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  hiwonder::Motor motor(1, bus);
+  hiwonder::MotorState state{};
+  serial.setReadData(
+    {
       0xFF, 0xFF, 1, 17, 0, 20, 0x80, 3, 0x80, 0xF4, 5, 121, 30,
       0, 0, 0, 0xAB, 0xCD, 0x34, 0x92, 0x08});
 
-    ASSERT_TRUE(motor.readState(state));
-    EXPECT_EQ(state.position, -20);
-    EXPECT_EQ(state.velocity, -3);
-    EXPECT_EQ(state.current, 0x9234);
-    EXPECT_EQ(state.load, -500);
-    EXPECT_EQ(state.voltage, 121);
-    EXPECT_EQ(state.temperature, 30);
-    EXPECT_EQ(serial.flushCount(), 1U);
-    EXPECT_EQ(serial.writtenData(), (std::vector<uint8_t>{0xFF, 0xFF, 1, 4, 2, 0x38, 15, 0xB1}));
+  ASSERT_TRUE(motor.readState(state));
+  EXPECT_EQ(state.position, -20);
+  EXPECT_EQ(state.velocity, -3);
+  EXPECT_EQ(state.current, 0x9234);
+  EXPECT_EQ(state.load, -500);
+  EXPECT_EQ(state.voltage, 121);
+  EXPECT_EQ(state.temperature, 30);
+  EXPECT_EQ(serial.flushCount(), 1U);
+  EXPECT_EQ(serial.writtenData(), (std::vector<uint8_t>{0xFF, 0xFF, 1, 4, 2, 0x38, 15, 0xB1}));
 }
 
 TEST(HiwonderBusTest, MotorFeedbackFailureLeavesStateUnchanged)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
-    hiwonder::Motor motor(9, bus);
-    hiwonder::MotorState state{4, 5, 6, 7, 8, 9};
-    serial.setReadData({0xFF, 0xFF, 9, 17, 0, 20});
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
+  hiwonder::Motor motor(9, bus);
+  hiwonder::MotorState state{4, 5, 6, 7, 8, 9};
+  serial.setReadData({0xFF, 0xFF, 9, 17, 0, 20});
 
-    const auto result = motor.readState(state);
-    EXPECT_EQ(result.code, ErrorCode::INCOMPLETE_RESPONSE);
-    EXPECT_EQ(result.servo_id, 9);
-    EXPECT_EQ(state.position, 4);
-    EXPECT_EQ(state.velocity, 5);
-    EXPECT_EQ(state.current, 6);
-    EXPECT_EQ(state.load, 7);
-    EXPECT_EQ(state.voltage, 8);
-    EXPECT_EQ(state.temperature, 9);
-    EXPECT_EQ(serial.flushCount(), 1U);
+  const auto result = motor.readState(state);
+  EXPECT_EQ(result.code, ErrorCode::INCOMPLETE_RESPONSE);
+  EXPECT_EQ(result.servo_id, 9);
+  EXPECT_EQ(state.position, 4);
+  EXPECT_EQ(state.velocity, 5);
+  EXPECT_EQ(state.current, 6);
+  EXPECT_EQ(state.load, 7);
+  EXPECT_EQ(state.voltage, 8);
+  EXPECT_EQ(state.temperature, 9);
+  EXPECT_EQ(serial.flushCount(), 1U);
 }
 
 TEST(HiwonderBusTest, WritePreservesStatusPacketFailures)
@@ -699,11 +706,12 @@ TEST(HiwonderBusTest, WriteTransportFailureAttributesOnlyIndividualWrites)
 
 TEST(HiwonderBusTest, WriteCreatesCorrectPacket)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    // Empty successful status packet from servo ID 1.
-    serial.setReadData({
+  // Empty successful status packet from servo ID 1.
+  serial.setReadData(
+    {
       0xFF,
       0xFF,
       0x01,
@@ -712,25 +720,25 @@ TEST(HiwonderBusTest, WriteCreatesCorrectPacket)
       0xFC
     });
 
-    const std::array<uint8_t, 1> data{
+  const std::array<uint8_t, 1> data{
     0x01
-    };
+  };
 
-    ASSERT_TRUE(
-        bus.write(
-            0x01,
-            0x28,
-            data));
+  ASSERT_TRUE(
+    bus.write(
+      0x01,
+      0x28,
+      data));
 
-    // WRITE:
-    // ID          = 0x01
-    // LENGTH      = 0x04
-    // INSTRUCTION = 0x03
-    // ADDRESS     = 0x28
-    // DATA        = 0x01
-    //
-    // Checksum = ~(01 + 04 + 03 + 28 + 01) = 0xCE
-    const std::vector<uint8_t> expected{
+  // WRITE:
+  // ID          = 0x01
+  // LENGTH      = 0x04
+  // INSTRUCTION = 0x03
+  // ADDRESS     = 0x28
+  // DATA        = 0x01
+  //
+  // Checksum = ~(01 + 04 + 03 + 28 + 01) = 0xCE
+  const std::vector<uint8_t> expected{
     0xFF,
     0xFF,
     0x01,
@@ -739,19 +747,20 @@ TEST(HiwonderBusTest, WriteCreatesCorrectPacket)
     0x28,
     0x01,
     0xCE
-    };
+  };
 
-    EXPECT_EQ(
-        serial.writtenData(),
-        expected);
+  EXPECT_EQ(
+    serial.writtenData(),
+    expected);
 }
 
 TEST(HiwonderBusTest, WriteWordEncodesLittleEndian)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    serial.setReadData({
+  serial.setReadData(
+    {
       0xFF,
       0xFF,
       0x01,
@@ -760,13 +769,13 @@ TEST(HiwonderBusTest, WriteWordEncodesLittleEndian)
       0xFC
     });
 
-    ASSERT_TRUE(
-        bus.writeWord(
-            0x01,
-            0x2A,
-            0x1234));
+  ASSERT_TRUE(
+    bus.writeWord(
+      0x01,
+      0x2A,
+      0x1234));
 
-    const std::vector<uint8_t> expected{
+  const std::vector<uint8_t> expected{
     0xFF,
     0xFF,
     0x01,
@@ -776,52 +785,52 @@ TEST(HiwonderBusTest, WriteWordEncodesLittleEndian)
     0x34,
     0x12,
     0x86
-    };
+  };
 
-    EXPECT_EQ(
-        serial.writtenData(),
-        expected);
+  EXPECT_EQ(
+    serial.writtenData(),
+    expected);
 }
 
 TEST(HiwonderBusTest, SyncWriteCreatesCorrectBroadcastPacket)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    const std::array<uint8_t, 2> ids{
+  const std::array<uint8_t, 2> ids{
     0x01,
     0x02
-    };
+  };
 
-    const std::array<uint8_t, 4> data{
+  const std::array<uint8_t, 4> data{
     0xE8,
     0x03,
     0xD0,
     0x07
-    };
+  };
 
-    ASSERT_TRUE(
-        bus.syncWrite(
-            0x2A,
-            2,
-            ids,
-            data));
+  ASSERT_TRUE(
+    bus.syncWrite(
+      0x2A,
+      2,
+      ids,
+      data));
 
-    // SYNC_WRITE packet:
-    //
-    // FF FF FE 0A 83 2A 02 01 E8 03 02 D0 07 83
-    //
-    // FE       Broadcast ID
-    // 0A       Protocol length
-    // 83       SYNC_WRITE instruction
-    // 2A       Start address
-    // 02       Two data bytes per servo
-    // 01       First servo ID
-    // E8 03    First servo data
-    // 02       Second servo ID
-    // D0 07    Second servo data
-    // 83       Checksum
-    const std::vector<uint8_t> expected{
+  // SYNC_WRITE packet:
+  //
+  // FF FF FE 0A 83 2A 02 01 E8 03 02 D0 07 83
+  //
+  // FE       Broadcast ID
+  // 0A       Protocol length
+  // 83       SYNC_WRITE instruction
+  // 2A       Start address
+  // 02       Two data bytes per servo
+  // 01       First servo ID
+  // E8 03    First servo data
+  // 02       Second servo ID
+  // D0 07    Second servo data
+  // 83       Checksum
+  const std::vector<uint8_t> expected{
     0xFF,
     0xFF,
     0xFE,
@@ -836,63 +845,63 @@ TEST(HiwonderBusTest, SyncWriteCreatesCorrectBroadcastPacket)
     0xD0,
     0x07,
     0x83
-    };
+  };
 
-    EXPECT_EQ(
-        serial.writtenData(),
-        expected);
+  EXPECT_EQ(
+    serial.writtenData(),
+    expected);
 }
 
 TEST(HiwonderBusTest, SyncWriteRejectsMismatchedDataSize)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    const std::array<uint8_t, 2> ids{
+  const std::array<uint8_t, 2> ids{
     0x01,
     0x02
-    };
+  };
 
-    // Two servos with two bytes each would require four bytes.
-    const std::array<uint8_t, 3> data{
+  // Two servos with two bytes each would require four bytes.
+  const std::array<uint8_t, 3> data{
     0x01,
     0x02,
     0x03
-    };
+  };
 
-    EXPECT_FALSE(
-        bus.syncWrite(
-            0x2A,
-            2,
-            ids,
-            data));
+  EXPECT_FALSE(
+    bus.syncWrite(
+      0x2A,
+      2,
+      ids,
+      data));
 
-    EXPECT_TRUE(
-        serial.writtenData().empty());
+  EXPECT_TRUE(
+    serial.writtenData().empty());
 }
 
 TEST(HiwonderBusTest, SyncWriteRejectsZeroDataLength)
 {
-    FakeSerialPort serial;
-    hiwonder::HiwonderBus bus(serial);
+  FakeSerialPort serial;
+  hiwonder::HiwonderBus bus(serial);
 
-    const std::array<uint8_t, 1> ids{
+  const std::array<uint8_t, 1> ids{
     0x01
-    };
+  };
 
-    const std::array<uint8_t, 1> data{
+  const std::array<uint8_t, 1> data{
     0x00
-    };
+  };
 
-    EXPECT_FALSE(
-        bus.syncWrite(
-            0x2A,
-            0,
-            ids,
-            data));
+  EXPECT_FALSE(
+    bus.syncWrite(
+      0x2A,
+      0,
+      ids,
+      data));
 
-    EXPECT_TRUE(
-        serial.writtenData().empty());
+  EXPECT_TRUE(
+    serial.writtenData().empty());
 }
 
 }  // namespace

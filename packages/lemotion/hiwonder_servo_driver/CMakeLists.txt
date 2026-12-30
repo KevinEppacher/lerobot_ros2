@@ -102,9 +102,9 @@ if(BUILD_TESTING)
     find_package(ament_cmake_gtest REQUIRED)
     find_package(ament_lint_auto REQUIRED)
 
-    set(ament_cmake_copyright_FOUND TRUE)
-    set(ament_cmake_cpplint_FOUND TRUE)
-
+    find_package(ament_cmake_cppcheck REQUIRED)
+    list(APPEND AMENT_LINT_AUTO_EXCLUDE ament_cmake_cppcheck)
+    ament_cppcheck(LIBRARIES googletest INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/include")
     ament_lint_auto_find_test_dependencies()
 
     # ------------------------------------------------------------

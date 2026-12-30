@@ -99,14 +99,14 @@ std::size_t HiwonderBus::buildPacket(
   output[4] = instruction;
 
   std::copy(
-        parameters.begin(),
-        parameters.end(),
-        output.begin() + 5);
+    parameters.begin(),
+    parameters.end(),
+    output.begin() + 5);
 
   output[5 + parameters.size()] = checksum(
-        output.subspan(
-            2,
-            3 + parameters.size()));
+    output.subspan(
+      2,
+      3 + parameters.size()));
 
   return packet_size;
 }
@@ -312,9 +312,9 @@ Result HiwonderBus::writeWord(
   };
 
   return write(
-        id,
-        address,
-        data);
+    id,
+    address,
+    data);
 }
 
 Result HiwonderBus::syncWrite(

@@ -70,11 +70,17 @@ install(
 ############################################################
 
 if(BUILD_TESTING)
+  find_package(ament_cmake_mypy REQUIRED)
+  list(APPEND AMENT_LINT_AUTO_EXCLUDE ament_cmake_mypy)
+  ament_mypy(CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/mypy.toml")
   find_package(ament_lint_auto REQUIRED)
   find_package(ament_cmake_gtest REQUIRED)
   find_package(lifecycle_msgs REQUIRED)
 
   set(ament_cmake_flake8_CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/test/flake8.ini")
+  find_package(ament_cmake_cppcheck REQUIRED)
+  list(APPEND AMENT_LINT_AUTO_EXCLUDE ament_cmake_cppcheck)
+  ament_cppcheck(LIBRARIES googletest INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/include")
   ament_lint_auto_find_test_dependencies()
 
   ament_add_gtest(

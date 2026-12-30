@@ -14,10 +14,15 @@ if(BUILD_TESTING)
   # the following line skips the linter which checks for copyrights
   # comment the line when a copyright and license is added to all source files
   set(ament_cmake_copyright_FOUND TRUE)
-  # the following line skips cpplint (only works in a git repo)
-  # comment the line when this package is in a git repo and when
-  # a copyright and license is added to all source files
-  set(ament_cmake_cpplint_FOUND TRUE)
+  find_package(ament_cmake_xmllint REQUIRED)
+  list(APPEND AMENT_LINT_AUTO_EXCLUDE ament_cmake_xmllint)
+  # RoboStack Jazzy's xmllint reports only the last file in each invocation.
+  file(GLOB_RECURSE xml_files CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+    "*.xml" "*.urdf" "*.xacro" "*.srdf" "*.sdf")
+  foreach(xml_file IN LISTS xml_files)
+    string(REPLACE "/" "_" test_name "${xml_file}")
+    ament_xmllint(TESTNAME "xmllint_${test_name}" "${xml_file}")
+  endforeach()
   ament_lint_auto_find_test_dependencies()
 endif()
 

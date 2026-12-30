@@ -25,4 +25,13 @@ launch
 DESTINATION share/${PROJECT_NAME}
 )
 
+if(BUILD_TESTING)
+  find_package(ament_lint_auto REQUIRED)
+  find_package(ament_cmake_mypy REQUIRED)
+  list(APPEND AMENT_LINT_AUTO_EXCLUDE ament_cmake_mypy)
+  set(ament_cmake_flake8_CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/flake8.ini")
+  ament_lint_auto_find_test_dependencies()
+  ament_mypy(CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/mypy.toml")
+endif()
+
 ament_package()

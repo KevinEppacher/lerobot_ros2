@@ -1,5 +1,5 @@
 {
     "editor.tabSize": 2,
     "editor.insertSpaces": true,
-    "cmake.sourceDirectory": "/app/src/levision/lerobot_vision_bringup"
+    "cmake.sourceDirectory": "${workspaceFolder}/src/levision/lerobot_vision_bringup"
 }

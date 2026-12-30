@@ -1,6 +1,6 @@
 """Launch a camera in its configured ROS namespace."""  # noqa: INP001
 
-from ament_index_python.packages import (  # type: ignore[import-untyped]
+from ament_index_python.packages import (
     get_package_share_directory,
 )
 from launch import LaunchContext, LaunchDescription

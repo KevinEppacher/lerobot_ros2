@@ -186,23 +186,23 @@ bool parseArguments(
   for (const auto & command : options.motor_commands) {
     if (command.id > options.dof + 1) {
       std::cerr
-                << "Motor ID " << static_cast<int>(command.id)
-                << " exceeds the configured motor count.\n";
+        << "Motor ID " << static_cast<int>(command.id)
+        << " exceeds the configured motor count.\n";
       return false;
     }
 
     if (!used_ids.insert(command.id).second) {
       std::cerr
-                << "Duplicate motor ID: "
-                << static_cast<int>(command.id) << '\n';
+        << "Duplicate motor ID: "
+        << static_cast<int>(command.id) << '\n';
       return false;
     }
   }
 
   if (!options.relative) {
     const auto validPosition = [](int value) {
-        return value >= kMinPosition && value <= kMaxPosition;
-      };
+      return value >= kMinPosition && value <= kMaxPosition;
+    };
 
     if (
       options.all_value.has_value() &&
@@ -267,7 +267,7 @@ int main(int argc, char ** argv)
   config.port = options.port;
   config.baud_rate = 1000000;
 
-    // Arm joints and gripper use sequential servo IDs starting at 1.
+  // Arm joints and gripper use sequential servo IDs starting at 1.
   for (int id = 1; id <= options.dof + 1; ++id) {
     config.motor_ids.push_back(static_cast<uint8_t>(id));
   }
@@ -294,7 +294,7 @@ int main(int argc, char ** argv)
     return 1;
   }
 
-    // Preserve the current positions of motors that are not selected.
+  // Preserve the current positions of motors that are not selected.
   std::vector<int16_t> target_positions = current_positions;
   std::vector<bool> selected(current_positions.size(), false);
 
@@ -305,16 +305,16 @@ int main(int argc, char ** argv)
   } else {
     for (const auto & command : options.motor_commands) {
       const auto it = std::find(
-                config.motor_ids.begin(),
-                config.motor_ids.end(),
-                command.id
+        config.motor_ids.begin(),
+        config.motor_ids.end(),
+        command.id
       );
 
       if (it == config.motor_ids.end()) {
         std::cerr
-                    << "Motor ID "
-                    << static_cast<int>(command.id)
-                    << " not found.\n";
+          << "Motor ID "
+          << static_cast<int>(command.id)
+          << " not found.\n";
         return 1;
       }
 
@@ -326,7 +326,7 @@ int main(int argc, char ** argv)
     }
   }
 
-    // Calculate and validate every target before sending commands.
+  // Calculate and validate every target before sending commands.
   for (std::size_t i = 0; i < target_positions.size(); ++i) {
     if (!selected[i]) {
       continue;
@@ -340,28 +340,28 @@ int main(int argc, char ** argv)
       const uint8_t id = config.motor_ids[i];
 
       const auto it = std::find_if(
-                options.motor_commands.begin(),
-                options.motor_commands.end(),
+        options.motor_commands.begin(),
+        options.motor_commands.end(),
         [id](const MotorCommand & command) {
           return command.id == id;
-                }
+        }
       );
 
       value = it->value;
     }
 
     if (!calculateTarget(
-            current_positions[i],
-            value,
-            options.relative,
-            target_positions[i]))
+        current_positions[i],
+        value,
+        options.relative,
+        target_positions[i]))
     {
       std::cerr
-                << "Target position out of range for motor "
-                << static_cast<int>(config.motor_ids[i])
-                << ". Allowed range: "
-                << kMinPosition << " - " << kMaxPosition
-                << " ticks.\n";
+        << "Target position out of range for motor "
+        << static_cast<int>(config.motor_ids[i])
+        << ". Allowed range: "
+        << kMinPosition << " - " << kMaxPosition
+        << " ticks.\n";
 
       return 1;
     }
@@ -371,13 +371,13 @@ int main(int argc, char ** argv)
 
   for (std::size_t i = 0; i < target_positions.size(); ++i) {
     std::cout
-            << "Motor "
-            << static_cast<int>(config.motor_ids[i])
-            << ": "
-            << current_positions[i]
-            << " -> "
-            << target_positions[i]
-            << " ticks";
+      << "Motor "
+      << static_cast<int>(config.motor_ids[i])
+      << ": "
+      << current_positions[i]
+      << " -> "
+      << target_positions[i]
+      << " ticks";
 
     if (!selected[i]) {
       std::cout << " (unchanged)";
@@ -401,9 +401,9 @@ int main(int argc, char ** argv)
 
       if (!robot.writePosition(config.motor_ids[i], target_positions[i]).success()) {
         std::cerr
-                  << "Failed to write position for motor "
-                  << static_cast<int>(config.motor_ids[i])
-                  << ".\n";
+          << "Failed to write position for motor "
+          << static_cast<int>(config.motor_ids[i])
+          << ".\n";
         return 1;
       }
     }

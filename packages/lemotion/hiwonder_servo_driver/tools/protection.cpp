@@ -99,11 +99,11 @@ uint8_t parseProtectionMask(std::span<char *> names)
 
   for (const std::string_view name : names) {
     const auto mechanism = std::ranges::find(
-            kMechanisms, name, &Mechanism::name);
+      kMechanisms, name, &Mechanism::name);
 
     if (mechanism == kMechanisms.end()) {
       throw std::invalid_argument(
-                "Unknown protection mechanism: " + std::string(name));
+              "Unknown protection mechanism: " + std::string(name));
     }
 
     mask |= static_cast<uint8_t>(mechanism->bit);
@@ -119,9 +119,9 @@ uint8_t parseProtectionMask(std::span<char *> names)
 void reportError(uint8_t id, const Result & result)
 {
   std::cerr
-        << "Servo " << static_cast<unsigned>(id)
-        << " [" << hiwonder::errorCodeToString(result.code) << "] "
-        << result.detail << '\n';
+    << "Servo " << static_cast<unsigned>(id)
+    << " [" << hiwonder::errorCodeToString(result.code) << "] "
+    << result.detail << '\n';
 }
 
 const char * protectionState(uint8_t mask, Protection protection)
@@ -174,8 +174,8 @@ bool listProtections(hiwonder::HiwonderBus & bus)
     std::cout << std::setw(5) << static_cast<unsigned>(id);
 
     for (const auto & mechanism : kMechanisms) {
-      std::cout       << std::setw(14)
-                      << (result ? protectionState(mask, mechanism.bit) : "N/A");
+      std::cout << std::setw(14)
+                << (result ? protectionState(mask, mechanism.bit) : "N/A");
     }
 
     std::cout << '\n';
@@ -203,31 +203,31 @@ bool printConfiguration(hiwonder::Servo & servo)
   }
 
   std::cout
-        << "Servo ID: " << static_cast<unsigned>(servo.id()) << '\n'
-        << "Protection mask: 0x"
-        << std::hex << std::uppercase
-        << static_cast<unsigned>(config.mask)
-        << std::dec << "\n\n";
+    << "Servo ID: " << static_cast<unsigned>(servo.id()) << '\n'
+    << "Protection mask: 0x"
+    << std::hex << std::uppercase
+    << static_cast<unsigned>(config.mask)
+    << std::dec << "\n\n";
 
   for (const auto & mechanism : kMechanisms) {
     std::cout
-            << std::left << std::setw(14) << mechanism.name
-            << protectionState(config.mask, mechanism.bit) << '\n';
+      << std::left << std::setw(14) << mechanism.name
+      << protectionState(config.mask, mechanism.bit) << '\n';
   }
 
   std::cout
-        << "\nConfigured limits:\n"
-        << "  Voltage:         "
-        << config.min_voltage << " - " << config.max_voltage << " V\n"
-        << "  Temperature:     "
-        << static_cast<unsigned>(config.max_temperature) << " C\n"
-        << "  Current:         " << config.max_current << " A\n"
-        << "  Current delay:   " << config.current_delay << " s\n"
-        << "  Overload:        "
-        << static_cast<unsigned>(config.overload_threshold_percent) << " %\n"
-        << "  Overload delay:  " << config.overload_delay << " s\n"
-        << "  Overload output: "
-        << static_cast<unsigned>(config.overload_output_percent) << " %\n";
+    << "\nConfigured limits:\n"
+    << "  Voltage:         "
+    << config.min_voltage << " - " << config.max_voltage << " V\n"
+    << "  Temperature:     "
+    << static_cast<unsigned>(config.max_temperature) << " C\n"
+    << "  Current:         " << config.max_current << " A\n"
+    << "  Current delay:   " << config.current_delay << " s\n"
+    << "  Overload:        "
+    << static_cast<unsigned>(config.overload_threshold_percent) << " %\n"
+    << "  Overload delay:  " << config.overload_delay << " s\n"
+    << "  Overload output: "
+    << static_cast<unsigned>(config.overload_output_percent) << " %\n";
 
   return true;
 }
@@ -257,8 +257,8 @@ bool verifyTargets(
 
     if (!disabled) {
       std::cerr
-                << "Servo " << static_cast<unsigned>(id)
-                << ": torque must be disabled.\n";
+        << "Servo " << static_cast<unsigned>(id)
+        << ": torque must be disabled.\n";
       return false;
     }
   }
@@ -272,8 +272,8 @@ bool confirmModification(
   bool enabled)
 {
   std::cout
-        << (enabled ? "Enable" : "Disable")
-        << " the following protection mechanisms:\n";
+    << (enabled ? "Enable" : "Disable")
+    << " the following protection mechanisms:\n";
 
   for (const auto & mechanism : kMechanisms) {
     if ((mask & static_cast<uint8_t>(mechanism.bit)) != 0) {
@@ -292,9 +292,9 @@ bool confirmModification(
   }
 
   std::cout
-        << "\n\nThis modifies persistent servo configuration.\n"
-        << "Stop other serial applications and mechanically secure the robot.\n"
-        << "Apply changes? [y/N]: " << std::flush;
+    << "\n\nThis modifies persistent servo configuration.\n"
+    << "Stop other serial applications and mechanically secure the robot.\n"
+    << "Apply changes? [y/N]: " << std::flush;
 
   std::string answer;
   return std::getline(std::cin, answer) &&
@@ -327,10 +327,10 @@ bool modifyProtection(
       reportError(id, result);
 
       std::cerr
-                << "Operation stopped after " << completed
-                << " of " << ids.size() << " successful servo operations.\n"
-                << "Previously applied changes have not been reverted.\n"
-                << "Recheck the failed servo configuration before retrying.\n";
+        << "Operation stopped after " << completed
+        << " of " << ids.size() << " successful servo operations.\n"
+        << "Previously applied changes have not been reverted.\n"
+        << "Recheck the failed servo configuration before retrying.\n";
 
       return false;
     }
@@ -338,8 +338,8 @@ bool modifyProtection(
     ++completed;
 
     std::cout
-            << "Servo " << static_cast<unsigned>(id)
-            << ": protection configuration verified.\n";
+      << "Servo " << static_cast<unsigned>(id)
+      << ": protection configuration verified.\n";
   }
 
   return true;
@@ -395,7 +395,7 @@ int main(int argc, char ** argv)
       }
 
       mask = parseProtectionMask(
-                std::span(argv + protection_start, argc - protection_start));
+        std::span(argv + protection_start, argc - protection_start));
     } else {
       throw std::invalid_argument("Unknown command: " + std::string(command));
     }
@@ -419,14 +419,14 @@ int main(int argc, char ** argv)
       std::vector<uint8_t>{id};
 
     return modifyProtection(
-            bus, ids, mask, command == "enable") ? 0 : 1;
+      bus, ids, mask, command == "enable") ? 0 : 1;
   } catch (const std::invalid_argument & error) {
     std::cerr << "Error: " << error.what() << "\n\n";
     printUsage();
   } catch (const hiwonder::SerialError & error) {
     std::cerr
-            << '[' << hiwonder::errorCodeToString(error.code()) << "] "
-            << error.what() << '\n';
+      << '[' << hiwonder::errorCodeToString(error.code()) << "] "
+      << error.what() << '\n';
   } catch (const std::exception & error) {
     std::cerr << "Error: " << error.what() << '\n';
   }

@@ -36,13 +36,17 @@
 #include "hiwonder_lerobot_cpp/robot.hpp"
 #include "lerobot_cpp/robot.hpp"
 
-static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::PORT_OPEN_FAILED) ==
+static_assert(
+  hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::PORT_OPEN_FAILED) ==
   lerobot::ErrorCode::CONNECTION_FAILED);
-static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::PORT_CONFIGURATION_FAILED) ==
+static_assert(
+  hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::PORT_CONFIGURATION_FAILED) ==
   lerobot::ErrorCode::CONNECTION_FAILED);
-static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::SERIAL_DISCONNECTED) ==
+static_assert(
+  hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::SERIAL_DISCONNECTED) ==
   lerobot::ErrorCode::CONNECTION_LOST);
-static_assert(hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::SERIAL_IO_ERROR) ==
+static_assert(
+  hiwonder::detail::mapErrorCode(hiwonder::ErrorCode::SERIAL_IO_ERROR) ==
   lerobot::ErrorCode::COMMUNICATION_ERROR);
 
 TEST(RobotErrorMappingTest, PreservesProtocolClassificationAndDetail)
@@ -340,10 +344,10 @@ std::vector<ServoExchange> readScript(const std::vector<uint8_t> & ids)
     script.push_back({{id, 4, 2, 0x38, 2}, {id, 0x80}});
   }
   const auto feedback = [](uint8_t id) {
-      return ServoExchange{
-      {id, 4, 2, 0x38, 15},
-      {id, 0x80, 3, 0x80, 0xF4, 5, 121, 30, 0, 0, 0, 0xAB, 0xCD, 0x34, 0x12}};
-    };
+    return ServoExchange{
+    {id, 4, 2, 0x38, 15},
+    {id, 0x80, 3, 0x80, 0xF4, 5, 121, 30, 0, 0, 0, 0xAB, 0xCD, 0x34, 0x12}};
+  };
   for (const auto id : ids) {
     script.push_back(feedback(id));
   }
@@ -429,10 +433,10 @@ TEST(RobotWritesTest, PropagatesTorqueProtocolFailureAndBroadcastTransportFailur
   int master = posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC);
   ASSERT_GE(master, 0);
   const auto close_port = [](const int * fd) {
-      if (*fd >= 0) {
-        close(*fd);
-      }
-    };
+    if (*fd >= 0) {
+      close(*fd);
+    }
+  };
   const std::unique_ptr<const int, decltype(close_port)> port(&master, close_port);
   ASSERT_EQ(grantpt(master), 0);
   ASSERT_EQ(unlockpt(master), 0);

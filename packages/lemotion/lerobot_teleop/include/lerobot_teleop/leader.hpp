@@ -38,7 +38,7 @@ public:
    * otherwise false.
    */
   using GuidingCallback =
-    std::function<void(bool)>;
+    std::function<void (bool)>;
 
   /**
    * @brief Construct a leader interface.

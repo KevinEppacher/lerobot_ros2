@@ -29,9 +29,9 @@ LowPassFilter::LowPassFilter(
 {
   const double cutoff_frequency =
     utils::declareIfNotDeclared<double>(
-      node,
-      "low_pass_filter.cutoff_frequency",
-      1.0);
+    node,
+    "low_pass_filter.cutoff_frequency",
+    1.0);
 
   enabled_ = utils::declareIfNotDeclared<bool>(
     node,

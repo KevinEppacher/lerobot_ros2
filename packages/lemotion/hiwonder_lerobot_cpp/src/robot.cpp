@@ -173,7 +173,7 @@ Motor & LeRobot::motor(
 {
   if (index >= motors_.size()) {
     throw std::out_of_range(
-      "Motor index out of range");
+            "Motor index out of range");
   }
 
   return *motors_[index];
@@ -184,7 +184,7 @@ const Motor & LeRobot::motor(
 {
   if (index >= motors_.size()) {
     throw std::out_of_range(
-      "Motor index out of range");
+            "Motor index out of range");
   }
 
   return *motors_[index];
@@ -329,9 +329,10 @@ lerobot::Result LeRobot::writePosition(uint8_t motor_id, int16_t position)
       .detail = "Position outside supported range."};
   }
 
-  const auto it = std::find_if(motors_.begin(), motors_.end(), [motor_id](const auto & motor) {
-        return motor->id() == motor_id;
-  });
+  const auto it = std::find_if(
+    motors_.begin(), motors_.end(), [motor_id](const auto & motor) {
+      return motor->id() == motor_id;
+    });
   if (it == motors_.end()) {
     return {.code = lerobot::ErrorCode::UNKNOWN_ERROR, .motor_id = motor_id,
       .detail = "Motor ID is not configured."};

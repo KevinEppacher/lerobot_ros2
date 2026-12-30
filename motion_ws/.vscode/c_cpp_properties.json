@@ -6,11 +6,11 @@
                 "${workspaceFolder}/**",
                 "${workspaceFolder}/install/*/include",
                 "${workspaceFolder}/build/*/rosidl_generator_cpp",
-                "/opt/ros/jazzy/include/**",
+                "${workspaceFolder}/.pixi/envs/default/include/**",
                 "/usr/include/**"
             ],
             "defines": [],
-            "compilerPath": "/usr/bin/g++",
+            "compilerPath": "${workspaceFolder}/.pixi/envs/default/bin/g++",
             "cStandard": "c17",
             "cppStandard": "gnu++20",
             "intelliSenseMode": "linux-gcc-x64"
@@ -22,10 +22,10 @@
                 "${workspaceFolder}/install/*/include",
                 "${workspaceFolder}/build/*/rosidl_generator_cpp",
                 "/base_ws/install/*/include",
-                "/opt/ros/jazzy/include/**"
+                "${workspaceFolder}/.pixi/envs/default/include/**"
             ],
             "defines": [],
-            "compilerPath": "/usr/bin/g++",
+            "compilerPath": "${workspaceFolder}/.pixi/envs/default/bin/g++",
             "cStandard": "c17",
             "cppStandard": "gnu++20",
             "intelliSenseMode": "linux-gcc-x64"

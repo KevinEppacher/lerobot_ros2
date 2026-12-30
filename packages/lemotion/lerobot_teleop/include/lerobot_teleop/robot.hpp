@@ -37,7 +37,7 @@ class Robot
 {
 public:
   using SetControlMode = lerobot_interfaces::srv::SetControlMode;
-  using ControlModeCallback = std::function<void(bool)>;
+  using ControlModeCallback = std::function<void (bool)>;
 
   /**
    * @brief Construct a robot interface.

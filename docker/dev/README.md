@@ -1,4 +1,79 @@
-# Development containers
+# Motion and Vision development
+
+## Native setup
+
+Use Pixi 0.85.0 on Linux x86-64 in a shell without another ROS installation
+sourced. Run these commands in either `motion_ws` or `vision_ws`.
+
+```bash
+pixi install --locked
+pixi run build
+pixi shell
+```
+
+Motion builds the official Jazzy release of `joint_state_topic_hardware_interface`
+from a pinned ROS release repository because RoboStack lacks the binary.
+Install Git before running Pixi. Pixi supplies the compiler toolchain.
+Motion also requires glibc 2.35 or later for the USD converter wheels.
+The independent [host TUI](../../host/pixi.toml) uses the same
+`packages/lemotion/lerobot_interfaces` source.
+
+## Containers
+
+After [installing Docker](../../docs/docker_install.md), run from the repository root.
+The workspace is mounted at `/app` and package sources at `/packages`.
+
+```bash
+export HOST_UID=$(id -u) HOST_GID=$(id -g)
+docker compose -f docker/dev/compose.yaml up -d --build motion_container vision_container
+docker compose -f docker/dev/compose.yaml exec motion_container bash
+# In another terminal
+docker compose -f docker/dev/compose.yaml exec vision_container bash
+```
+
+Interactive Bash activates Pixi, loads the workspace aliases and sources an
+existing build. Use `cbs` for the first build. Run `cclean` before rebuilding
+if an earlier build used a different path or ROS installation. Open a new
+terminal after building Vision to load camera CLI completion.
+
+When switching between native and Docker builds, clean the previous build
+before starting services. Both environments use the same build directories.
+
+To start or refresh the bridge on port 8765, run
+`docker compose -f docker/dev/compose.yaml up -d --build foxglove_bridge`.
+It uses Motion's Pixi environment and builds the description packages.
+
+## Build and test
+
+Run inside the workspace. Replace `lerobot_teleop` with
+`lerobot_vision_bringup` for Vision. Build the workspace first so selected
+packages have their local dependencies.
+
+```bash
+pixi run build --packages-select lerobot_teleop
+pixi run test --packages-select lerobot_teleop
+pixi run test-result
+bash .config/ci/scripts/bash/run_unit_tests.bash
+```
+
+CI builds everything, tests the listed packages in order and fails on a
+missing or failing package. GitHub Actions uploads XML results even on failure.
+Keep the workflow name `Continuous Integration` and the `jazzy` branch trigger.
+The existing CD workflows still build multi-architecture GHCR images from
+`packages/` with their own Dockerfiles.
+
+## Add a package or update dependencies
+
+1. Place the package under the appropriate group in `packages/`. For a new
+   group, run `ln -s ../../packages/GROUP src/GROUP` from the workspace.
+2. Declare dependencies in `package.xml` and register tests under
+   `BUILD_TESTING`. Add the package to the workspace CI script. For shared
+   packages, choose one workspace to run the tests.
+3. Install Pixi-ROS with `pixi global install pixi-ros==0.7.0` if needed.
+   Run `pixi-ros init --distro jazzy --platform linux-64 --dev && pixi install`
+   (`pdi` in the container). Review the generated `[dev]` entries and keep
+   the workspace tools and tasks. Update every affected manifest and lockfile.
+4. Run workspace CI and include the source links, manifests and locks together.
 
 ## Isaac Asset Generation
 

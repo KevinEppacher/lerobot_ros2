@@ -25,6 +25,12 @@
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>lerobot_bringup</test_depend>
   <test_depend>lerobot_workcell_description</test_depend>
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_cmake_flake8</test_depend>
+  <test_depend>ament_cmake_lint_cmake</test_depend>
+  <test_depend>ament_cmake_pep257</test_depend>
+  <test_depend>ament_cmake_xmllint</test_depend>
+  <test_depend>ament_cmake_mypy</test_depend>
   <export>
     <build_type>ament_cmake</build_type>
   </export>

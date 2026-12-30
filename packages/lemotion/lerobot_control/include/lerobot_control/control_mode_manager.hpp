@@ -41,10 +41,10 @@ namespace lerobot_control
 class ControlModeManager : public rclcpp::Node
 {
 public:
-    /**
-     * @brief Constructs the control mode manager node.
-     * @param options ROS 2 node options.
-     */
+  /**
+   * @brief Constructs the control mode manager node.
+   * @param options ROS 2 node options.
+   */
   explicit ControlModeManager(
     const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
 
@@ -53,22 +53,22 @@ private:
   using ListControllers = controller_manager_msgs::srv::ListControllers;
   using SwitchController = controller_manager_msgs::srv::SwitchController;
 
-    /** @brief Maps controller names to their current lifecycle states. */
+  /** @brief Maps controller names to their current lifecycle states. */
   using ControllerStates = std::unordered_map<std::string, std::string>;
 
-    /**
-     * @brief Describes the controller activations and deactivations required
-     *        to reach a target control mode.
-     */
+  /**
+   * @brief Describes the controller activations and deactivations required
+   *        to reach a target control mode.
+   */
   struct ControllerSwitchPlan
   {
     std::vector<std::string> activate;
     std::vector<std::string> deactivate;
 
-        /**
-         * @brief Checks whether the switch plan requires any changes.
-         * @return True if no controllers need to be switched.
-         */
+    /**
+     * @brief Checks whether the switch plan requires any changes.
+     * @return True if no controllers need to be switched.
+     */
     bool empty() const
     {
       return activate.empty() && deactivate.empty();
@@ -84,100 +84,100 @@ private:
     UNCERTAIN
   };
 
-    /**
-     * @brief Handles incoming control mode change requests.
-     * @param request Requested control mode.
-     * @param response Result of the mode change.
-     */
+  /**
+   * @brief Handles incoming control mode change requests.
+   * @param request Requested control mode.
+   * @param response Result of the mode change.
+   */
   void handle_set_control_mode(
     const std::shared_ptr<SetControlMode::Request> request,
     std::shared_ptr<SetControlMode::Response> response);
 
-    /**
-     * @brief Switches to the requested control mode.
-     * @param mode Target control mode.
-     * @param message Output message describing the result.
-     * @return True if the requested mode was successfully established.
-     */
+  /**
+   * @brief Switches to the requested control mode.
+   * @param mode Target control mode.
+   * @param message Output message describing the result.
+   * @return True if the requested mode was successfully established.
+   */
   bool switch_mode(uint8_t mode, std::string & message);
 
-    /**
-     * @brief Determines which controllers must be active for a given mode.
-     * @param mode Target control mode.
-     * @return Required controllers, or std::nullopt if the mode is invalid.
-     */
+  /**
+   * @brief Determines which controllers must be active for a given mode.
+   * @param mode Target control mode.
+   * @return Required controllers, or std::nullopt if the mode is invalid.
+   */
   std::optional<std::vector<std::string>> get_required_controllers(
     uint8_t mode);
 
-    /**
-     * @brief Queries the current controller states from the controller manager.
-     * @return Controller states, or std::nullopt if the query fails.
-     */
+  /**
+   * @brief Queries the current controller states from the controller manager.
+   * @return Controller states, or std::nullopt if the query fails.
+   */
   std::optional<ControllerStates> get_controller_states();
 
-    /**
-     * @brief Validates that all required controllers are loaded and configured.
-     * @param required Controllers required by the target mode.
-     * @param states Current controller states.
-     * @param message Output error message if validation fails.
-     * @return True if all required controllers are available.
-     */
+  /**
+   * @brief Validates that all required controllers are loaded and configured.
+   * @param required Controllers required by the target mode.
+   * @param states Current controller states.
+   * @param message Output error message if validation fails.
+   * @return True if all required controllers are available.
+   */
   bool validate_required_controllers(
     const std::vector<std::string> & required,
     const ControllerStates & states,
     std::string & message);
 
-    /**
-     * @brief Computes the controller changes needed to reach the target mode.
-     * @param required Controllers that must be active.
-     * @param states Current controller states.
-     * @return Switch plan containing the required activations and deactivations.
-     */
+  /**
+   * @brief Computes the controller changes needed to reach the target mode.
+   * @param required Controllers that must be active.
+   * @param states Current controller states.
+   * @return Switch plan containing the required activations and deactivations.
+   */
   ControllerSwitchPlan compute_switch_plan(
     const std::vector<std::string> & required,
     const ControllerStates & states);
 
-    /**
-     * @brief Executes a controller switch through the controller manager.
-     * @param plan Controllers to activate and deactivate.
-     * @param message Output error message if switching fails.
-     * @return True if the controller manager accepts the switch.
-     */
+  /**
+   * @brief Executes a controller switch through the controller manager.
+   * @param plan Controllers to activate and deactivate.
+   * @param message Output error message if switching fails.
+   * @return True if the controller manager accepts the switch.
+   */
   bool execute_switch(
     const ControllerSwitchPlan & plan,
     std::string & message);
 
-    /**
-     * @brief Verifies that all managed controllers match the target mode.
-     *
-     * Required controllers must be active, while all other loaded
-     * managed controllers must be inactive.
-     *
-     * @param required Controllers expected to be active.
-     * @return True if all managed controllers match their expected states.
-     */
+  /**
+   * @brief Verifies that all managed controllers match the target mode.
+   *
+   * Required controllers must be active, while all other loaded
+   * managed controllers must be inactive.
+   *
+   * @param required Controllers expected to be active.
+   * @return True if all managed controllers match their expected states.
+   */
   bool verify_controller_states(
     const std::vector<std::string> & required);
 
-    /** @brief Service for requesting control mode changes. */
+  /** @brief Service for requesting control mode changes. */
   rclcpp::Service<SetControlMode>::SharedPtr set_control_mode_service_;
 
-    /** @brief Client for querying loaded controllers and their states. */
+  /** @brief Client for querying loaded controllers and their states. */
   rclcpp::Client<ListControllers>::SharedPtr list_controllers_client_;
 
-    /** @brief Client for activating and deactivating controllers. */
+  /** @brief Client for activating and deactivating controllers. */
   rclcpp::Client<SwitchController>::SharedPtr switch_controller_client_;
 
-    /** @brief Callback group allowing service responses to be processed concurrently. */
+  /** @brief Callback group allowing service responses to be processed concurrently. */
   rclcpp::CallbackGroup::SharedPtr client_callback_group_;
 
-    /** @brief Prevents concurrent control mode changes. */
+  /** @brief Prevents concurrent control mode changes. */
   std::mutex switch_mutex_;
 
-    /** @brief Name of the target ROS 2 controller manager. */
+  /** @brief Name of the target ROS 2 controller manager. */
   std::string controller_manager_name_;
 
-    /** @brief Timeout in seconds for controller manager service operations. */
+  /** @brief Timeout in seconds for controller manager service operations. */
   double service_timeout_;
 
   /** @brief Current controller switching state. */

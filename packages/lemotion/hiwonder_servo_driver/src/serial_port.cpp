@@ -62,8 +62,8 @@ speed_t toTermiosBaudRate(uint32_t baud_rate)
       return B1000000;
     default:
       throw SerialError(
-        ErrorCode::PORT_CONFIGURATION_FAILED,
-        "Unsupported baud rate: " + std::to_string(baud_rate));
+              ErrorCode::PORT_CONFIGURATION_FAILED,
+              "Unsupported baud rate: " + std::to_string(baud_rate));
   }
 }
 }  // namespace
@@ -165,9 +165,9 @@ void SerialPort::write(const uint8_t * data, std::size_t size)
 
   while (written < size) {
     const ssize_t result = ::write(
-            fd_,
-            data + written,
-            size - written);
+      fd_,
+      data + written,
+      size - written);
 
     if (result < 0) {
       if (errno == EINTR) {
@@ -199,9 +199,9 @@ std::size_t SerialPort::read(
   descriptor.events = POLLIN;
 
   const int result = ::poll(
-        &descriptor,
-        1,
-        static_cast<int>(timeout_ms));
+    &descriptor,
+    1,
+    static_cast<int>(timeout_ms));
 
   if (result < 0) {
     if (errno == EINTR) {
@@ -220,7 +220,7 @@ std::size_t SerialPort::read(
   }
   if ((descriptor.revents & (POLLERR | POLLNVAL)) != 0) {
     throw SerialError(
-      ErrorCode::SERIAL_IO_ERROR, "Serial poll reported an error or invalid descriptor.");
+            ErrorCode::SERIAL_IO_ERROR, "Serial poll reported an error or invalid descriptor.");
   }
 
   const ssize_t bytes_read = ::read(fd_, data, size);
