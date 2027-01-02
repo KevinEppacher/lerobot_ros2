@@ -25,6 +25,7 @@ The following launch arguments are available:
 | `gripper_type` | `leader`, `follower`, `compliant` | `robot_type` | Gripper geometry and collision configuration |
 | `namespace` | ROS namespace segment | `robot_type` | Robot namespace and frame prefix |
 | `gui` | `true`, `false` | `true` | Enable RViz |
+| `use_sim_time` | `false` | Use simulation time instead of system time. Enable this when running with Gazebo or Isaac Sim. |
 
 For example, start MoveIt for a 6-DOF follower with a compliant gripper:
 
@@ -38,6 +39,28 @@ ros2 launch lerobot_moveit_config moveit.launch.py \
 Match the DOF, gripper type, and namespace of the running robot bringup. The namespace must be a single nonempty segment. The RViz configuration is generated for the selected namespace.
 
 For planning from the current robot state and live visualization, provide joint states and TF for the selected model. The MoveIt launch starts neither the robot state publisher nor the hardware controllers. This package provides no simulator or mock hardware launch.
+
+### Simulation support
+
+When using MoveIt with a simulation backend such as Gazebo or Isaac Sim, enable simulation time to ensure consistent timestamps between MoveIt, RViz, and the simulated robot.
+
+```bash
+ros2 launch lerobot_moveit_config moveit.launch.py \
+    robot_type:=follower \
+    gripper_type:=compliant \
+    dof:=6 \
+    use_sim_time:=true
+```
+
+The `use_sim_time` argument defaults to `false` for physical hardware operation.
+
+| Backend | `use_sim_time` |
+| --- | --- |
+| Physical hardware | `false` |
+| Gazebo | `true` |
+| Isaac Sim | `true` |
+
+The simulation backend must publish `/clock`. Without a consistent time source, MoveIt may reject trajectory execution because the received joint states are considered outdated.
 
 ## Configuration
 
