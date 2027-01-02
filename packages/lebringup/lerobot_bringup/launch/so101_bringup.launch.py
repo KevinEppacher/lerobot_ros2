@@ -252,10 +252,6 @@ def generate_launch_description() -> LaunchDescription:
         ],
     )
 
-    controller_manager_path = PathJoinSubstitution(
-        ["/", namespace, "controller_manager"]
-    )
-
     controller_manager = Node(
         package="controller_manager",
         executable="ros2_control_node",
@@ -271,42 +267,16 @@ def generate_launch_description() -> LaunchDescription:
         ],
     )
 
-    joint_state_broadcaster = Node(
-        package="controller_manager",
-        executable="spawner",
-        namespace=namespace,
-        arguments=[
-            "joint_state_broadcaster",
-            "--controller-manager",
-            controller_manager_path,
-        ],
-        output="screen",
-    )
-
-    position_controller = Node(
-        package="controller_manager",
-        executable="spawner",
-        namespace=namespace,
-        arguments=[
-            "position_controller",
-            "--controller-manager",
-            controller_manager_path,
-        ],
-        output="screen",
-    )
-
-    trajectory_controllers_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        namespace=namespace,
-        arguments=[
-            "manipulator_controller",
-            "gripper_controller",
-            "--controller-manager",
-            controller_manager_path,
-            "--inactive",
-        ],
-        output="screen",
+    controllers = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            PathJoinSubstitution(
+                [str(lerobot_bringup_share), "launch", "controllers.launch.py"]
+            )
+        ),
+        launch_arguments={
+            "robot_namespace": namespace,
+            "controller_use_sim_time": use_sim_time,
+        }.items(),
     )
 
     rviz = Node(
@@ -319,21 +289,6 @@ def generate_launch_description() -> LaunchDescription:
         ],
         parameters=[{"use_sim_time": use_sim_time}],
         condition=IfCondition(gui),
-    )
-
-    lerobot_control_node = Node(
-        package="lerobot_control",
-        executable="control_mode_manager",
-        namespace=namespace,
-        output="screen",
-        emulate_tty=True,
-        parameters=[
-            {
-                "controller_manager": "controller_manager",
-                "use_sim_time": use_sim_time,
-                "service_timeout": 5.0,
-            }
-        ],
     )
 
     # ---------------------- Launch Description ------------------------------#
@@ -358,11 +313,8 @@ def generate_launch_description() -> LaunchDescription:
         OpaqueFunction(function=_prepare_robot_description, args=[xacro_file]),
         robot_state_publisher,
         controller_manager,
-        joint_state_broadcaster,
-        position_controller,
-        trajectory_controllers_spawner,
+        controllers,
         rviz,
-        lerobot_control_node,
     ]
     ld.add_action(OpaqueFunction(function=_launch_backend, args=[external_actions]))
     return ld
