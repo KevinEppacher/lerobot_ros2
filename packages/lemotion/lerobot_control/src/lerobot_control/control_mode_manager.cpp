@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <functional>
 #include <future>
 #include <stdexcept>
@@ -55,7 +56,7 @@ ControlModeManager::ControlModeManager(const rclcpp::NodeOptions & options)
   service_timeout_ = declare_parameter<double>(
         "service_timeout", 5.0);
 
-  if (service_timeout_ <= 0.0) {
+  if (!std::isfinite(service_timeout_) || service_timeout_ <= 0.0) {
     throw std::invalid_argument("service_timeout must be greater than zero");
   }
 
@@ -72,6 +73,22 @@ ControlModeManager::ControlModeManager(const rclcpp::NodeOptions & options)
         rclcpp::ServicesQoS(),
         client_callback_group_);
 
+  readiness_timer_ = create_wall_timer(
+    std::chrono::milliseconds(100), std::bind(&ControlModeManager::check_readiness, this));
+}
+
+void ControlModeManager::check_readiness()
+{
+  std::string message;
+  if (!switch_controller_client_->service_is_ready()) {
+    message = "Waiting for switch_controller service";
+  }
+  if (!message.empty() || !verify_controller_states({POSITION_CONTROLLER}, message)) {
+    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000, "%s", message.c_str());
+    return;
+  }
+
+  readiness_timer_->cancel();
   set_control_mode_service_ = create_service<SetControlMode>(
         "set_control_mode",
         std::bind(
@@ -111,9 +128,13 @@ bool ControlModeManager::switch_mode(
   uint8_t mode,
   std::string & message)
 {
-  if (switch_state_ == SwitchState::UNCERTAIN) {
-    message = "Controller state is uncertain after a previous switch timeout";
-    return false;
+  // A local timeout does not cancel the controller manager's operation.
+  if (pending_switch_.valid()) {
+    if (pending_switch_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+      message = "Previous controller switch is still pending";
+      return false;
+    }
+    pending_switch_ = {};
   }
 
   const auto required = get_required_controllers(mode);
@@ -123,24 +144,19 @@ bool ControlModeManager::switch_mode(
     return false;
   }
 
-  const auto states = get_controller_states();
+  const auto states = get_controller_states(message);
 
   if (!states) {
-    message = "Failed to query controller states";
     return false;
   }
 
-  if (!validate_required_controllers(*required, *states, message)) {
+  if (!validate_required_controllers(*states, message)) {
     return false;
   }
 
   const auto plan = compute_switch_plan(*required, *states);
 
   if (plan.empty()) {
-    if (!verify_controller_states(*required)) {
-      message = "Controller state verification failed";
-      return false;
-    }
     message = "Requested control mode is already active";
     return true;
   }
@@ -149,8 +165,7 @@ bool ControlModeManager::switch_mode(
     return false;
   }
 
-  if (!verify_controller_states(*required)) {
-    message = "Controller state verification failed";
+  if (!verify_controller_states(*required, message)) {
     return false;
   }
 
@@ -195,14 +210,12 @@ ControlModeManager::get_required_controllers(uint8_t mode)
 }
 
 std::optional<ControlModeManager::ControllerStates>
-ControlModeManager::get_controller_states()
+ControlModeManager::get_controller_states(std::string & message)
 {
   const auto timeout = std::chrono::duration<double>(service_timeout_);
 
   if (!list_controllers_client_->wait_for_service(timeout)) {
-    RCLCPP_ERROR(
-            get_logger(),
-            "Controller manager list_controllers service is unavailable");
+    message = "Controller manager list_controllers service is unavailable";
     return std::nullopt;
   }
 
@@ -212,10 +225,7 @@ ControlModeManager::get_controller_states()
   if (future.wait_for(timeout) != std::future_status::ready) {
     list_controllers_client_->remove_pending_request(future);
 
-    RCLCPP_ERROR(
-            get_logger(),
-            "Timed out while querying controller states");
-
+    message = "Timed out while querying controller states";
     return std::nullopt;
   }
 
@@ -230,21 +240,22 @@ ControlModeManager::get_controller_states()
 
     return states;
   } catch (const std::exception & error) {
-    RCLCPP_ERROR(
-            get_logger(),
-            "Failed to query controller states: %s",
-            error.what());
-
+    message = std::string("Failed to query controller states: ") + error.what();
     return std::nullopt;
   }
 }
 
 bool ControlModeManager::validate_required_controllers(
-  const std::vector<std::string> & required,
   const ControllerStates & states,
   std::string & message)
 {
-  for (const auto & name : required) {
+  const auto broadcaster = states.find("joint_state_broadcaster");
+  if (broadcaster == states.end() || broadcaster->second != "active") {
+    message = "joint_state_broadcaster is missing or inactive";
+    return false;
+  }
+
+  for (const auto & name : MANAGED_CONTROLLERS) {
     const auto it = states.find(name);
 
     if (it == states.end()) {
@@ -310,13 +321,8 @@ bool ControlModeManager::execute_switch(
   auto future = switch_controller_client_->async_send_request(request);
 
   if (future.wait_for(timeout) != std::future_status::ready) {
-    switch_state_ = SwitchState::UNCERTAIN;
-    switch_controller_client_->remove_pending_request(future);
-    message = "Controller switch timed out; further mode changes are blocked";
-    RCLCPP_ERROR(
-          get_logger(),
-          "%s",
-          message.c_str());
+    pending_switch_ = std::move(future.future);
+    message = "Controller switch timed out, awaiting completion";
     return false;
   }
 
@@ -334,45 +340,22 @@ bool ControlModeManager::execute_switch(
 }
 
 bool ControlModeManager::verify_controller_states(
-  const std::vector<std::string> & required)
+  const std::vector<std::string> & required, std::string & message)
 {
-  const auto states = get_controller_states();
-
+  const auto states = get_controller_states(message);
   if (!states) {
     return false;
   }
-
+  if (!validate_required_controllers(*states, message)) {
+    return false;
+  }
   for (const auto & name : MANAGED_CONTROLLERS) {
-    const auto it = states->find(name);
-
-    if (it == states->end()) {
-      if (contains(required, name)) {
-        RCLCPP_ERROR(
-                    get_logger(),
-                    "Required controller '%s' is missing",
-                    name.c_str());
-
-        return false;
-      }
-
-      continue;
-    }
-
-    const std::string expected_state =
-      contains(required, name) ? "active" : "inactive";
-
-    if (it->second != expected_state) {
-      RCLCPP_ERROR(
-                get_logger(),
-                "Controller '%s' is '%s', expected '%s'",
-                name.c_str(),
-                it->second.c_str(),
-                expected_state.c_str());
-
+    const std::string expected = contains(required, name) ? "active" : "inactive";
+    if (states->at(name) != expected) {
+      message = name + " is " + states->at(name) + ", expected " + expected;
       return false;
     }
   }
-
   return true;
 }
 

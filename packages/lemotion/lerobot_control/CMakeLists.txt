@@ -57,6 +57,10 @@ install(DIRECTORY
 ############################################################
 
 if(BUILD_TESTING)
+    find_package(ament_cmake_ros REQUIRED)
+    find_package(launch_testing_ament_cmake REQUIRED)
+    add_launch_test(test/test_control_modes.py TIMEOUT 120
+        RUNNER "${ament_cmake_ros_DIR}/run_test_isolated.py")
     find_package(ament_lint_auto REQUIRED)
     ament_lint_auto_find_test_dependencies()
 endif()
