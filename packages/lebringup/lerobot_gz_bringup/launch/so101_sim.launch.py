@@ -183,9 +183,6 @@ def generate_launch_description() -> LaunchDescription:
     )
     namespace = LaunchConfiguration("sim_robot_namespace")
     link_prefix = LaunchConfiguration("sim_link_prefix")
-    controller_manager_path = PathJoinSubstitution(
-        ["/", namespace, "controller_manager"]
-    )
 
     # ---------------------- Robot Description ------------------#
 
@@ -269,37 +266,18 @@ def generate_launch_description() -> LaunchDescription:
         output="screen",
     )
 
-    joint_state_broadcaster = Node(
-        package="controller_manager",
-        executable="spawner",
-        namespace=namespace,
-        arguments=[
-            "joint_state_broadcaster",
-            "--controller-manager",
-            controller_manager_path,
-            "--switch-timeout",
-            "60",
-            "--service-call-timeout",
-            "65",
-        ],
-        output="screen",
-    )
-
-    position_controller = Node(
-        package="controller_manager",
-        executable="spawner",
-        namespace=namespace,
-        arguments=[
-            "position_controller",
-            "--controller-manager",
-            controller_manager_path,
-            "--switch-timeout",
-            "60",
-            "--service-call-timeout",
-            "65",
-        ],
-        output="screen",
-    )
+    def register_controllers(context: LaunchContext) -> list[Action]:
+        # Resolve the namespace before the spawn process exits its launch scope.
+        controllers = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                str(lerobot_bringup_share / "launch/controllers.launch.py")
+            ),
+            launch_arguments={
+                "robot_namespace": namespace.perform(context),
+                "controller_use_sim_time": "true",
+            }.items(),
+        )
+        return [_on_success(spawn_robot, controllers)]
 
     rviz = Node(
         package="rviz2",
@@ -310,17 +288,6 @@ def generate_launch_description() -> LaunchDescription:
         remappings=[(["/", robot_type, "/robot_description"], "robot_description")],
         condition=IfCondition(LaunchConfiguration("rviz")),
         output="screen",
-    )
-
-    lerobot_control_node = Node(
-        package="lerobot_control",
-        executable="control_mode_manager",
-        namespace=namespace,
-        output="screen",
-        emulate_tty=True,
-        parameters=[
-            {"controller_manager": "controller_manager", "service_timeout": 5.0}
-        ],
     )
 
     # ---------------------- Launches ---------------------------#
@@ -338,9 +305,7 @@ def generate_launch_description() -> LaunchDescription:
 
     # ---------------------- Event Handlers ---------------------#
 
-    spawn_handler = _on_success(spawn_robot, joint_state_broadcaster)
-    broadcaster_handler = _on_success(joint_state_broadcaster, position_controller)
-    position_handler = _on_success(position_controller)
+    spawn_handler = OpaqueFunction(function=register_controllers)
 
     # ---------------------- Launch Description -----------------#
 
@@ -362,13 +327,10 @@ def generate_launch_description() -> LaunchDescription:
         OpaqueFunction(function=_quote_xacro_paths, args=[xacro_file, controllers_file])
     )
     ld.add_action(spawn_handler)
-    ld.add_action(broadcaster_handler)
-    ld.add_action(position_handler)
     ld.add_action(gazebo)
     ld.add_action(gazebo_bridge)
     ld.add_action(wrist_camera_bridge)
     ld.add_action(robot_state_publisher)
     ld.add_action(spawn_robot)
     ld.add_action(rviz)
-    ld.add_action(lerobot_control_node)
     return ld
