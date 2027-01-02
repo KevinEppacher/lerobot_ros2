@@ -20,6 +20,7 @@ def launch_setup(context: LaunchContext) -> list[Action]:
     gripper_type = LaunchConfiguration("gripper_type").perform(context)
     robot_type = LaunchConfiguration("robot_type").perform(context)
     use_wrist_camera = LaunchConfiguration("use_wrist_camera").perform(context)
+    use_sim_time = LaunchConfiguration("use_sim_time").perform(context) == "true"
 
     if not namespace or "/" in namespace:
         raise ValueError("namespace must be a non-empty ROS namespace segment")
@@ -83,6 +84,7 @@ def launch_setup(context: LaunchContext) -> list[Action]:
 
     parameters = config.to_dict()
     parameters["ros_control_namespace"] = f"/{namespace}"
+    parameters["use_sim_time"] = use_sim_time
 
     move_group = Node(
         package="moveit_ros_move_group",
@@ -202,6 +204,14 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument(
             "gui",
             default_value="true",
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            "use_sim_time",
+            default_value="false",
+            choices=["true", "false"],
+            description="Use simulation time",
         )
     )
     ld.add_action(OpaqueFunction(function=launch_setup))
