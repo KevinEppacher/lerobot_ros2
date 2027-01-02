@@ -15,6 +15,7 @@
 #pragma once
 
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -75,14 +76,7 @@ private:
     }
   };
 
-  /**
-   * @brief Tracks whether controller switching can be performed safely.
-   */
-  enum class SwitchState
-  {
-    READY,
-    UNCERTAIN
-  };
+  void check_readiness();
 
     /**
      * @brief Handles incoming control mode change requests.
@@ -113,17 +107,15 @@ private:
      * @brief Queries the current controller states from the controller manager.
      * @return Controller states, or std::nullopt if the query fails.
      */
-  std::optional<ControllerStates> get_controller_states();
+  std::optional<ControllerStates> get_controller_states(std::string & message);
 
     /**
      * @brief Validates that all required controllers are loaded and configured.
-     * @param required Controllers required by the target mode.
      * @param states Current controller states.
      * @param message Output error message if validation fails.
      * @return True if all required controllers are available.
      */
   bool validate_required_controllers(
-    const std::vector<std::string> & required,
     const ControllerStates & states,
     std::string & message);
 
@@ -157,7 +149,7 @@ private:
      * @return True if all managed controllers match their expected states.
      */
   bool verify_controller_states(
-    const std::vector<std::string> & required);
+    const std::vector<std::string> & required, std::string & message);
 
     /** @brief Service for requesting control mode changes. */
   rclcpp::Service<SetControlMode>::SharedPtr set_control_mode_service_;
@@ -180,8 +172,8 @@ private:
     /** @brief Timeout in seconds for controller manager service operations. */
   double service_timeout_;
 
-  /** @brief Current controller switching state. */
-  SwitchState switch_state_{SwitchState::READY};
+  rclcpp::TimerBase::SharedPtr readiness_timer_;
+  std::future<SwitchController::Response::SharedPtr> pending_switch_;
 };
 
 }  // namespace lerobot_control
